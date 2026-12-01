@@ -16,7 +16,8 @@ import {
   Trophy,
 } from "lucide-react";
 
-import { Navbar, BrandLogo } from "@/components/ui/navbar";
+import { BrandLogo, Navbar } from "@/components/ui/navbar";
+
 
 function InstagramIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -674,7 +675,7 @@ export default function LandingPage() {
           <div className="grid gap-10 md:grid-cols-12 pb-14">
             {/* Brand Info */}
             <div className="md:col-span-5 space-y-4">
-              <BrandLogo />
+            <BrandLogo />
               <p className="max-w-xs text-sm leading-relaxed text-[#57534E]">
                 Platform lomba khusus mahasiswa UPNVJ: cari lomba, bentuk tim
                 lewat lobby, dan dapat bimbingan mentor dalam satu tempat.
