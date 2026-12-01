@@ -1,0 +1,19 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="386.212" height="80.3104" viewBox="0 0 386.212 80.3104" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="BG horizon glow (dekorasi)" filter="url(#filter0_f_0_182)">
+<ellipse cx="193.106" cy="40.1552" rx="175.106" ry="22.1552" fill="url(#paint0_linear_0_182)"/>
+</g>
+<defs>
+<filter id="filter0_f_0_182" x="0" y="0" width="386.212" height="80.3104" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="9" result="effect1_foregroundBlur_0_182"/>
+</filter>
+<linearGradient id="paint0_linear_0_182" x1="18" y1="40.1552" x2="368.212" y2="40.1552" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F3C2B0" stop-opacity="0"/>
+<stop offset="0.142434" stop-color="#F3C2B0" stop-opacity="0.371509"/>
+<stop offset="0.456809" stop-color="#F3C2B0" stop-opacity="0.369597"/>
+<stop offset="0.860073" stop-color="#EC9BB5" stop-opacity="0.432571"/>
+<stop offset="1" stop-color="#EC9BB5" stop-opacity="0"/>
+</linearGradient>
+</defs>
+</svg>

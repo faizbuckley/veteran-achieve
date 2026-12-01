@@ -1,10 +1,10 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 
 const NAV_ITEMS = [
   { id: "tentang", label: "Tentang", href: "/#tentang" },
@@ -13,17 +13,7 @@ const NAV_ITEMS = [
   { id: "jadi-mentor", label: "Jadi Mentor", href: "/#jadi-mentor" },
 ];
 
-export function BrandLogo({ onClick }: { onClick?: () => void }) {
-  return (
-    <Link href="/" onClick={onClick} className="flex items-center gap-2.5 group">
-      <img
-        src="/img/logo-vachive.png"
-        alt="Logo Veteran Achieve"
-        className="h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
-      />
-    </Link>
-  );
-}
+export { BrandLogo };
 
 export function Navbar() {
   const pathname = usePathname();
