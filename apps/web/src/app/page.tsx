@@ -16,17 +16,7 @@ import {
   Trophy,
 } from "lucide-react";
 
-function BrandLogo() {
-  return (
-    <a href="#" className="flex items-center gap-2.5 group">
-      <img
-        src="/img/logo-vachive.png"
-        alt="Logo Veteran Achieve"
-        className="h-8 w-auto object-contain"
-      />
-    </a>
-  );
-}
+import { Navbar, BrandLogo } from "@/components/ui/navbar";
 
 function InstagramIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -49,49 +39,8 @@ function InstagramIcon({ className = "h-4 w-4" }: { className?: string }) {
 export default function LandingPage() {
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#1C1917] selection:bg-[#FCE7EC] selection:text-[#8B1E3F]">
-      {/* Hero n Nav */}
+      <Navbar />
       <div className="relative bg-gradient-to-b from-[#FFF6F8] via-[#FDF0F3] to-[#FCE9EE] pt-6 pb-20 md:pb-28 overflow-hidden">
-        {/* Floating Pill Navbar */}
-        <header className="fixed top-5 inset-x-0 z-50 mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="flex h-16 items-center justify-between rounded-2xl border border-[#F2DCE2] bg-white/95 px-6 shadow-[0_2px_16px_rgba(139,30,63,0.04)] backdrop-blur">
-            <BrandLogo />
-
-            <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-[#44403C]">
-              <a
-                href="#tentang"
-                className="hover:text-[#8B1E3F] transition-colors"
-              >
-                Tentang
-              </a>
-              <a
-                href="#cara-kerja"
-                className="hover:text-[#8B1E3F] transition-colors"
-              >
-                Cara Kerja
-              </a>
-              <a
-                href="#paket"
-                className="hover:text-[#8B1E3F] transition-colors"
-              >
-                Paket
-              </a>
-              <a
-                href="#jadi-mentor"
-                className="hover:text-[#8B1E3F] transition-colors"
-              >
-                Jadi Mentor
-              </a>
-            </nav>
-
-            <a
-              href="/login"
-              className="rounded-full bg-[#8B1E3F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#731733] transition-colors"
-            >
-              Masuk
-            </a>
-          </div>
-        </header>
-
         {/* Hero Main Content */}
         <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-14 md:pt-20 relative z-10">
 
@@ -145,12 +94,11 @@ export default function LandingPage() {
             {/* Kolom Kanan */}
             <div className="lg:col-span-6 flex justify-center lg:justify-end">
               <div className="relative flex h-[320px] w-[320px] sm:h-[400px] sm:w-[400px] items-center justify-center">
-                {/* Outer Dashed Ring */}
+
                 <div className="absolute inset-0 rounded-full border border-dashed border-[#E7C2CC]" />
 
-                {/* Inner Soft Peach-Pink Gradient Circle */}
                 <div className="relative flex h-[250px] w-[250px] sm:h-[316px] sm:w-[316px] items-center justify-center rounded-full bg-gradient-to-br from-[#FDE7DC] via-[#FCE1E6] to-[#F7CAD6] shadow-inner">
-                  {/* Dekorasi Sparkle Kecil */}
+
                   <svg
                     className="absolute bottom-11 left-10 h-4 w-4 text-[#F3B84E]"
                     viewBox="0 0 24 24"
@@ -176,7 +124,7 @@ export default function LandingPage() {
                   </div>
                 </div>
 
-                {/* Floating Pill 1: Discover (Kiri Atas) */}
+                {/* Floating Pill 1 (Kiri Atas) */}
                 <div className="absolute left-0 sm:left-2 top-10 sm:top-12 -rotate-6 flex items-center gap-2.5 rounded-full border border-[#F3DCE2] bg-white py-2 pl-2.5 pr-4 shadow-[0_8px_24px_rgba(139,30,63,0.08)]">
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#8B1E3F] text-white">
                     <Search className="h-3.5 w-3.5" />
@@ -186,7 +134,7 @@ export default function LandingPage() {
                   </span>
                 </div>
 
-                {/* Floating Pill 2: Team up (Kanan Atas) */}
+                {/* Floating Pill 2 (Kanan Atas) */}
                 <div className="absolute right-0 sm:right-2 top-7 sm:top-9 rotate-6 flex items-center gap-2.5 rounded-full border border-[#F3DCE2] bg-white py-2 pl-2.5 pr-4 shadow-[0_8px_24px_rgba(139,30,63,0.08)]">
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#8B1E3F] text-white">
                     <Users className="h-3.5 w-3.5" />
@@ -196,7 +144,7 @@ export default function LandingPage() {
                   </span>
                 </div>
 
-                {/* Floating Pill 3: Achieve (Kanan Bawah) */}
+                {/* Floating Pill 3 (Kanan Bawah) */}
                 <div className="absolute right-3 sm:right-6 bottom-8 sm:bottom-10 -rotate-3 flex items-center gap-2.5 rounded-full border border-[#F3DCE2] bg-white py-2 pl-2.5 pr-4 shadow-[0_8px_24px_rgba(139,30,63,0.08)]">
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#8B1E3F] text-white">
                     <Trophy className="h-3.5 w-3.5" />
@@ -554,7 +502,7 @@ export default function LandingPage() {
 
               <a
                 href="/login"
-                className="mt-8 block w-full rounded-full border border-[#8B1E3F] py-3 text-center text-sm font-semibold text-[#8B1E3F] hover:bg-[#FDF2F5] transition-colors"
+                className="mt-8 block w-full rounded-full border border-[#8B1E3F] py-3 text-center text-sm font-semibold text-[#8B1E3F] hover:bg-[#8B1E3F] hover:text-[#ffffff] transition-colors"
               >
                 Mulai gratis
               </a>
@@ -664,7 +612,7 @@ export default function LandingPage() {
               <div className="mt-8">
                 <a
                   href="/apply-mentor"
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#8B1E3F] hover:bg-[#FDF2F5] transition-colors"
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#8B1E3F] hover:bg-[#8B1E3F] hover:text-white transition-colors"
                 >
                   Apply as mentor
                   <ArrowRight className="h-4 w-4" />
