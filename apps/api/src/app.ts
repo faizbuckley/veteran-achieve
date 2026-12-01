@@ -5,6 +5,7 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { apiRouter } from "./routes/index.js";
 import { errorHandler, notFoundHandler } from "./lib/errors.js";
+import { docsEnabled, docsRouter } from "./openapi/router.js";
 
 // Dipisah dari index.ts supaya test bisa memakai app tanpa membuka port tetap.
 export const app = express();
@@ -15,6 +16,7 @@ app.use(cookieParser());
 
 app.get("/health", (_req, res) => res.json({ ok: true }));
 app.use("/api", apiRouter);
+if (docsEnabled(process.env.NODE_ENV, env.DOCS_ENABLED)) app.use(docsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

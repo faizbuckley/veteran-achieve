@@ -7,13 +7,17 @@ import { userRouter } from "./users.js";
 import { masterRouter } from "./master.js";
 import { lobbyRouter } from "./lobbies.js";
 
-export const apiRouter = Router();
+// Daftar ini juga dibaca test dokumentasi OpenAPI: pasang router baru di sini.
+export const mounts: [prefix: string, router: Router][] = [
+  ["/auth", authRouter],
+  ["/me", meRouter],
+  ["/users", userRouter],
+  ["/master", masterRouter],
+  ["/lobbies", lobbyRouter],
+  ["/kegiatan", kegiatanRouter],
+  ["/categories", categoryRouter],
+  ["/admin/kegiatan", adminKegiatanRouter],
+];
 
-apiRouter.use("/auth", authRouter);
-apiRouter.use("/me", meRouter);
-apiRouter.use("/users", userRouter);
-apiRouter.use("/master", masterRouter);
-apiRouter.use("/lobbies", lobbyRouter);
-apiRouter.use("/kegiatan", kegiatanRouter);
-apiRouter.use("/categories", categoryRouter);
-apiRouter.use("/admin/kegiatan", adminKegiatanRouter);
+export const apiRouter = Router();
+for (const [prefix, router] of mounts) apiRouter.use(prefix, router);

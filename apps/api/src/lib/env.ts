@@ -24,6 +24,8 @@ const schema = z.object({
         .filter(Boolean),
     ),
   MIDTRANS_SERVER_KEY: z.string().default(""),
+  // Kosong: docs aktif di luar production. "true"/"false" memaksa nyala atau mati.
+  DOCS_ENABLED: z.preprocess((v) => v || undefined, z.enum(["true", "false"]).optional()),
 });
 
 const parsed = schema.safeParse(process.env);
