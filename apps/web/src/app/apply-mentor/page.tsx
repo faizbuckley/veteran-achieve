@@ -26,7 +26,7 @@ export default function ApplyMentorPage() {
           alt="Kampus Bela Negara UPNVJ"
           width={128}
           height={32}
-          className="h-8 w-32 object-contain"
+          className="h-16 w-64 object-contain"
         />
         <div className="flex gap-4 text-xs leading-4 font-medium">
           <p className="text-[#7d6a70]">© 2026 Veteran Achieve</p>
