@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import type { Metadata } from "next";
+import CompactFooter from "@/components/CompactFooter";
 import { Navbar } from "@/components/ui/navbar";
 import ApplyMentorFlow from "./ApplyMentorFlow";
 
@@ -20,21 +21,7 @@ export default function ApplyMentorPage() {
         <ApplyMentorFlow />
       </main>
 
-      <footer className="mx-auto flex w-full max-w-[1264px] flex-col gap-3 p-5 md:flex-row md:items-center md:justify-between md:px-8">
-        <img
-          src="/img/mentor/logo-upnvj.png"
-          alt="Kampus Bela Negara UPNVJ"
-          width={128}
-          height={32}
-          className="h-16 w-64 object-contain"
-        />
-        <div className="flex gap-4 text-xs leading-4 font-medium">
-          <p className="text-[#7d6a70]">© 2026 Veteran Achieve</p>
-          <a href="/privacy" className="text-[#5c4b50] hover:text-[#7a1530]">
-            Kebijakan Privasi
-          </a>
-        </div>
-      </footer>
+      <CompactFooter />
     </div>
   );
 }

@@ -1,0 +1,38 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="883.581" height="1008.8" viewBox="0 0 883.581 1008.8" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="BG ambient (animasi, dekorasi)">
+<g id="Peach" filter="url(#filter0_f_0_175)">
+<ellipse cx="251.791" cy="747.807" rx="170.625" ry="182" transform="rotate(18 251.791 747.807)" fill="#F8D3C5" fill-opacity="0.55"/>
+</g>
+<g id="Pink" filter="url(#filter1_f_0_175)">
+<ellipse cx="610.322" cy="672.952" rx="190.125" ry="252" transform="rotate(-12 610.322 672.952)" fill="#F2B3C6" fill-opacity="0.44"/>
+</g>
+<g id="Rose wash" filter="url(#filter2_f_0_175)">
+<ellipse cx="615.961" cy="254.683" rx="87.75" ry="175" transform="rotate(4 615.961 254.683)" fill="#F6C4CF" fill-opacity="0.2"/>
+</g>
+<g id="Blush drift" filter="url(#filter3_f_0_175)">
+<ellipse cx="305.18" cy="409.139" rx="73.125" ry="140" transform="rotate(-14 305.18 409.139)" fill="#F9D9DE" fill-opacity="0.18"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_0_175" x="1.52588e-05" y="486.814" width="503.581" height="521.985" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="40" result="effect1_foregroundBlur_0_175"/>
+</filter>
+<filter id="filter1_f_0_175" x="337.062" y="343.272" width="546.519" height="659.359" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="40" result="effect1_foregroundBlur_0_175"/>
+</filter>
+<filter id="filter2_f_0_175" x="447.567" y="1.90735e-06" width="336.788" height="509.366" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="40" result="effect1_foregroundBlur_0_175"/>
+</filter>
+<filter id="filter3_f_0_175" x="146.539" y="192.135" width="317.281" height="434.008" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="40" result="effect1_foregroundBlur_0_175"/>
+</filter>
+</defs>
+</svg>
