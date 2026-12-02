@@ -28,8 +28,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <ProtectedRoute>
-      <div className="relative min-h-screen bg-[#FAF8F8] text-slate-900">
-        {/* Tombol Burger */}
+      <div className="relative flex min-h-screen items-start bg-[#FAF8F8] text-slate-900">
+        {/* Mobile (< md): Tombol Burger Melayang Lingkaran Liquid Glass di Kiri Atas */}
         <button
           type="button"
           onClick={() => setSidebarOpen((prev) => !prev)}
@@ -37,7 +37,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           aria-controls="app-sidebar"
           aria-label={sidebarOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
           title={sidebarOpen ? "Tutup menu" : "Buka menu"}
-          className="fixed top-4 left-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-white/65 text-slate-800 shadow-[0_8px_24px_rgba(153,27,34,0.12),inset_0_1px_1px_rgba(255,255,255,0.9)] backdrop-blur-xl transition duration-200 hover:scale-105 hover:border-rose-200/90 hover:bg-white/80 hover:text-[#991B22] active:scale-95"
+          className="fixed top-4 left-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-white/65 text-slate-800 shadow-[0_8px_24px_rgba(153,27,34,0.12),inset_0_1px_1px_rgba(255,255,255,0.9)] backdrop-blur-xl transition duration-200 hover:scale-105 hover:border-rose-200/90 hover:bg-white/80 hover:text-[#991B22] active:scale-95 md:hidden"
         >
           <span className="flex flex-col items-center justify-center gap-1.5">
             <span
@@ -58,21 +58,25 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </span>
         </button>
 
-        {/* Backdrop Gelap Transparan Saat Sidebar Terbuka */}
+        {/* Backdrop Gelap Transparan (Mobile selalu saat terbuka; Desktop hanya saat mode expanded) */}
         {sidebarOpen && (
           <div
             onClick={() => setSidebarOpen(false)}
             aria-hidden="true"
-            className="fixed inset-0 z-40 bg-slate-950/25 backdrop-blur-[2px] transition-opacity"
+            className="fixed inset-0 z-40 bg-slate-950/25 backdrop-blur-[2px] transition-opacity md:hidden"
           />
         )}
 
-        {/* Drawer Sidebar */}
-        <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+        {/* Sidebar: Icon Rail di Desktop saat tertutup, Drawer penuh saat dibuka */}
+        <Sidebar
+          open={sidebarOpen}
+          onToggle={() => setSidebarOpen((prev) => !prev)}
+          onClose={() => setSidebarOpen(false)}
+        />
 
         {/* Area Konten Utama */}
         <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-          <main className="min-w-0 flex-1 px-6 pt-18 pb-5 lg:px-8">
+          <main className="min-w-0 flex-1 px-6 pt-18 pb-5 md:pt-5 lg:px-8">
             {children}
           </main>
 

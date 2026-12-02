@@ -11,7 +11,9 @@ import {
   Flag,
   GraduationCap,
   LogOut,
+  Menu,
   Mic,
+  PanelLeftClose,
   Trophy,
   Users,
   X,
@@ -22,6 +24,7 @@ import { cn } from "@/lib/utils";
 
 export interface SidebarProps {
   open: boolean;
+  onToggle: () => void;
   onClose: () => void;
 }
 
@@ -41,10 +44,15 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Lomba Saya", href: "/lomba-saya", icon: FileText },
   { label: "Bookmark", href: "/bookmark", icon: Bookmark },
   { label: "Seminar", href: "/seminar", icon: Mic },
-  { label: "Paket & Membership", href: "/membership", icon: Crown, badge: "Upgrade" },
+  {
+    label: "Paket & Membership",
+    href: "/membership",
+    icon: Crown,
+    badge: "Upgrade",
+  },
 ];
 
-export function Sidebar({ open, onClose }: SidebarProps) {
+export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
 
@@ -62,118 +70,286 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       .join("") || "U";
 
   return (
-    <aside
-      id="app-sidebar"
-      aria-label="Navigasi utama"
-      className={cn(
-        "fixed top-0 left-0 z-50 flex h-screen w-64 flex-col border-r border-white/60 bg-white/85 px-3 py-5 text-slate-700 shadow-[0_20px_50px_rgba(15,23,42,0.16)] backdrop-blur-2xl transition-transform duration-300 ease-out",
-        open ? "pointer-events-auto translate-x-0" : "pointer-events-none -translate-x-full",
-      )}
-    >
-      {/* Header Brand + Tombol Tutup */}
-      <div className="mb-5 flex shrink-0 items-center justify-between px-2">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-card text-sm font-bold text-white shadow-sm">
-            <BrandLogo />
-          </div>
-          <span className="text-base font-bold leading-tight tracking-tight text-[#991B22]">
-            Veteran
-            <br />
-            Achieve
-          </span>
+    <>
+      {/* DESKTOP (md+): Rail Icon Gaya Gemini saat tertutup, Panel Lebar saat dibuka */}
+      <aside
+        id="app-sidebar"
+        aria-label="Navigasi utama"
+        className={cn(
+          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-rose-100/90 bg-white py-4 text-slate-700 transition-all duration-200 md:flex",
+          open ? "w-64 px-3" : "w-16 items-center px-2",
+        )}
+      >
+        {/* Top Bar */}
+        <div
+          className={cn(
+            "mb-4 flex shrink-0 items-center",
+            open ? "justify-between px-2" : "justify-center",
+          )}
+        >
+          {open && (
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#991B22] text-sm font-bold text-white shadow-sm">
+                V
+              </div>
+              <span className="text-base font-bold leading-tight tracking-tight text-[#991B22]">
+                Veteran
+                <br />
+                Achieve
+              </span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={onToggle}
+            title={open ? "Ciutkan sidebar" : "Buka sidebar"}
+            aria-label={open ? "Ciutkan sidebar" : "Buka sidebar"}
+            aria-expanded={open}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-rose-50 hover:text-[#991B22]"
+          >
+            {open ? (
+              <PanelLeftClose className="h-4 w-4" strokeWidth={1.8} />
+            ) : (
+              <Menu className="h-5 w-5" strokeWidth={1.8} />
+            )}
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Tutup sidebar"
-          className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
-        >
-          <X className="h-4 w-4" strokeWidth={2} />
-        </button>
-      </div>
+        {/* Daftar Menu Navigasi */}
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+          {NAV_ITEMS.map((item) => {
+            const IconComponent = item.icon;
+            const isActive =
+              pathname === item.href || pathname?.startsWith(`${item.href}/`);
 
-      {/* Menu Navigasi */}
-      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
-        {NAV_ITEMS.map((item) => {
-          const IconComponent = item.icon;
-          const isActive =
-            pathname === item.href || pathname?.startsWith(`${item.href}/`);
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onClose}
-              className={cn(
-                "flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition",
-                isActive
-                  ? "bg-rose-50/90 font-semibold text-[#991B22]"
-                  : "text-slate-600 hover:bg-white/80 hover:text-slate-900",
-              )}
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <IconComponent
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                title={!open ? item.label : undefined}
+                aria-label={item.label}
+                className={cn(
+                  "group relative flex items-center rounded-xl py-2.5 text-[13px] font-medium transition",
+                  open ? "justify-between gap-2 px-3" : "h-10 w-10 justify-center",
+                  isActive
+                    ? "bg-rose-50 font-semibold text-[#991B22]"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                )}
+              >
+                <span
                   className={cn(
-                    "h-4 w-4 shrink-0",
-                    isActive ? "text-[#991B22]" : "text-slate-500",
+                    "flex min-w-0 items-center",
+                    open ? "gap-3" : "justify-center",
                   )}
-                  strokeWidth={1.8}
-                />
-                <span className="truncate">{item.label}</span>
-              </span>
-
-              {item.badge && (
-                <span className="shrink-0 rounded-full bg-[#991B22] px-2 py-0.5 text-[10px] font-semibold text-white">
-                  {item.badge}
+                >
+                  <IconComponent
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      isActive
+                        ? "text-[#991B22]"
+                        : "text-slate-500 group-hover:text-slate-800",
+                    )}
+                    strokeWidth={1.8}
+                  />
+                  {open && <span className="truncate">{item.label}</span>}
                 </span>
-              )}
-            </Link>
-          );
-        })}
-      </nav>
 
-      {/* Profil & Ikon Pintu Logout di Samping Nama */}
-      <div className="mt-3 shrink-0 border-t border-slate-200/70 pt-3">
-        <div className="flex items-center justify-between gap-2 rounded-xl bg-white/60 px-2 py-1.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            {user?.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={user.avatarUrl}
-                alt={displayName}
-                referrerPolicy="no-referrer"
-                className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-rose-200"
-              />
-            ) : (
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-[#991B22]">
-                {initials}
+                {open && item.badge && (
+                  <span className="shrink-0 rounded-full bg-[#991B22] px-2 py-0.5 text-[10px] font-semibold text-white">
+                    {item.badge}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Bawah */}
+        <div className="mt-3 shrink-0 border-t border-slate-100 pt-3">
+          {open ? (
+            <div className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                {user?.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={user.avatarUrl}
+                    alt={displayName}
+                    referrerPolicy="no-referrer"
+                    className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-rose-200"
+                  />
+                ) : (
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-[#991B22]">
+                    {initials}
+                  </div>
+                )}
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-bold text-slate-900">
+                    {displayName}
+                  </p>
+                  {campusOrEmail && (
+                    <p className="truncate text-[11px] text-slate-500">
+                      {campusOrEmail}
+                    </p>
+                  )}
+                </div>
               </div>
-            )}
 
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold text-slate-900">
-                {displayName}
-              </p>
-              {campusOrEmail && (
-                <p className="truncate text-[11px] text-slate-500">
-                  {campusOrEmail}
-                </p>
-              )}
+              <button
+                type="button"
+                onClick={logout}
+                title="Keluar akun"
+                aria-label="Keluar akun"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
+              >
+                <LogOut className="h-4 w-4" strokeWidth={1.8} />
+              </button>
             </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2">
+              {user?.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.avatarUrl}
+                  alt={displayName}
+                  title={displayName}
+                  referrerPolicy="no-referrer"
+                  className="h-8 w-8 rounded-full object-cover ring-1 ring-rose-200"
+                />
+              ) : (
+                <div
+                  title={displayName}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-[#991B22]"
+                >
+                  {initials}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={logout}
+                title="Keluar akun"
+                aria-label="Keluar akun"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
+              >
+                <LogOut className="h-4 w-4" strokeWidth={1.8} />
+              </button>
+            </div>
+          )}
+        </div>
+      </aside>
+
+      {/* MOBILE */}
+      <aside
+        aria-label="Navigasi mobile"
+        className={cn(
+          "fixed top-0 left-0 z-50 flex h-screen w-64 flex-col border-r border-white/60 bg-white/85 px-3 py-5 text-slate-700 shadow-[0_20px_50px_rgba(15,23,42,0.16)] backdrop-blur-2xl transition-transform duration-300 ease-out md:hidden",
+          open ? "pointer-events-auto translate-x-0" : "pointer-events-none -translate-x-full",
+        )}
+      >
+        <div className="mb-5 flex shrink-0 items-center justify-between px-2">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-card text-sm font-bold text-white shadow-sm">
+              <BrandLogo />
+            </div>
+            <span className="text-base font-bold leading-tight tracking-tight text-[#991B22]">
+              Veteran
+              <br />
+              Achieve
+            </span>
           </div>
 
           <button
             type="button"
-            onClick={logout}
-            title="Keluar akun"
-            aria-label="Keluar akun"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
+            onClick={onClose}
+            aria-label="Tutup sidebar"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
           >
-            <LogOut className="h-4 w-4" strokeWidth={1.8} />
+            <X className="h-4 w-4" strokeWidth={2} />
           </button>
         </div>
-      </div>
-    </aside>
+
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
+          {NAV_ITEMS.map((item) => {
+            const IconComponent = item.icon;
+            const isActive =
+              pathname === item.href || pathname?.startsWith(`${item.href}/`);
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onClose}
+                className={cn(
+                  "flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition",
+                  isActive
+                    ? "bg-rose-50/90 font-semibold text-[#991B22]"
+                    : "text-slate-600 hover:bg-white/80 hover:text-slate-900",
+                )}
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <IconComponent
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      isActive ? "text-[#991B22]" : "text-slate-500",
+                    )}
+                    strokeWidth={1.8}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </span>
+
+                {item.badge && (
+                  <span className="shrink-0 rounded-full bg-[#991B22] px-2 py-0.5 text-[10px] font-semibold text-white">
+                    {item.badge}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="mt-3 shrink-0 border-t border-slate-200/70 pt-3">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-white/60 px-2 py-1.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              {user?.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.avatarUrl}
+                  alt={displayName}
+                  referrerPolicy="no-referrer"
+                  className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-rose-200"
+                />
+              ) : (
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-[#991B22]">
+                  {initials}
+                </div>
+              )}
+
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold text-slate-900">
+                  {displayName}
+                </p>
+                {campusOrEmail && (
+                  <p className="truncate text-[11px] text-slate-500">
+                    {campusOrEmail}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={logout}
+              title="Keluar akun"
+              aria-label="Keluar akun"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
+            >
+              <LogOut className="h-4 w-4" strokeWidth={1.8} />
+            </button>
+          </div>
+        </div>
+      </aside>
+    </>
   );
 }
