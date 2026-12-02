@@ -67,7 +67,7 @@ export function Group({
   id: string;
   title: string;
   description?: string;
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
   headingClassName?: string;
 }) {
@@ -318,7 +318,7 @@ export function ChipGroup({
   options,
 }: {
   form: FormApi;
-  name: "fields" | "days";
+  name: "fields";
   options: string[];
 }) {
   const selected = form.data[name];

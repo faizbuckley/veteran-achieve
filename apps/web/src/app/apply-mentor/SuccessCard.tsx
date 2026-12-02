@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { pillClass } from "./fields";
-import { scheduleSummary, type MentorApplication } from "./validation";
+import type { MentorApplication } from "./validation";
 
 export default function SuccessCard({
   data,
@@ -25,17 +25,16 @@ export default function SuccessCard({
   const summary = [
     { term: "Status", value: "Menunggu peninjauan", tone: "text-[#6b4b00]" },
     { term: "Bidang", value: data.fields.join(", ") },
-    { term: "Jadwal", value: scheduleSummary(data) },
   ];
 
   return (
     <div className="mx-auto flex w-full max-w-[640px] flex-col items-center gap-4 rounded-[24px] border border-[#eadfe2] bg-white px-6 py-8 text-center shadow-[0_16px_32px_rgba(122,21,48,0.12),0_2px_4px_rgba(122,21,48,0.06)] md:gap-5 md:rounded-[32px] md:px-14 md:py-12">
       <img
-        src="/img/mentor/mascot-success.png"
+        src="/img/mentor/eve-juara.png"
         alt=""
-        width={200}
-        height={192}
-        className="h-[154px] w-[160px] object-contain md:h-48 md:w-[200px]"
+        width={207}
+        height={207}
+        className="size-[166px] object-contain md:size-[207px]"
       />
       <h1
         ref={headingRef}

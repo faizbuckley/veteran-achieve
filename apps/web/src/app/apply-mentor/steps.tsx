@@ -13,13 +13,11 @@ import {
   type FormApi,
 } from "./fields";
 import {
-  DAY_OPTIONS,
   FIELD_OPTIONS,
   GENDER_OPTIONS,
   MAX_LENGTH,
   MIN_MOTIVATION,
   STATUS_OPTIONS,
-  TIME_OPTIONS,
 } from "./validation";
 
 const twoColumns = "grid items-start gap-x-4 gap-y-6 md:grid-cols-2 md:gap-y-5";
@@ -265,36 +263,16 @@ export function StepExpertise({ form }: { form: FormApi }) {
   );
 }
 
-export function StepSchedule({ form }: { form: FormApi }) {
+export function StepDocuments({ form }: { form: FormApi }) {
   const consentError = form.errorFor("consent");
   return (
     <>
       <Group
-        id="days-group"
-        title="Jadwal tersedia"
-        description="Pilih hari dan waktu kamu biasanya bisa membimbing."
-      >
-        <ChipGroup form={form} name="days" options={DAY_OPTIONS} />
-        <div className={twoColumns}>
-          <SelectField
-            form={form}
-            name="timeSlot"
-            label="Waktu"
-            placeholder="Pilih rentang waktu"
-            options={TIME_OPTIONS}
-            helper="Waktu yang biasanya kamu bisa membimbing."
-          />
-          <TextField
-            form={form}
-            name="meetUrl"
-            label="Link video call"
-            inputMode="url"
-            maxLength={MAX_LENGTH.url}
-            placeholder="meet.google.com/abc-defg-hij"
-            helper="Dibagikan ke tim setelah booking."
-          />
-        </div>
-      </Group>
+        id="schedule-note"
+        title="Jadwal & link meeting"
+        description="Tidak perlu diisi sekarang. Setelah disetujui admin, kamu membuka slot di halaman Ketersediaan dan menambahkan link meeting saat menerima sesi."
+        className="gap-6 md:gap-8"
+      />
 
       <Group id="cv-group" title="Dokumen">
         <FileUpload
