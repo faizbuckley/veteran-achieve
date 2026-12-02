@@ -3,14 +3,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import { NOTICES, type LoginState, type Notice } from "./state";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
-// Maskot berganti per state. Ukuran dan tinggi di atas kartu mengikuti tiap frame Figma
-// (mobile / desktop).
 const MASCOTS = {
   welcome: {
     src: "/img/login/mascot-welcome.png",
@@ -43,12 +43,29 @@ const ALERT_STYLES = {
   },
 };
 
+function getSafeReturnTo(): string {
+  if (typeof window === "undefined") return "/beranda";
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get("returnTo") || "/beranda";
+  return raw.startsWith("/") && !raw.startsWith("//") ? raw : "/beranda";
+}
+
 export default function LoginPanel({ loading, notice }: LoginState) {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const [redirecting, setRedirecting] = useState(false);
+
   const isLoading = loading || redirecting;
   // Pesan lama disembunyikan begitu pengguna mencoba masuk lagi.
   const shown: Notice | null = !isLoading && notice ? NOTICES[notice] : null;
   const mascot = MASCOTS[isLoading ? "loading" : (shown?.tone ?? "welcome")];
+
+  // Jika pengguna sudah memiliki sesi aktif, langsung arahkan ke tujuan.
+  useEffect(() => {
+    if (!authLoading && user && !loading && !redirecting) {
+      router.replace(getSafeReturnTo());
+    }
+  }, [authLoading, user, loading, redirecting, router]);
 
   // Tombol "kembali" dari halaman Google bisa memulihkan halaman ini apa adanya
   // (bfcache), jadi tombolnya harus diaktifkan lagi.
@@ -62,9 +79,10 @@ export default function LoginPanel({ loading, notice }: LoginState) {
 
   function signIn() {
     setRedirecting(true);
+    const returnTo = encodeURIComponent(getSafeReturnTo());
     // Endpoint API (bukan rute Next.js), jadi harus navigasi penuh.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign(`${API_URL}/api/auth/google`);
+    window.location.assign(`${API_URL}/api/auth/google?returnTo=${returnTo}`);
   }
 
   return (

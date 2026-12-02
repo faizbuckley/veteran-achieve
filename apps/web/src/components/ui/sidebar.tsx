@@ -1,25 +1,23 @@
-import { NavLink } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
+"use client";
 
-interface NavItem {
-  label: string;
-  to: string;
-  icon: string;
-}
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 
-const NAV_ITEMS: NavItem[] = [
-  { label: "Beranda", to: "/beranda", icon: "⌂" },
-  { label: "Daftar Lomba", to: "/lomba", icon: "🏆" },
-  { label: "Cari Tim", to: "/cari-tim", icon: "👥" },
-  { label: "Cari Mentor", to: "/cari-mentor", icon: "🎓" },
-  { label: "Sesi Mentoring", to: "/mentoring", icon: "💬" },
-  { label: "Lomba Saya", to: "/lomba-saya", icon: "📋" },
-  { label: "Bookmark", to: "/bookmark", icon: "🔖" },
-  { label: "Seminar", to: "/seminar", icon: "🎙" },
-  { label: "Paket & Membership", to: "/membership", icon: "✦" },
+const NAV_ITEMS = [
+  { label: "Beranda", href: "/beranda", icon: "⌂" },
+  { label: "Daftar Lomba", href: "/lomba", icon: "🏆" },
+  { label: "Cari Tim", href: "/cari-tim", icon: "👥" },
+  { label: "Cari Mentor", href: "/cari-mentor", icon: "🎓" },
+  { label: "Sesi Mentoring", href: "/mentoring", icon: "💬" },
+  { label: "Lomba Saya", href: "/lomba-saya", icon: "📋" },
+  { label: "Bookmark", href: "/bookmark", icon: "🔖" },
+  { label: "Seminar", href: "/seminar", icon: "🎙" },
+  { label: "Paket & Membership", href: "/membership", icon: "✦" },
 ];
 
 export function Sidebar() {
+  const pathname = usePathname();
   const { user, logout } = useAuth();
 
   const displayName = user?.name || "Pengguna";
@@ -27,17 +25,17 @@ export function Sidebar() {
     ? `Mahasiswa ${user.campus.name}`
     : user?.email || "";
 
-  const initials = displayName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 1)
-    .map((part) => part[0]?.toUpperCase())
-    .join("") || "U";
+  const initials =
+    displayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 1)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || "U";
 
   return (
     <aside className="flex w-60 shrink-0 flex-col justify-between border-r border-rose-100/80 bg-white px-3 py-5 text-slate-700">
       <div>
-        {/* Brand Logo */}
         <div className="mb-6 flex items-center gap-2.5 px-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#991B22] text-sm font-bold text-white">
             V
@@ -49,31 +47,34 @@ export function Sidebar() {
           </span>
         </div>
 
-        {/* Menu Navigasi */}
         <nav className="space-y-1">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition ${
+          {NAV_ITEMS.map((item) => {
+            const isActive =
+              pathname === item.href || pathname?.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition ${
                   isActive
                     ? "bg-rose-50 font-semibold text-[#991B22]"
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                }`
-              }
-            >
-              <span className="w-4 text-center text-xs opacity-80">{item.icon}</span>
-              <span className="truncate">{item.label}</span>
-            </NavLink>
-          ))}
+                }`}
+              >
+                <span className="w-4 text-center text-xs opacity-80">
+                  {item.icon}
+                </span>
+                <span className="truncate">{item.label}</span>
+              </Link>
+            );
+          })}
         </nav>
       </div>
 
-      {/* Profil Akun Login */}
       <div className="mt-6 border-t border-slate-100 pt-4">
         <div className="flex items-center gap-2.5 rounded-xl px-2 py-1.5">
           {user?.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={user.avatarUrl}
               alt={displayName}
