@@ -13,10 +13,10 @@ import {
   Flag,
   Check,
   Mail,
-  Trophy,
 } from "lucide-react";
 
 import { BrandLogo, Navbar } from "@/components/ui/navbar";
+import SymbolIllustration from "@/components/SymbolIllustration";
 
 
 function InstagramIcon({ className = "h-4 w-4" }: { className?: string }) {
@@ -94,67 +94,7 @@ export default function LandingPage() {
 
             {/* Kolom Kanan */}
             <div className="lg:col-span-6 flex justify-center lg:justify-end">
-              <div className="relative flex h-[320px] w-[320px] sm:h-[400px] sm:w-[400px] items-center justify-center">
-
-                <div className="absolute inset-0 rounded-full border border-dashed border-[#E7C2CC]" />
-
-                <div className="relative flex h-[250px] w-[250px] sm:h-[316px] sm:w-[316px] items-center justify-center rounded-full bg-gradient-to-br from-[#FDE7DC] via-[#FCE1E6] to-[#F7CAD6] shadow-inner">
-
-                  <svg
-                    className="absolute bottom-11 left-10 h-4 w-4 text-[#F3B84E]"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                  >
-                    <path d="M12 1L14.8 9.2L23 12L14.8 14.8L12 23L9.2 14.8L1 12L9.2 9.2L12 1Z" />
-                  </svg>
-                  <svg
-                    className="absolute right-8 top-1/2 h-3 w-3 text-[#F3B84E]"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                  >
-                    <path d="M12 1L14.8 9.2L23 12L14.8 14.8L12 23L9.2 14.8L1 12L9.2 9.2L12 1Z" />
-                  </svg>
-
-                  {/* Center White App Icon Card */}
-                  <div className="flex h-36 w-36 sm:h-44 sm:w-44 items-center justify-center rounded-[32px] bg-white shadow-[0_20px_50px_rgba(139,30,63,0.12)]">
-                    <img
-                      src="/img/logo-vachive2.png"
-                      alt="Logo Veteran Achieve"
-                      className="h-full w-full object-contain"
-                    />
-                  </div>
-                </div>
-
-                {/* Floating Pill 1 (Kiri Atas) */}
-                <div className="absolute left-0 sm:left-2 top-10 sm:top-12 -rotate-6 flex items-center gap-2.5 rounded-full border border-[#F3DCE2] bg-white py-2 pl-2.5 pr-4 shadow-[0_8px_24px_rgba(139,30,63,0.08)]">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#8B1E3F] text-white">
-                    <Search className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="text-xs sm:text-sm font-bold text-[#1C1917]">
-                    Discover
-                  </span>
-                </div>
-
-                {/* Floating Pill 2 (Kanan Atas) */}
-                <div className="absolute right-0 sm:right-2 top-7 sm:top-9 rotate-6 flex items-center gap-2.5 rounded-full border border-[#F3DCE2] bg-white py-2 pl-2.5 pr-4 shadow-[0_8px_24px_rgba(139,30,63,0.08)]">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#8B1E3F] text-white">
-                    <Users className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="text-xs sm:text-sm font-bold text-[#1C1917]">
-                    Team up
-                  </span>
-                </div>
-
-                {/* Floating Pill 3 (Kanan Bawah) */}
-                <div className="absolute right-3 sm:right-6 bottom-8 sm:bottom-10 -rotate-3 flex items-center gap-2.5 rounded-full border border-[#F3DCE2] bg-white py-2 pl-2.5 pr-4 shadow-[0_8px_24px_rgba(139,30,63,0.08)]">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#8B1E3F] text-white">
-                    <Trophy className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="text-xs sm:text-sm font-bold text-[#1C1917]">
-                    Achieve
-                  </span>
-                </div>
-              </div>
+              <SymbolIllustration className="shrink-0 [zoom:0.6] min-[400px]:[zoom:0.75] sm:[zoom:1]" />
             </div>
           </div>
         </section>
