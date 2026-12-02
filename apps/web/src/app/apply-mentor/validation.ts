@@ -1,9 +1,10 @@
 // Pilihan dan teks mengikuti desain Figma "Apply Mentor" (node 67:722, 67:900, 67:1045).
+// Jadwal & link meeting sengaja tidak diisi di sini: mentor mengaturnya setelah disetujui.
 
 export const STEP_TITLES = [
   "Data diri",
   "Keahlian & pengalaman",
-  "Jadwal & dokumen",
+  "Dokumen & persetujuan",
 ] as const;
 
 export type Step = 1 | 2 | 3;
@@ -30,15 +31,6 @@ export const FIELD_OPTIONS = [
   "Desain Grafis",
   "Data & Analitik",
   "Public Speaking",
-];
-
-export const DAY_OPTIONS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
-
-export const TIME_OPTIONS = [
-  { value: "pagi", label: "Pagi (08.00–11.00)", range: "08.00–11.00" },
-  { value: "siang", label: "Siang (13.00–16.00)", range: "13.00–16.00" },
-  { value: "sore", label: "Sore (16.00–18.00)", range: "16.00–18.00" },
-  { value: "malam", label: "Malam (19.00–21.00)", range: "19.00–21.00" },
 ];
 
 export const MIN_MOTIVATION = 50;
@@ -83,9 +75,6 @@ export type MentorApplication = {
   achievements: string;
   proof: File | null;
   proofLink: string;
-  days: string[];
-  timeSlot: string;
-  meetUrl: string;
   cv: File | null;
   consent: boolean;
 };
@@ -112,9 +101,6 @@ export function createEmptyApplication(): MentorApplication {
     achievements: "",
     proof: null,
     proofLink: "",
-    days: [],
-    timeSlot: "",
-    meetUrl: "",
     cv: null,
     consent: false,
   };
@@ -146,15 +132,6 @@ export function parseLink(value: string): URL | null {
   }
 }
 
-function isMeetingLink(value: string) {
-  const url = parseLink(value);
-  if (!url || url.pathname.length < 2) return false;
-  const host = url.hostname;
-  return (
-    host === "meet.google.com" || host === "zoom.us" || host.endsWith(".zoom.us")
-  );
-}
-
 function isWhatsAppNumber(value: string) {
   const digits = value.replace(/[\s().-]/g, "");
   // Nomor Indonesia (08…, 628…, +628…) atau nomor internasional berawalan +.
@@ -181,12 +158,6 @@ export function checkFile(
 export function formatFileSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toLocaleString("id-ID", { maximumFractionDigits: 1 })} MB`;
-}
-
-export function scheduleSummary({ days, timeSlot }: MentorApplication) {
-  const orderedDays = DAY_OPTIONS.filter((day) => days.includes(day)).join(", ");
-  const time = TIME_OPTIONS.find((option) => option.value === timeSlot);
-  return [orderedDays, time?.range].filter(Boolean).join(" · ");
 }
 
 // Urutan pengecekan mengikuti urutan tampilan: error pertama = kolom yang difokuskan.
@@ -251,9 +222,6 @@ export function validateStep(step: Step, data: MentorApplication): FormErrors {
   }
 
   if (step === 3) {
-    require("days", data.days.length > 0, "Pilih minimal satu hari.");
-    require("timeSlot", Boolean(data.timeSlot), "Pilih rentang waktu.");
-    require("meetUrl", isMeetingLink(data.meetUrl), "Isi tautan Google Meet atau Zoom.");
     // Tautan portofolio di langkah 2 boleh menggantikan file CV.
     require(
       "cv",

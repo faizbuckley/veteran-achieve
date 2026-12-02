@@ -48,11 +48,11 @@ export default function CancelDialog({
           className="absolute top-3 left-1/2 h-1 w-10 -translate-x-1/2 rounded-[2px] bg-[#e8d3d9] md:hidden"
         />
         <img
-          src="/img/mentor/mascot-confused.png"
+          src="/img/mentor/eve-berpikir.png"
           alt=""
           width={75}
-          height={69}
-          className="h-[69px] w-[75px] object-contain"
+          height={75}
+          className="size-[75px] object-contain"
         />
         <h2 id="cancel-title" className="text-[22px] leading-[normal] font-bold md:text-2xl md:leading-[normal]">
           Batalkan pengajuan?

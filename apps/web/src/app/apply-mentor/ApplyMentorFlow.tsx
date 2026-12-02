@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import CancelDialog from "./CancelDialog";
 import { Icon, pillClass, type FormApi } from "./fields";
 import Stepper from "./Stepper";
-import { StepExpertise, StepIdentity, StepSchedule } from "./steps";
+import { StepDocuments, StepExpertise, StepIdentity } from "./steps";
 import SuccessCard from "./SuccessCard";
 import {
   createEmptyApplication,
@@ -37,8 +37,6 @@ function submitMentorApplication() {
 const CHECKLIST = [
   "CV atau portofolio (PDF, maks. 5 MB)",
   "Bukti prestasi: sertifikat atau link",
-  "Jadwal luang untuk sesi bimbingan",
-  "Link video call (Google Meet / Zoom)",
 ];
 
 type Status = "editing" | "submitting" | "success" | "failed";
@@ -182,11 +180,11 @@ export default function ApplyMentorFlow() {
           lalu admin akan meninjau pengajuanmu.
         </p>
         <img
-          src="/img/mentor/mascot-laptop.png"
+          src="/img/mentor/eve-laptop.png"
           alt=""
-          width={99}
-          height={83}
-          className="pointer-events-none absolute top-10 -right-1.5 h-[82.5px] w-[99px] object-contain max-[374px]:hidden md:hidden"
+          width={89}
+          height={89}
+          className="pointer-events-none absolute top-8 -right-px size-[89px] object-contain max-[374px]:hidden md:hidden"
         />
       </div>
 
@@ -198,7 +196,7 @@ export default function ApplyMentorFlow() {
           onFocus={revealFocused}
           aria-label="Formulir pendaftaran mentor"
           aria-busy={isSubmitting}
-          className="min-w-0 flex-1 scroll-mt-28 rounded-[20px] border border-[#eadfe2] bg-white px-5 py-6 shadow-[0_40px_80px_-16px_rgba(176,18,63,0.14),0_16px_32px_-6px_rgba(176,18,63,0.1),0_2px_4px_rgba(42,10,20,0.06)] md:rounded-[24px] md:p-10"
+          className="min-w-0 flex-1 scroll-mt-28 rounded-[20px] border border-[#eadfe2] bg-white px-5 py-6 shadow-[0_40px_80px_-16px_rgba(176,18,63,0.14),0_16px_32px_-6px_rgba(176,18,63,0.1),0_2px_4px_rgba(42,10,20,0.06)] md:rounded-[24px] md:p-10 lg:max-xl:px-6"
         >
           <fieldset
             disabled={isSubmitting}
@@ -208,7 +206,7 @@ export default function ApplyMentorFlow() {
 
             {step === 1 && <StepIdentity form={form} />}
             {step === 2 && <StepExpertise form={form} />}
-            {step === 3 && <StepSchedule form={form} />}
+            {step === 3 && <StepDocuments form={form} />}
 
             {status === "failed" && (
               <p role="alert" className="text-sm text-[#9b1c1c]">
@@ -298,11 +296,11 @@ export default function ApplyMentorFlow() {
             Kabar persetujuan dikirim lewat email.
           </p>
           <img
-            src="/img/mentor/mascot-laptop.png"
+            src="/img/mentor/eve-laptop.png"
             alt=""
-            width={220}
-            height={183}
-            className="h-[183px] w-[220px] object-contain"
+            width={198}
+            height={198}
+            className="size-[198px] object-contain"
           />
         </aside>
       </div>
