@@ -89,8 +89,8 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
         >
           {open && (
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#991B22] text-sm font-bold text-white shadow-sm">
-                V
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-card text-sm font-bold text-white shadow-sm">
+                <BrandLogo />
               </div>
               <span className="text-base font-bold leading-tight tracking-tight text-[#991B22]">
                 Veteran
