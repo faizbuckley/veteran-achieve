@@ -1,7 +1,7 @@
 import { after, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { createUser, prisma, startApi, stopApi, subscribePro } from "./helpers.js";
-import {
+import { NOTE,
   act, createdLobby, join, lobbyRow, lobbyWorld, memberStatus, openLobby,
 } from "./lobby-helpers.js";
 
@@ -16,7 +16,7 @@ beforeEach(async () => {
 });
 
 const ask = (who: Parameters<typeof act>[0], role = "Frontend", id = lobby.id) =>
-  act(who, `/${id}/join-requests`, { role });
+  act(who, `/${id}/join-requests`, { role, note: NOTE });
 const accept = (userId: string, by = w.host, id = lobby.id) =>
   act(by, `/${id}/join-requests/${userId}/accept`);
 const invite = (userId: string, role = "Frontend", by = w.host) =>
@@ -91,7 +91,8 @@ describe("terima dan tolak (FR-15)", () => {
     assert.equal(res.status, 200);
     assert.equal(res.body.data.filledSlots, 2);
     assert.deepEqual(res.body.data.openRoles, ["UI/UX"]);
-    assert.equal(res.body.data.status, "OPEN");
+    // Dua orang sudah mencapai minimal lomba (2), jadi READY; slot belum penuh.
+    assert.equal(res.body.data.status, "READY");
   });
 
   test("slot habis: FULL dan yang masih menunggu ditolak otomatis", async () => {
@@ -124,13 +125,13 @@ describe("terima dan tolak (FR-15)", () => {
     await ask(a);
 
     assert.equal((await accept(a.user.id, a)).status, 403);
-    assert.equal((await act(a, `/${lobby.id}/join-requests/${a.user.id}/reject`)).status, 403);
+    assert.equal((await act(a, `/${lobby.id}/join-requests/${a.user.id}/reject`, { reason: "Tidak sesuai" })).status, 403);
   });
 
   test("tolak", async () => {
     const a = await w.person();
     await ask(a);
-    const res = await act(w.host, `/${lobby.id}/join-requests/${a.user.id}/reject`);
+    const res = await act(w.host, `/${lobby.id}/join-requests/${a.user.id}/reject`, { reason: "Tidak sesuai" });
 
     assert.equal(res.status, 200);
     assert.equal(await memberStatus(lobby.id, a.user.id), "REJECTED");
@@ -256,7 +257,7 @@ describe("undangan (FR-16)", () => {
 });
 
 describe("keluar, kick, dan pindah host (FR-17)", () => {
-  test("anggota keluar: slot kosong lagi, FULL kembali OPEN, Siap di-reset", async () => {
+  test("anggota keluar: slot kosong lagi, FULL kembali READY, Siap di-reset", async () => {
     const a = await w.person();
     const b = await w.person();
     await join(w.host, a, lobby.id, "Frontend");
@@ -266,7 +267,7 @@ describe("keluar, kick, dan pindah host (FR-17)", () => {
 
     const res = await act(b, `/${lobby.id}/leave`);
 
-    assert.equal(res.body.data.status, "OPEN");
+    assert.equal(res.body.data.status, "READY");
     assert.deepEqual(res.body.data.openRoles, ["UI/UX"]);
     assert.ok((await lobbyRow(lobby.id)).members.every((m) => !m.ready));
   });
@@ -305,7 +306,7 @@ describe("keluar, kick, dan pindah host (FR-17)", () => {
 
     const row = await lobbyRow(lobby.id);
     assert.equal(row.hostId, early.user.id);
-    assert.equal(row.status, "OPEN");
+    assert.equal(row.status, "READY");
     assert.deepEqual(row.openRoles, ["Backend"]);
     assert.deepEqual([...row.rolesNeeded].sort(), ["Backend", "UI/UX"]);
     assert.equal(await memberStatus(lobby.id, w.host.user.id), "LEFT");
@@ -343,15 +344,18 @@ describe("ready check (FR-18) dan bubar (FR-19)", () => {
   const ready = (who: Parameters<typeof act>[0], value = true) =>
     act(who, `/${lobby.id}/ready`, { ready: value });
 
-  test("Siap hanya saat FULL", async () => {
+  test("Siap ditolak selama lobby masih OPEN", async () => {
     assert.equal((await ready(w.host)).status, 409);
   });
 
-  test("semua Siap mengunci lobby", async () => {
+  test("semua Siap tidak mengunci otomatis; host yang mengunci", async () => {
     const [a, b] = await fill();
     assert.equal((await ready(w.host)).body.data.status, "FULL");
     assert.equal((await ready(a)).body.data.status, "FULL");
-    assert.equal((await ready(b)).body.data.status, "LOCKED");
+    assert.equal((await ready(b)).body.data.status, "FULL");
+
+    const locked = await act(w.host, `/${lobby.id}/lock`);
+    assert.equal(locked.body.data.status, "LOCKED");
   });
 
   test("Siap bisa dibatalkan", async () => {
@@ -363,10 +367,11 @@ describe("ready check (FR-18) dan bubar (FR-19)", () => {
     assert.equal((await ready(b)).body.data.status, "FULL");
   });
 
-  test("Siap bersamaan tetap mengunci", async () => {
+  test("Siap bersamaan tetap sah, lalu host mengunci", async () => {
     const [a, b] = await fill();
     await Promise.all([ready(w.host), ready(a), ready(b)]);
 
+    assert.equal((await act(w.host, `/${lobby.id}/lock`)).status, 200);
     assert.equal((await lobbyRow(lobby.id)).status, "LOCKED");
   });
 

@@ -1,7 +1,7 @@
 import { after, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { createUser, prisma, request, startApi, stopApi, subscribePro } from "./helpers.js";
-import { act, createdLobby, join, lobbyRow, lobbyWorld, memberStatus } from "./lobby-helpers.js";
+import { NOTE, act, createdLobby, join, lobbyRow, lobbyWorld, memberStatus } from "./lobby-helpers.js";
 
 let w: Awaited<ReturnType<typeof lobbyWorld>>;
 
@@ -19,7 +19,7 @@ describe("hapus akun saat punya lobby", () => {
     await join(w.host, member, mine.id, "Frontend");
     const other = await w.person();
     const theirs = await createdLobby(other, (await w.lomba()).id);
-    await act(w.host, `/${theirs.id}/join-requests`, { role: "Frontend" });
+    await act(w.host, `/${theirs.id}/join-requests`, { role: "Frontend", note: NOTE });
 
     const res = await request("DELETE", "/me", { cookie: w.host.cookie });
 

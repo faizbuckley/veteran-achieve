@@ -25,6 +25,7 @@ export async function deleteAccount(userId: string) {
 
     await tx.skillProfile.deleteMany({ where: { userId } });
     await tx.bookmark.deleteMany({ where: { userId } });
+    await tx.kegiatanParticipant.deleteMany({ where: { userId } });
     await tx.notification.deleteMany({ where: { userId } });
     await tx.userRole.deleteMany({ where: { userId } });
 

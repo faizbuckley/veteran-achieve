@@ -104,20 +104,22 @@ Aturan lengkap dan transisi status ada di [lobby.md](lobby.md). Semua aksi `POST
 
 | Method | Path | Auth | FR | Body / catatan |
 |---|---|---|---|---|
-| GET | `/lobbies` | U | FR-13, 48 | Hanya `OPEN`. `kegiatanId`, `role` (tulisan persis seperti di `openRoles`), `facultyId` dan `studyProgramId` (milik host), `page`, `limit` |
+| GET | `/lobbies` | U | FR-13, 48 | Hanya `OPEN` dan `READY`. `kegiatanId`, `role` (tulisan persis seperti di `openRoles`), `facultyId` dan `studyProgramId` (milik host), `page`, `limit` |
 | POST | `/lobbies` | U | FR-12, 21 | `{ kegiatanId, teamName, slots, rolesNeeded }`; `rolesNeeded` berisi `slots - 1` role. `201` |
 | GET | `/lobbies/:id` | U | FR-20 | Detail; dipakai polling |
 | GET | `/lobbies/by-code/:code` | - | tautan | Pratinjau: `id, teamName, status, slots, filledSlots, openRoles, kegiatan`. Rate limit |
-| POST | `/lobbies/:id/join-requests` | U | FR-14 | `{ role }`. `201`. Juga dipakai dari tautan undangan |
+| POST | `/lobbies/:id/join-requests` | U | FR-14 | `{ role, note }`. `note` 20-300 karakter, tanpa kontak pribadi. `201`. Membuat tanda ikut lomba `LOOKING` |
 | POST | `/lobbies/:id/join-requests/:userId/accept` | H | FR-15 | |
-| POST | `/lobbies/:id/join-requests/:userId/reject` | H | FR-15 | |
+| POST | `/lobbies/:id/join-requests/:userId/reject` | H | FR-15 | `{ reason }` wajib, 3-200 karakter. Terlihat pemohon sebagai `me.reason` |
+| POST | `/lobbies/by-code/:code/join` | U | FR-51 | `{ role }`. Langsung menjadi anggota selama slot dan role masih kosong. `201`. `409` bila penuh atau sudah anggota |
 | POST | `/lobbies/:id/invites` | H | FR-16 | `{ userId, role }`. `201` |
 | POST | `/lobbies/:id/invites/accept` | U | FR-16 | Oleh yang diundang |
 | POST | `/lobbies/:id/invites/reject` | U | FR-16 | Oleh yang diundang |
 | POST | `/lobbies/:id/invite-code/regenerate` | H | tautan | Kode lama tidak berlaku |
 | POST | `/lobbies/:id/leave` | U | FR-17 | Anggota keluar, atau peminta membatalkan permintaan. Host keluar = status host pindah |
 | POST | `/lobbies/:id/kick/:userId` | H | FR-17 | Keluarkan anggota, atau batalkan undangan |
-| POST | `/lobbies/:id/ready` | U | FR-18 | `{ ready: true \| false }` (default `true`). Hanya saat `FULL` |
+| POST | `/lobbies/:id/ready` | U | FR-18 | `{ ready: true \| false }` (default `true`). Aktif saat `READY` atau `FULL` |
+| POST | `/lobbies/:id/lock` | H | FR-18 | Mengunci tim (`LOCKED`) saat semua anggota sudah Siap. Tidak otomatis |
 | POST | `/lobbies/:id/disband` | H | FR-19 | |
 | GET | `/me/lobbies` | U | FR-21 | Berhalaman; lobby yang saya ikuti atau tunggu (termasuk undangan). Item = kartu + `me` |
 | GET | `/lobbies/:id/messages` | U | FR-22 (S) | Belum dibuat |
@@ -137,11 +139,22 @@ Kartu (`GET /lobbies`):
 
 Detail (`GET /lobbies/:id`): kolom kartu (tanpa `host`) ditambah `hostId`, `rolesNeeded`, `updatedAt`, dan:
 
-- `members`: `[{ userId, name, avatarUrl, faculty, studyProgram, role, ready, isHost }]` (yang sudah diterima)
-- `me`: `null`, atau `{ isHost, status, origin, role }`. `status`: `PENDING`, `ACCEPTED`, `REJECTED`, `KICKED`, `LEFT`. `origin`: `HOST`, `REQUEST`, `INVITE`
-- Hanya untuk host: `inviteCode`, dan `pending`: `[{ userId, name, ..., role, origin }]`
+- `status`: `OPEN`, `READY`, `FULL`, `LOCKED`, `DISBANDED`
+- `members`: `[{ userId, name, avatarUrl, faculty, studyProgram, role, ready, isHost, email? }]` (yang sudah diterima). `email` hanya terisi bila pemanggil juga anggota yang sudah diterima
+- `me`: `null`, atau `{ isHost, status, origin, role, reason }`. `status`: `PENDING`, `ACCEPTED`, `REJECTED`, `KICKED`, `LEFT`, `EXPIRED`. `origin`: `HOST`, `REQUEST`, `INVITE`. `reason` berisi alasan tolak
+- Hanya untuk host: `inviteCode`, dan `pending`: `[{ userId, name, ..., role, origin, note }]`
 
-Tombol di FE: `me.status = PENDING` dan `origin = INVITE` berarti tampilkan Terima/Tolak; tombol Siap aktif bila `status = FULL` dan `me.status = ACCEPTED`.
+Tombol di FE: `me.status = PENDING` dan `origin = INVITE` berarti tampilkan Terima/Tolak; tombol Siap aktif bila `status` `READY` atau `FULL` dan `me.status = ACCEPTED`; tombol Kunci hanya untuk host saat semua anggota Siap.
+
+## Tab Participants
+
+| Method | Path | Auth | FR | Catatan |
+|---|---|---|---|---|
+| GET | `/kegiatan/:id/participants` | U | FR-54 | `status` (`LOOKING`, `SOLO`, `HAS_TEAM`), `skill` (persis, cocok dengan `skills` atau `specialties`), `facultyId`, `page`, `limit`. Hanya lomba yang tayang |
+| PUT | `/kegiatan/:id/participation` | U | FR-59 | `{ status: "LOOKING" \| "SOLO" }`. Balasan `{ kegiatanId, status }` |
+| DELETE | `/kegiatan/:id/participation` | U | FR-59 | `204` |
+
+Item daftar: `{ userId, name, avatarUrl, angkatan, faculty, status, skills, specialties, interests }`. `status` `HAS_TEAM` dihitung dari lobby terkunci dan tidak bisa dipilih manual.
 
 ### Error khusus lobby
 
