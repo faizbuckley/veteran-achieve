@@ -9,8 +9,6 @@ import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import { NOTICES, type LoginState, type Notice } from "./state";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
-
 const MASCOTS = {
   welcome: {
     src: "/img/login/mascot-welcome.png",
@@ -82,7 +80,7 @@ export default function LoginPanel({ loading, notice }: LoginState) {
     const returnTo = encodeURIComponent(getSafeReturnTo());
     // Endpoint API (bukan rute Next.js), jadi harus navigasi penuh.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign(`${API_URL}/api/auth/google?returnTo=${returnTo}`);
+    window.location.assign(`/api/auth/google?returnTo=${returnTo}`);
   }
 
   return (

@@ -19,8 +19,6 @@ interface LombaItem {
   description?: string | null;
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
-
 const CATEGORIES = [
   { label: "Desain UI/UX", icon: "🎨" },
   { label: "Hackathon", icon: "</>" },
@@ -102,7 +100,7 @@ export default function BerandaPage() {
   useEffect(() => {
     let active = true;
 
-    fetch(`${API_URL}/api/kegiatan?page=1&limit=20`, {
+    fetch(`/api/kegiatan?page=1&limit=20`, {
       credentials: "include",
     })
       .then(async (res) => {
