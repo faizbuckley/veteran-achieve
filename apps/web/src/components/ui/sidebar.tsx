@@ -2,21 +2,49 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BrandLogo } from "@/components/ui/navbar";
+import {
+  Bookmark,
+  Calendar,
+  Crown,
+  FileText,
+  Flag,
+  GraduationCap,
+  LogOut,
+  Mic,
+  Trophy,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
-  { label: "Beranda", href: "/beranda", icon: "⌂" },
-  { label: "Daftar Lomba", href: "/lomba", icon: "🏆" },
-  { label: "Cari Tim", href: "/cari-tim", icon: "👥" },
-  { label: "Cari Mentor", href: "/cari-mentor", icon: "🎓" },
-  { label: "Sesi Mentoring", href: "/mentoring", icon: "💬" },
-  { label: "Lomba Saya", href: "/lomba-saya", icon: "📋" },
-  { label: "Bookmark", href: "/bookmark", icon: "🔖" },
-  { label: "Seminar", href: "/seminar", icon: "🎙" },
-  { label: "Paket & Membership", href: "/membership", icon: "✦" },
+export interface SidebarProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  badge?: string;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { label: "Beranda", href: "/beranda", icon: Flag },
+  { label: "Daftar Lomba", href: "/lomba", icon: Trophy },
+  { label: "Cari Tim", href: "/cari-tim", icon: Users },
+  { label: "Cari Mentor", href: "/cari-mentor", icon: GraduationCap },
+  { label: "Sesi Mentoring", href: "/mentoring", icon: Calendar },
+  { label: "Lomba Saya", href: "/lomba-saya", icon: FileText },
+  { label: "Bookmark", href: "/bookmark", icon: Bookmark },
+  { label: "Seminar", href: "/seminar", icon: Mic },
+  { label: "Paket & Membership", href: "/membership", icon: Crown, badge: "Upgrade" },
 ];
 
-export function Sidebar() {
+export function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
 
@@ -34,46 +62,80 @@ export function Sidebar() {
       .join("") || "U";
 
   return (
-    <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-rose-100/80 bg-white px-3 py-5 text-slate-700">
-      {/* Header Brand */}
-      <div className="mb-5 flex shrink-0 items-center gap-2.5 px-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#991B22] text-sm font-bold text-white">
-          V
+    <aside
+      id="app-sidebar"
+      aria-label="Navigasi utama"
+      className={cn(
+        "fixed top-0 left-0 z-50 flex h-screen w-64 flex-col border-r border-white/60 bg-white/85 px-3 py-5 text-slate-700 shadow-[0_20px_50px_rgba(15,23,42,0.16)] backdrop-blur-2xl transition-transform duration-300 ease-out",
+        open ? "pointer-events-auto translate-x-0" : "pointer-events-none -translate-x-full",
+      )}
+    >
+      {/* Header Brand + Tombol Tutup */}
+      <div className="mb-5 flex shrink-0 items-center justify-between px-2">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-card text-sm font-bold text-white shadow-sm">
+            <BrandLogo />
+          </div>
+          <span className="text-base font-bold leading-tight tracking-tight text-[#991B22]">
+            Veteran
+            <br />
+            Achieve
+          </span>
         </div>
-        <span className="text-base font-bold leading-tight tracking-tight text-[#991B22]">
-          Veteran
-          <br />
-          Achieve
-        </span>
+
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Tutup sidebar"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
+        >
+          <X className="h-4 w-4" strokeWidth={2} />
+        </button>
       </div>
 
       {/* Menu Navigasi */}
       <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
         {NAV_ITEMS.map((item) => {
+          const IconComponent = item.icon;
           const isActive =
             pathname === item.href || pathname?.startsWith(`${item.href}/`);
+
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition ${
+              onClick={onClose}
+              className={cn(
+                "flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition",
                 isActive
-                  ? "bg-rose-50 font-semibold text-[#991B22]"
-                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-              }`}
+                  ? "bg-rose-50/90 font-semibold text-[#991B22]"
+                  : "text-slate-600 hover:bg-white/80 hover:text-slate-900",
+              )}
             >
-              <span className="w-4 text-center text-xs opacity-80">
-                {item.icon}
+              <span className="flex min-w-0 items-center gap-3">
+                <IconComponent
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    isActive ? "text-[#991B22]" : "text-slate-500",
+                  )}
+                  strokeWidth={1.8}
+                />
+                <span className="truncate">{item.label}</span>
               </span>
-              <span className="truncate">{item.label}</span>
+
+              {item.badge && (
+                <span className="shrink-0 rounded-full bg-[#991B22] px-2 py-0.5 text-[10px] font-semibold text-white">
+                  {item.badge}
+                </span>
+              )}
             </Link>
           );
         })}
       </nav>
 
-      {/* Profil & Tombol Ikon Pintu Logout di Samping Nama */}
-      <div className="mt-3 shrink-0 border-t border-slate-100 pt-3">
-        <div className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5">
+      {/* Profil & Ikon Pintu Logout di Samping Nama */}
+      <div className="mt-3 shrink-0 border-t border-slate-200/70 pt-3">
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-white/60 px-2 py-1.5">
           <div className="flex min-w-0 items-center gap-2.5">
             {user?.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -108,20 +170,7 @@ export function Sidebar() {
             aria-label="Keluar akun"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-4 w-4"
-            >
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
+            <LogOut className="h-4 w-4" strokeWidth={1.8} />
           </button>
         </div>
       </div>
