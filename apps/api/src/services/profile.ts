@@ -147,7 +147,7 @@ export async function updateProfile(userId: string, input: ProfileInput) {
   // Kolom yang tidak dikirim (undefined) dilewati Prisma; saat create, database memakai default.
   const skillWrite = user.skillProfile
     ? { update: skillColumns }
-    : { create: { ...skillColumns, mainRole: skillColumns.mainRole! } };
+    : { create: { ...skillColumns, skills: skillColumns.skills ?? [], mainRole: skillColumns.mainRole! } };
 
   await prisma.user.update({
     where: { id: userId },

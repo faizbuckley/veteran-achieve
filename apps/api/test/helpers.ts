@@ -38,6 +38,32 @@ export async function request(method: string, path: string, opts: Options = {}) 
   return { status: res.status, headers: res.headers, body: text ? JSON.parse(text) : null };
 }
 
+// Kiriman multipart/form-data (unggahan berkas). Nilai array dikirim sebagai kunci berulang.
+export async function requestForm(
+  method: string,
+  path: string,
+  opts: { cookie?: string; fields?: Record<string, string | string[]>; files?: Record<string, Blob & { name?: string }> } = {},
+) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(opts.fields ?? {})) {
+    for (const item of Array.isArray(value) ? value : [value]) form.append(key, item);
+  }
+  for (const [key, file] of Object.entries(opts.files ?? {})) {
+    form.append(key, file, file.name ?? key);
+  }
+  const headers: Record<string, string> = {};
+  if (opts.cookie) headers.cookie = opts.cookie;
+  // GET tidak boleh membawa badan; hanya kiriman multipart yang memakai form.
+  const res = await fetch(`${baseUrl}/api${path}`, { method, headers, body: method === "GET" ? undefined : form });
+  const text = await res.text();
+  const contentType = res.headers.get("content-type") ?? "";
+  return {
+    status: res.status,
+    headers: res.headers,
+    body: contentType.includes("json") && text ? JSON.parse(text) : text,
+  };
+}
+
 export async function resetDb() {
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;

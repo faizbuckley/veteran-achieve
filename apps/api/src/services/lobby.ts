@@ -8,7 +8,7 @@ import {
 import { publicWhere } from "./kegiatan.js";
 import {
   admit, disband, findBlocker, inTransaction, type LockedLobby, lockLobby, lockUser,
-  removeMember,
+  markLooking, removeMember,
 } from "./lobby-core.js";
 import type { CreateLobbyInput } from "../schemas/lobby.js";
 
@@ -32,7 +32,7 @@ function assertActive(lobby: LockedLobby) {
 function assertOpen(lobby: LockedLobby) {
   assertActive(lobby);
   if (!lobby.kegiatan.published) throw conflict("Lomba sedang tidak tayang");
-  if (lobby.status !== "OPEN") throw conflict("Lobby sudah penuh");
+  if (lobby.status === "FULL") throw conflict("Lobby sudah penuh");
 }
 
 function pending(lobby: LockedLobby, userId: string, origin: "REQUEST" | "INVITE") {
@@ -110,11 +110,12 @@ export async function createLobby(userId: string, input: CreateLobbyInput) {
         },
       },
     });
+    await markLooking(tx, input.kegiatanId, userId);
     return lobby.id;
   });
 }
 
-export const requestJoin = (lobbyId: string, userId: string, role: string) =>
+export const requestJoin = (lobbyId: string, userId: string, role: string, note: string) =>
   inTransaction(async (tx) => {
     const lobby = await lockLobby(tx, lobbyId);
     const current = memberOf(lobby, userId);
@@ -135,6 +136,8 @@ export const requestJoin = (lobbyId: string, userId: string, role: string) =>
       role: requireOpenRole(lobby, role),
       ready: false,
       joinedAt: null,
+      note,
+      rejectReason: null,
     };
     await requireRoom(tx, userId, lobby.kegiatanId);
     await tx.lobbyMember.upsert({
@@ -142,6 +145,7 @@ export const requestJoin = (lobbyId: string, userId: string, role: string) =>
       create: { lobbyId, userId, ...data },
       update: data,
     });
+    await markLooking(tx, lobby.kegiatanId, userId);
   });
 
 export const acceptRequest = (lobbyId: string, hostId: string, userId: string) =>
@@ -158,12 +162,16 @@ export const acceptRequest = (lobbyId: string, hostId: string, userId: string) =
     await admit(tx, lobby, userId, member.role!);
   });
 
-export const rejectRequest = (lobbyId: string, hostId: string, userId: string) =>
+// FR-15: penolakan wajib menyertakan alasan singkat, yang terlihat oleh pemohon.
+export const rejectRequest = (lobbyId: string, hostId: string, userId: string, reason: string) =>
   inTransaction(async (tx) => {
     const lobby = await lockLobby(tx, lobbyId);
     assertHost(lobby, hostId);
     const member = pending(lobby, userId, "REQUEST");
-    await tx.lobbyMember.update({ where: { id: member.id }, data: { status: "REJECTED" } });
+    await tx.lobbyMember.update({
+      where: { id: member.id },
+      data: { status: "REJECTED", rejectReason: reason },
+    });
   });
 
 export const invite = (lobbyId: string, hostId: string, userId: string, role: string) =>
@@ -186,6 +194,8 @@ export const invite = (lobbyId: string, hostId: string, userId: string, role: st
       role: requireOpenRole(lobby, role),
       ready: false,
       joinedAt: null,
+      note: null,
+      rejectReason: null,
     };
     await tx.lobbyMember.upsert({
       where: { lobbyId_userId: { lobbyId, userId } },
@@ -242,20 +252,58 @@ export const kick = (lobbyId: string, hostId: string, userId: string) =>
     await removeMember(tx, lobby, userId, "KICKED");
   });
 
+// FR-18: Siap aktif sejak anggota mencapai minimal lomba (READY atau FULL).
 export const setReady = (lobbyId: string, userId: string, ready: boolean) =>
   inTransaction(async (tx) => {
     const lobby = await lockLobby(tx, lobbyId);
     const member = memberOf(lobby, userId);
     if (member?.status !== "ACCEPTED") throw notFound("Kamu bukan anggota lobby ini");
     assertActive(lobby);
-    if (lobby.status !== "FULL") throw conflict("Tombol Siap aktif setelah semua slot terisi");
-    await tx.lobbyMember.update({ where: { id: member.id }, data: { ready } });
-    const everyone =
-      ready &&
-      lobby.members.every((m) => m.status !== "ACCEPTED" || m.id === member.id || m.ready);
-    if (everyone) {
-      await tx.lobby.update({ where: { id: lobbyId }, data: { status: "LOCKED" } });
+    if (lobby.status === "OPEN") {
+      throw conflict("Tombol Siap aktif setelah anggota mencapai minimal lomba");
     }
+    await tx.lobbyMember.update({ where: { id: member.id }, data: { ready } });
+  });
+
+// FR-18: host mengunci tim saat semua anggota sudah Siap. Tidak ada kunci otomatis.
+export const lock = (lobbyId: string, hostId: string) =>
+  inTransaction(async (tx) => {
+    const lobby = await lockLobby(tx, lobbyId);
+    assertHost(lobby, hostId);
+    assertActive(lobby);
+    if (lobby.status === "OPEN") throw conflict("Tim belum cukup anggota untuk dikunci");
+    const accepted = lobby.members.filter((m) => m.status === "ACCEPTED");
+    if (!accepted.every((m) => m.ready)) throw conflict("Belum semua anggota Siap");
+    await tx.lobby.update({ where: { id: lobbyId }, data: { status: "LOCKED" } });
+  });
+
+// FR-51: tautan undangan langsung memasukkan pengguna selama slot dan role masih kosong.
+export const joinByCode = (inviteCode: string, userId: string, role: string) =>
+  inTransaction(async (tx) => {
+    const found = await tx.lobby.findUnique({ where: { inviteCode }, select: { id: true } });
+    if (!found) throw notFound("Tautan undangan tidak berlaku");
+    const lobby = await lockLobby(tx, found.id);
+    if (memberOf(lobby, userId)?.status === "ACCEPTED") {
+      throw conflict("Kamu sudah anggota lobby ini");
+    }
+    assertOpen(lobby);
+    await lockUser(tx, userId);
+    await requireParticipant(tx, userId);
+    const roleName = requireOpenRole(lobby, role);
+    await requireRoom(tx, userId, lobby.kegiatanId);
+    await tx.lobbyMember.upsert({
+      where: { lobbyId_userId: { lobbyId: lobby.id, userId } },
+      create: {
+        lobbyId: lobby.id, userId, origin: "INVITE", status: "PENDING", role: roleName, ready: false,
+      },
+      update: {
+        origin: "INVITE", status: "PENDING", role: roleName, ready: false, joinedAt: null,
+        note: null, rejectReason: null,
+      },
+    });
+    await admit(tx, lobby, userId, roleName);
+    await markLooking(tx, lobby.kegiatanId, userId);
+    return lobby.id;
   });
 
 export const disbandByHost = (lobbyId: string, hostId: string) =>

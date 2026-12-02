@@ -34,7 +34,7 @@ const pageMeta = (page: number, limit: number, total: number) => ({
 
 export async function browseLobbies(q: BrowseQuery) {
   const where: Prisma.LobbyWhereInput = {
-    status: "OPEN",
+    status: { in: ["OPEN", "READY"] },
     kegiatan: { published: true, deadline: { gte: new Date() } },
     ...(q.kegiatanId && { kegiatanId: q.kegiatanId }),
     ...(q.role && { openRoles: { has: q.role } }),
@@ -111,7 +111,8 @@ export async function lobbyDetail(lobbyId: string, viewerId: string) {
       members: {
         orderBy: [{ joinedAt: "asc" }, { createdAt: "asc" }],
         select: {
-          status: true, origin: true, role: true, ready: true, user: { select: person },
+          status: true, origin: true, role: true, ready: true, note: true, rejectReason: true,
+          user: { select: { ...person, email: true } },
         },
       },
     },
@@ -122,23 +123,34 @@ export async function lobbyDetail(lobbyId: string, viewerId: string) {
   const isHost = lobby.hostId === viewerId;
   const mine = members.find((m) => m.user.id === viewerId);
   const accepted = members.filter((m) => m.status === "ACCEPTED");
-  const profile = ({ id, ...user }: (typeof members)[number]["user"]) => ({ userId: id, ...user });
+  // Email anggota hanya untuk anggota yang sudah diterima (FR-15).
+  const viewerIsMember = mine?.status === "ACCEPTED";
+  const profile = ({ id, email: _email, ...user }: (typeof members)[number]["user"]) => ({
+    userId: id,
+    ...user,
+  });
+  const withEmail = (m: (typeof members)[number]) => ({
+    ...profile(m.user),
+    ...(viewerIsMember && { email: m.user.email }),
+  });
 
   return {
     ...rest,
     filledSlots: accepted.length,
     members: accepted.map((m) => ({
-      ...profile(m.user),
+      ...withEmail(m),
       role: m.role,
       ready: m.ready,
       isHost: m.user.id === lobby.hostId,
     })),
-    me: mine ? { isHost, status: mine.status, origin: mine.origin, role: mine.role } : null,
+    me: mine
+      ? { isHost, status: mine.status, origin: mine.origin, role: mine.role, reason: mine.rejectReason }
+      : null,
     ...(isHost && {
       inviteCode,
       pending: members
         .filter((m) => m.status === "PENDING")
-        .map((m) => ({ ...profile(m.user), role: m.role, origin: m.origin })),
+        .map((m) => ({ ...profile(m.user), role: m.role, origin: m.origin, note: m.note })),
     }),
   };
 }

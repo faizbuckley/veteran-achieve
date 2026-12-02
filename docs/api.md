@@ -104,20 +104,22 @@ Aturan lengkap dan transisi status ada di [lobby.md](lobby.md). Semua aksi `POST
 
 | Method | Path | Auth | FR | Body / catatan |
 |---|---|---|---|---|
-| GET | `/lobbies` | U | FR-13, 48 | Hanya `OPEN`. `kegiatanId`, `role` (tulisan persis seperti di `openRoles`), `facultyId` dan `studyProgramId` (milik host), `page`, `limit` |
+| GET | `/lobbies` | U | FR-13, 48 | Hanya `OPEN` dan `READY`. `kegiatanId`, `role` (tulisan persis seperti di `openRoles`), `facultyId` dan `studyProgramId` (milik host), `page`, `limit` |
 | POST | `/lobbies` | U | FR-12, 21 | `{ kegiatanId, teamName, slots, rolesNeeded }`; `rolesNeeded` berisi `slots - 1` role. `201` |
 | GET | `/lobbies/:id` | U | FR-20 | Detail; dipakai polling |
 | GET | `/lobbies/by-code/:code` | - | tautan | Pratinjau: `id, teamName, status, slots, filledSlots, openRoles, kegiatan`. Rate limit |
-| POST | `/lobbies/:id/join-requests` | U | FR-14 | `{ role }`. `201`. Juga dipakai dari tautan undangan |
+| POST | `/lobbies/:id/join-requests` | U | FR-14 | `{ role, note }`. `note` 20-300 karakter, tanpa kontak pribadi. `201`. Membuat tanda ikut lomba `LOOKING` |
 | POST | `/lobbies/:id/join-requests/:userId/accept` | H | FR-15 | |
-| POST | `/lobbies/:id/join-requests/:userId/reject` | H | FR-15 | |
+| POST | `/lobbies/:id/join-requests/:userId/reject` | H | FR-15 | `{ reason }` wajib, 3-200 karakter. Terlihat pemohon sebagai `me.reason` |
+| POST | `/lobbies/by-code/:code/join` | U | FR-51 | `{ role }`. Langsung menjadi anggota selama slot dan role masih kosong. `201`. `409` bila penuh atau sudah anggota |
 | POST | `/lobbies/:id/invites` | H | FR-16 | `{ userId, role }`. `201` |
 | POST | `/lobbies/:id/invites/accept` | U | FR-16 | Oleh yang diundang |
 | POST | `/lobbies/:id/invites/reject` | U | FR-16 | Oleh yang diundang |
 | POST | `/lobbies/:id/invite-code/regenerate` | H | tautan | Kode lama tidak berlaku |
 | POST | `/lobbies/:id/leave` | U | FR-17 | Anggota keluar, atau peminta membatalkan permintaan. Host keluar = status host pindah |
 | POST | `/lobbies/:id/kick/:userId` | H | FR-17 | Keluarkan anggota, atau batalkan undangan |
-| POST | `/lobbies/:id/ready` | U | FR-18 | `{ ready: true \| false }` (default `true`). Hanya saat `FULL` |
+| POST | `/lobbies/:id/ready` | U | FR-18 | `{ ready: true \| false }` (default `true`). Aktif saat `READY` atau `FULL` |
+| POST | `/lobbies/:id/lock` | H | FR-18 | Mengunci tim (`LOCKED`) saat semua anggota sudah Siap. Tidak otomatis |
 | POST | `/lobbies/:id/disband` | H | FR-19 | |
 | GET | `/me/lobbies` | U | FR-21 | Berhalaman; lobby yang saya ikuti atau tunggu (termasuk undangan). Item = kartu + `me` |
 | GET | `/lobbies/:id/messages` | U | FR-22 (S) | Belum dibuat |
@@ -137,11 +139,22 @@ Kartu (`GET /lobbies`):
 
 Detail (`GET /lobbies/:id`): kolom kartu (tanpa `host`) ditambah `hostId`, `rolesNeeded`, `updatedAt`, dan:
 
-- `members`: `[{ userId, name, avatarUrl, faculty, studyProgram, role, ready, isHost }]` (yang sudah diterima)
-- `me`: `null`, atau `{ isHost, status, origin, role }`. `status`: `PENDING`, `ACCEPTED`, `REJECTED`, `KICKED`, `LEFT`. `origin`: `HOST`, `REQUEST`, `INVITE`
-- Hanya untuk host: `inviteCode`, dan `pending`: `[{ userId, name, ..., role, origin }]`
+- `status`: `OPEN`, `READY`, `FULL`, `LOCKED`, `DISBANDED`
+- `members`: `[{ userId, name, avatarUrl, faculty, studyProgram, role, ready, isHost, email? }]` (yang sudah diterima). `email` hanya terisi bila pemanggil juga anggota yang sudah diterima
+- `me`: `null`, atau `{ isHost, status, origin, role, reason }`. `status`: `PENDING`, `ACCEPTED`, `REJECTED`, `KICKED`, `LEFT`, `EXPIRED`. `origin`: `HOST`, `REQUEST`, `INVITE`. `reason` berisi alasan tolak
+- Hanya untuk host: `inviteCode`, dan `pending`: `[{ userId, name, ..., role, origin, note }]`
 
-Tombol di FE: `me.status = PENDING` dan `origin = INVITE` berarti tampilkan Terima/Tolak; tombol Siap aktif bila `status = FULL` dan `me.status = ACCEPTED`.
+Tombol di FE: `me.status = PENDING` dan `origin = INVITE` berarti tampilkan Terima/Tolak; tombol Siap aktif bila `status` `READY` atau `FULL` dan `me.status = ACCEPTED`; tombol Kunci hanya untuk host saat semua anggota Siap.
+
+## Tab Participants
+
+| Method | Path | Auth | FR | Catatan |
+|---|---|---|---|---|
+| GET | `/kegiatan/:id/participants` | U | FR-54 | `status` (`LOOKING`, `SOLO`, `HAS_TEAM`), `skill` (persis, cocok dengan `skills` atau `specialties`), `facultyId`, `page`, `limit`. Hanya lomba yang tayang |
+| PUT | `/kegiatan/:id/participation` | U | FR-59 | `{ status: "LOOKING" \| "SOLO" }`. Balasan `{ kegiatanId, status }` |
+| DELETE | `/kegiatan/:id/participation` | U | FR-59 | `204` |
+
+Item daftar: `{ userId, name, avatarUrl, angkatan, faculty, status, skills, specialties, interests }`. `status` `HAS_TEAM` dihitung dari lobby terkunci dan tidak bisa dipilih manual.
 
 ### Error khusus lobby
 
@@ -157,7 +170,7 @@ Panggil `GET /lobbies/:id` tiap 3-5 detik dengan `fetch` biasa. Browser mengurus
 
 | Method | Path | Auth | FR | Catatan |
 |---|---|---|---|---|
-| POST | `/mentor-applications` | - / U | FR-23, 50 | Upload CV dan foto (multer), rate limit |
+| POST | `/mentor-applications` | - / U | FR-23, 50 | Formulir multipart (lihat di bawah). Tanpa login, atau dengan login bagi mahasiswa UPNVJ (pengajuan terhubung ke akun). `201` `{ id, status: "PENDING" }`. Satu pengajuan menunggu per email. Berkas: `photo` (JPG/PNG, maks. 2 MB), `cv` (PDF, maks. 5 MB), `proof` (PDF, maks. 5 MB). Rate limit 60 per menit |
 | GET | `/mentors` | - | FR-24 | Hanya terverifikasi dan aktif |
 | GET | `/mentors/:id` | - | FR-24 | Profil, rating, slot kosong |
 | POST | `/mentors/me/slots` | M | FR-25 | Slot tanggal spesifik |
@@ -182,9 +195,37 @@ Panggil `GET /lobbies/:id` tiap 3-5 detik dengan `fetch` biasa. Browser mengurus
 
 | Method | Path | Auth | FR | Catatan |
 |---|---|---|---|---|
-| GET | `/admin/mentor-applications` | A | FR-36 | Filter `status` |
-| POST | `/admin/mentor-applications/:id/approve` | A | FR-36 | Tambah peran MENTOR, buat `Mentor`, sambung ke akun bila email kampus |
-| POST | `/admin/mentor-applications/:id/reject` | A | FR-36 | |
+| GET | `/admin/mentor-applications` | A | FR-36 | Berhalaman, filter `status` (`PENDING`, `APPROVED`, `REJECTED`). `files` menandai berkas yang ada |
+| GET | `/admin/mentor-applications/:id` | A | FR-36 | Detail pengajuan |
+| GET | `/admin/mentor-applications/:id/files/:kind` | A | FR-36 | Unduh berkas: `photo`, `cv`, atau `proof`. Berkas tidak pernah dilayani publik |
+| PATCH | `/admin/mentors/:id` | A | FR-70 | `{ tier?, weeklyQuota? }`. `tier`: `BUDDY`, `ACE`, `VETERAN`. `weeklyQuota` 0-50. Hanya berlaku untuk pembelian baru |
+| POST | `/admin/mentor-applications/:id/approve` | A | FR-36, 70 | `{ tier, weeklyQuota }` wajib. Pengajuan yang sudah diproses dijawab `409`. Bila akun dengan email yang sama sudah ada, peran MENTOR dan `Mentor` dibuat sekarang; akun luar kampus menjadi mentor saat pertama kali login |
+| POST | `/admin/mentor-applications/:id/reject` | A | FR-36 | `{ reason }` wajib, 3-200 karakter. Disimpan sebagai `reviewNote` |
+
+### Formulir pendaftaran mentor
+
+Nama field sama dengan form FE (`apply-mentor/validation.ts`). Field berulang (`fields`, `days`) dikirim sebagai kunci berulang.
+
+| Field | Aturan |
+|---|---|
+| `status` | `upnvj`, `other`, atau `working` |
+| `nim`, `campusEmail` | Wajib bila `upnvj`: NIM 8-15 angka; email `@mahasiswa.upnvj.ac.id` |
+| `campusName`, `semester` | Wajib bila `other`: nama kampus minimal 3 karakter; semester 1-14 |
+| `company`, `jobRole` | Wajib bila `working`: minimal 2 karakter |
+| `fullName` | Minimal 2 karakter |
+| `email` | Email Google yang dipakai login setelah disetujui |
+| `whatsapp` | Nomor Indonesia (`08…`, `628…`, `+628…`) atau internasional berawalan `+` |
+| `gender` | Opsional |
+| `fields` | 1-7 bidang |
+| `motivation` | Minimal 50, maks. 1000 karakter |
+| `achievements` | Minimal 10, maks. 1000 karakter |
+| `proofLink` | Tautan `http`/`https`. Boleh menggantikan berkas bukti dan CV (dipakai juga sebagai portofolio) |
+| `days` | Minimal satu: `Sen`, `Sel`, `Rab`, `Kam`, `Jum`, `Sab`, `Min` |
+| `timeSlot` | `pagi`, `siang`, `sore`, `malam` |
+| `meetUrl` | Tautan Google Meet (`https://meet.google.com/…`) atau Zoom |
+| `consent` | Harus `true` |
+
+Jenis berkas dicek dari isinya (tanda awal PDF, PNG, atau JPEG), bukan dari nama atau tipe yang dikirim klien. Berkas disimpan di Postgres (tabel `MentorFile`, kolom BYTEA), jadi tetap ada setelah deploy ulang. Berkas tidak pernah dilayani publik; hanya admin yang bisa mengunduh lewat route admin.
 | GET | `/admin/transactions` | A | FR-37 | Hanya baca, filter `status` |
 
 ## Catatan implementasi

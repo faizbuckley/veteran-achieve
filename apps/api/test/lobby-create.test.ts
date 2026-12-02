@@ -1,7 +1,7 @@
 import { after, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { createUser, prisma, request, startApi, stopApi, subscribePro } from "./helpers.js";
-import {
+import { NOTE,
   act, createdLobby, join, lobbyRow, lobbyWorld, openLobby, view, yesterday,
 } from "./lobby-helpers.js";
 
@@ -172,7 +172,7 @@ describe("browse lobby (FR-13, FR-48)", () => {
   test("lewat deadline: otomatis DISBANDED dan permintaan yang menunggu ditolak", async () => {
     const lobby = await createdLobby(w.host, w.event.id);
     const asker = await w.person();
-    await act(asker, `/${lobby.id}/join-requests`, { role: "Frontend" });
+    await act(asker, `/${lobby.id}/join-requests`, { role: "Frontend", note: NOTE });
     await prisma.kegiatan.update({
       where: { id: w.event.id },
       data: { deadline: yesterday(), visibleUntil: yesterday() },
@@ -198,7 +198,7 @@ describe("detail, tautan, dan daftar saya", () => {
     const lobby = await createdLobby(w.host, w.event.id);
     const asker = await w.person("Peminta");
     const stranger = await w.person();
-    await act(asker, `/${lobby.id}/join-requests`, { role: "Frontend" });
+    await act(asker, `/${lobby.id}/join-requests`, { role: "Frontend", note: NOTE });
 
     const asHost = (await view(w.host, lobby.id)).body.data;
     assert.equal(asHost.inviteCode, lobby.inviteCode);
@@ -215,7 +215,7 @@ describe("detail, tautan, dan daftar saya", () => {
 
     const asAsker = (await view(asker, lobby.id)).body.data;
     assert.deepEqual(asAsker.me, {
-      isHost: false, status: "PENDING", origin: "REQUEST", role: "Frontend",
+      isHost: false, status: "PENDING", origin: "REQUEST", role: "Frontend", reason: null,
     });
   });
 
@@ -229,7 +229,7 @@ describe("detail, tautan, dan daftar saya", () => {
     const poll = () => request("GET", `/lobbies/${lobby.id}`, { cookie: w.host.cookie, headers });
 
     assert.equal((await poll()).status, 304);
-    await act(await w.person(), `/${lobby.id}/join-requests`, { role: "Frontend" });
+    await act(await w.person(), `/${lobby.id}/join-requests`, { role: "Frontend", note: NOTE });
     assert.equal((await poll()).status, 200);
   });
 

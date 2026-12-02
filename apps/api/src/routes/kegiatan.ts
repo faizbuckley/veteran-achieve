@@ -3,6 +3,8 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { notFound } from "../lib/errors.js";
 import { listQuery } from "../schemas/kegiatan.js";
+import { participantsQuery, participationInput } from "../schemas/lobby.js";
+import { clearParticipation, listParticipants, setParticipation } from "../services/participants.js";
 import { requireAuth } from "../middleware/auth.js";
 import { listSelect, publicWhere } from "../services/kegiatan.js";
 import { addBookmark, removeBookmark } from "../services/bookmark.js";
@@ -79,7 +81,7 @@ kegiatanRouter.get("/:id", async (req, res) => {
     item.jenis === "LOMBA" && item.tipePeserta === "TIM"
       ? await prisma.lobby
           .findMany({
-            where: { kegiatanId: item.id, status: "OPEN" },
+            where: { kegiatanId: item.id, status: { in: ["OPEN", "READY"] } },
             orderBy: { createdAt: "desc" },
             take: 20,
             select: {
@@ -109,6 +111,24 @@ kegiatanRouter.post("/:id/bookmark", requireAuth, async (req, res) => {
 
 kegiatanRouter.delete("/:id/bookmark", requireAuth, async (req, res) => {
   await removeBookmark(req.user!.id, String(req.params.id));
+  res.status(204).end();
+});
+
+// Tab Participants (FR-54) dan tanda ikut lomba (FR-59).
+kegiatanRouter.get("/:id/participants", requireAuth, async (req, res) => {
+  const q = participantsQuery.parse(req.query);
+  res.json(await listParticipants(String(req.params.id), q));
+});
+
+kegiatanRouter.put("/:id/participation", requireAuth, async (req, res) => {
+  const { status } = participationInput.parse(req.body);
+  const kegiatanId = String(req.params.id);
+  await setParticipation(req.user!.id, kegiatanId, status);
+  res.json({ data: { kegiatanId, status } });
+});
+
+kegiatanRouter.delete("/:id/participation", requireAuth, async (req, res) => {
+  await clearParticipation(req.user!.id, String(req.params.id));
   res.status(204).end();
 });
 

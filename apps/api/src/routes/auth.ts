@@ -43,7 +43,7 @@ function loginFailed(code: string) {
   return `${env.WEB_ORIGIN}/login?error=${encodeURIComponent(code)}`;
 }
 
-async function resolveUser(payload: TokenPayload): Promise<User> {
+export async function resolveUser(payload: TokenPayload): Promise<User> {
   const email = payload.email!.toLowerCase();
   const sub = payload.sub;
 
@@ -98,9 +98,11 @@ async function resolveUser(payload: TokenPayload): Promise<User> {
       await tx.mentor.create({
         data: {
           userId: created.id,
-          expertise: [application.field],
+          expertise: application.fields,
           bio: application.motivation,
           meetUrl: application.meetUrl,
+          tier: application.tier ?? "BUDDY",
+          weeklyQuota: application.weeklyQuota ?? 0,
         },
       });
       await tx.mentorApplication.update({

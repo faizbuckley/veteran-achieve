@@ -12,7 +12,7 @@ const MAX_RUPIAH = 2_000_000_000;
 // Isian form yang dikosongkan dikirim sebagai "" atau null. z.coerce mengubahnya menjadi 0
 // atau tahun 1970, jadi dianggap belum diisi sebelum divalidasi.
 const blank = (empty: null | undefined) => (value: unknown) =>
-  value === "" || value === null ? empty : value;
+  (typeof value === "string" && value.trim() === "") || value === null ? empty : value;
 
 // Hanya http/https: link ini diklik pengguna.
 const webUrl = z.url({ protocol: /^https?$/, error: "URL tidak valid" }).max(500);
@@ -28,7 +28,11 @@ const requiredDate = z.preprocess(
     .pipe(z.coerce.date()),
 );
 
-const rupiah = z.coerce.number().int().min(0, "Tidak boleh negatif").max(MAX_RUPIAH, "Terlalu besar");
+// Boolean tidak boleh lolos sebagai angka (z.coerce mengubah true menjadi 1).
+const rupiah = z.preprocess(
+  (value) => (typeof value === "boolean" ? Number.NaN : value),
+  z.coerce.number().int().min(0, "Tidak boleh negatif").max(MAX_RUPIAH, "Terlalu besar"),
+);
 
 const common = {
   title: z.string().trim().min(3, "Minimal 3 karakter").max(150),
@@ -58,7 +62,7 @@ export const lombaSchema = z
     teamSizeMin: z.coerce.number().int().nullish(),
     teamSizeMax: z.coerce.number().int().nullish(),
     region: z.preprocess(blank(null), region.nullish()),
-    requirements: z.string().trim().min(1, "Wajib diisi").max(2000),
+    requirements: z.string({ error: "Wajib diisi" }).trim().min(1, "Wajib diisi").max(2000),
     timeline: z.preprocess(
       (value) => (value === null ? [] : value),
       z.array(timelineRow).max(10, "Maksimal 10 baris").default([]),

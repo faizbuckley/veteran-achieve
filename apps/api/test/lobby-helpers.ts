@@ -6,6 +6,9 @@ import {
 export const ROLES = ["Frontend", "UI/UX", "Data"];
 export const yesterday = () => new Date(Date.now() - 24 * 60 * 60 * 1000);
 
+// Catatan perkenalan yang lolos validasi (FR-14, minimal 20 karakter, tanpa kontak).
+export const NOTE = "Halo, saya suka desain antarmuka dan siap belajar bareng tim.";
+
 // Keadaan awal yang dipakai semua test lobby: satu lomba tim (maks. 4) dan seorang host.
 export async function lobbyWorld() {
   await resetDb();
@@ -42,7 +45,7 @@ export async function createdLobby(...args: Parameters<typeof openLobby>) {
 
 // Permintaan gabung yang langsung diterima host.
 export async function join(host: Account, who: Account, lobbyId: string, role: string) {
-  const asked = await act(who, `/${lobbyId}/join-requests`, { role });
+  const asked = await act(who, `/${lobbyId}/join-requests`, { role, note: NOTE });
   assert.equal(asked.status, 201, JSON.stringify(asked.body));
   const accepted = await act(host, `/${lobbyId}/join-requests/${who.user.id}/accept`);
   assert.equal(accepted.status, 200, JSON.stringify(accepted.body));

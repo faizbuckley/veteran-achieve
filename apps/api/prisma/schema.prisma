@@ -47,8 +47,11 @@ enum Region {
   LUAR_JAWA
 }
 
+// OPEN: belum cukup anggota. READY: anggota sudah mencapai minimal lomba (Siap bisa dipencet).
+// FULL: semua slot terisi. LOCKED: tim resmi. Lihat docs/lobby.md.
 enum LobbyStatus {
   OPEN
+  READY
   FULL
   LOCKED
   DISBANDED
@@ -67,6 +70,13 @@ enum MemberStatus {
   REJECTED
   KICKED
   LEFT
+  EXPIRED // permintaan tidak dijawab host dalam 2 hari (FR-56)
+}
+
+// Status peserta di tab Participants (FR-54, FR-59). HAS_TEAM tidak disimpan: dihitung dari lobby LOCKED.
+enum ParticipantStatus {
+  LOOKING
+  SOLO
 }
 
 enum Jenjang {
@@ -82,6 +92,20 @@ enum ApplicationStatus {
   PENDING
   APPROVED
   REJECTED
+}
+
+// Tier mentor ditetapkan admin saat menyetujui (FR-70). Harga Paket Mentor mengikuti tier (FR-66).
+enum MentorTier {
+  BUDDY
+  ACE
+  VETERAN
+}
+
+// Jenis berkas pendaftaran mentor (FR-50).
+enum MentorFileKind {
+  PHOTO
+  CV
+  PROOF
 }
 
 enum SessionStatus {
@@ -156,6 +180,7 @@ model User {
   bookmarks          Bookmark[]
   lobbiesHosted      Lobby[]             @relation("LobbyHost")
   lobbyMemberships   LobbyMember[]
+  kegiatanParticipations KegiatanParticipant[]
   subscriptions      Subscription[]
   transactions       Transaction[]
   bookedSessions     MentoringSession[]
@@ -238,6 +263,7 @@ model Kegiatan {
   updatedAt   DateTime @updatedAt
 
   bookmarks Bookmark[]
+  participants KegiatanParticipant[]
   lobbies   Lobby[] // hanya jenis LOMBA + tipePeserta TIM (dicek di service)
 
   @@index([jenis, published, visibleUntil])
@@ -289,6 +315,8 @@ model LobbyMember {
   origin    MemberOrigin
   status    MemberStatus @default(PENDING)
   role      String? // peran yang diambil di tim
+  note      String? // catatan perkenalan saat meminta gabung (FR-14)
+  rejectReason String? // alasan saat host menolak (FR-15)
   ready     Boolean      @default(false)
   joinedAt  DateTime? // saat diterima; menentukan penerus bila host keluar
   createdAt DateTime     @default(now())
@@ -310,7 +338,6 @@ model MentorApplication {
   age           Int?
   gender        String?
   whatsapp      String
-  photoUrl      String?
   currentStatus String // "BEKERJA" | "MAHASISWA"
   jobRole       String?
   company       String?
@@ -318,13 +345,15 @@ model MentorApplication {
   semester      Int?
   nim           String?
   campusEmail   String?
-  field         String // bidang yang dilamar
+  fields        String[]  @default([]) // bidang yang dilamar
   motivation    String
   achievements  Json // [{ title, evidenceUrl }]
   availability  String // ringkasan jadwal dari form
   meetUrl       String
-  cvUrl         String
   portfolioUrl  String?
+  tier          MentorTier?
+  files         MentorFile[]
+  weeklyQuota   Int? // kuota sesi per minggu, ditetapkan admin (FR-73)
   consent       Boolean
   status        ApplicationStatus @default(PENDING)
   reviewNote    String?
@@ -345,6 +374,8 @@ model Mentor {
   ratingAvg   Float    @default(0)
   ratingCount Int      @default(0)
   active      Boolean  @default(true)
+  tier        MentorTier @default(BUDDY)
+  weeklyQuota Int        @default(0)
 
   slots    MentorSlot[]
   sessions MentoringSession[]
@@ -460,4 +491,33 @@ model Notification {
   createdAt DateTime  @default(now())
 
   @@index([userId, readAt])
+}
+
+// Tab Participants (FR-54): pengguna yang menandai ikut lomba. Muncul di daftar selama barisnya ada.
+model KegiatanParticipant {
+  id         String            @id @default(cuid())
+  kegiatanId String
+  kegiatan   Kegiatan          @relation(fields: [kegiatanId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status     ParticipantStatus
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  @@unique([kegiatanId, userId])
+  @@index([kegiatanId, status])
+}
+
+// Berkas pendaftaran mentor disimpan di Postgres (BYTEA). Hilang bersama pengajuannya.
+model MentorFile {
+  id            String           @id @default(cuid())
+  applicationId String
+  application   MentorApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  kind          MentorFileKind
+  mime          String
+  size          Int
+  data          Bytes
+  createdAt     DateTime         @default(now())
+
+  @@unique([applicationId, kind])
 }

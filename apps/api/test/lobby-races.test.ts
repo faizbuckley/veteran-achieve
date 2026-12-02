@@ -1,7 +1,7 @@
 import { after, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { prisma, request, startApi, stopApi } from "./helpers.js";
-import { act, createdLobby, lobbyWorld, view, yesterday } from "./lobby-helpers.js";
+import { NOTE, act, createdLobby, lobbyWorld, view, yesterday } from "./lobby-helpers.js";
 
 let w: Awaited<ReturnType<typeof lobbyWorld>>;
 
@@ -15,12 +15,12 @@ describe("keadaan di pinggir aturan", () => {
   test("lomba yang ditarik admin tidak menerima anggota baru", async () => {
     const lobby = await createdLobby(w.host, w.event.id);
     const [asker, invited, other] = [await w.person(), await w.person(), await w.person()];
-    await act(asker, `/${lobby.id}/join-requests`, { role: "Frontend" });
+    await act(asker, `/${lobby.id}/join-requests`, { role: "Frontend", note: NOTE });
     await act(w.host, `/${lobby.id}/invites`, { userId: invited.user.id, role: "UI/UX" });
     await prisma.kegiatan.update({ where: { id: w.event.id }, data: { published: false } });
 
     const results = [
-      await act(other, `/${lobby.id}/join-requests`, { role: "Frontend" }),
+      await act(other, `/${lobby.id}/join-requests`, { role: "Frontend", note: NOTE }),
       await act(w.host, `/${lobby.id}/join-requests/${asker.user.id}/accept`),
       await act(w.host, `/${lobby.id}/invites`, { userId: other.user.id, role: "Frontend" }),
       await act(invited, `/${lobby.id}/invites/accept`),
@@ -34,7 +34,7 @@ describe("keadaan di pinggir aturan", () => {
       w = await lobbyWorld();
       const lobby = await createdLobby(w.host, w.event.id);
       const asker = await w.person();
-      await act(asker, `/${lobby.id}/join-requests`, { role: "Frontend" });
+      await act(asker, `/${lobby.id}/join-requests`, { role: "Frontend", note: NOTE });
 
       const accept = () => act(w.host, `/${lobby.id}/join-requests/${asker.user.id}/accept`);
       const remove = () => request("DELETE", "/me", { cookie: asker.cookie });
@@ -53,7 +53,7 @@ describe("keadaan di pinggir aturan", () => {
       w = await lobbyWorld();
       const lobby = await createdLobby(w.host, w.event.id);
       const askers = [await w.person(), await w.person(), await w.person()];
-      for (const a of askers) await act(a, `/${lobby.id}/join-requests`, { role: "Frontend" });
+      for (const a of askers) await act(a, `/${lobby.id}/join-requests`, { role: "Frontend", note: NOTE });
       await prisma.kegiatan.update({ where: { id: w.event.id }, data: { deadline: yesterday() } });
 
       const results = await Promise.all([
