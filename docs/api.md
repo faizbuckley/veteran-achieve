@@ -49,9 +49,10 @@ Login gagal dialihkan ke `WEB_ORIGIN/login?error=<kode>`: `google_denied`, `stat
 |---|---|
 | `facultyId` | angka atau `null`; harus milik kampus pengguna |
 | `studyProgramId` | angka atau `null`; `facultyId` terisi otomatis. Ganti fakultas mengosongkan prodi lama |
-| `angkatan` | 2000 sampai tahun depan, atau `null` |
-| `mainRole` | 2-50 karakter; **wajib** saat pertama kali mengisi skill, portofolio, atau riwayat |
-| `skills` | maks. 20, tiap item 1-40 karakter; kembar dibuang |
+| `angkatan` | 2023 sampai 2026, atau `null` |
+| `mainRole` | 2-50 karakter; **wajib** saat pertama kali mengisi kolom profil skill di bawah |
+| `skills`, `specialties`, `interests` | maks. 20, tiap item 1-40 karakter; kembar dibuang |
+| `projects`, `certificates` | maks. 10 item `{ title, url }`; `title` 2-100 karakter; `url` `http`/`https` atau kosong (disimpan `null`). Kirim `[]` untuk mengosongkan |
 | `portfolio` | URL `http`/`https` atau `null` |
 | `history` | maks. 2000 karakter atau `null` |
 
@@ -65,8 +66,8 @@ Data pribadi, profil skill, bookmark, notifikasi, peran, dan pengajuan mentor di
 
 | Method | Path | Auth | FR | Catatan |
 |---|---|---|---|---|
-| GET | `/kegiatan` | - | FR-5-7, 11 | `jenis` (default `LOMBA`), `q`, `categoryId`, `tingkat`, `mode`, `fee=free\|paid`, `tipePeserta`, `deadlineBefore`, `sort=deadline\|newest`. Hanya `published` dan `visibleUntil >= now` |
-| GET | `/kegiatan/:id` | - | FR-8 | Detail + lobby OPEN untuk lomba tim |
+| GET | `/kegiatan` | - | FR-5-7, 11 | `jenis` (default `LOMBA`), `q`, `categoryId`, `tingkat`, `mode`, `region` (`JABODETABEK\|JAWA\|LUAR_JAWA`), `fee=free\|paid`, `tipePeserta`, `deadlineBefore`, `sort=deadline\|newest`. Hanya `published` dan `visibleUntil >= now`; lomba yang belum buka pendaftaran tetap tampil. Kartu memuat `registrationOpenAt`, `deadline`, `mode`, `fee`, `prizePool`, `region` |
+| GET | `/kegiatan/:id` | - | FR-8 | Kartu + `requirements`, `timeline` (selalu array), `guidebookUrl`, `announcementAt`, `teamSizeMin`, dan lobby OPEN untuk lomba tim |
 | GET | `/categories` | - | FR-6 | |
 | POST | `/kegiatan/:id/bookmark` | U | FR-9 | `201` baru, `200` sudah ada; `{ kegiatanId, quota: { used, max } }`. Hanya lomba yang tayang |
 | DELETE | `/kegiatan/:id/bookmark` | U | FR-9 | `204`, juga bila belum di-bookmark |
@@ -80,7 +81,22 @@ Data pribadi, profil skill, bookmark, notifikasi, peran, dan pengajuan mentor di
 
 Bookmark: `max: null` berarti tanpa batas. Free dibatasi `Plan.maxBookmarks` (5). Lomba yang sudah lewat tetap memakan kuota sampai dihapus; yang ditarik admin disembunyikan dan tidak dihitung. Seminar belum bisa di-bookmark (menunggu keputusan produk).
 
-Kolom `POST /admin/kegiatan`: umum `title`, `organizer`, `description`, `mode`, `fee`, `registerUrl`, `posterUrl`; LOMBA `categoryId`, `tingkat`, `deadline`, `prize`, `tipePeserta`, `teamSizeMax` (wajib bila `TIM`); SEMINAR `startsAt`, `location`, `speaker`. Link harus `http`/`https`.
+Kolom `POST /admin/kegiatan`: umum `title`, `organizer`, `description`, `mode`, `fee` (0 sampai 2.000.000.000), `registerUrl`, `posterUrl`; SEMINAR `startsAt`, `location`, `speaker`; LOMBA seperti tabel di bawah. Link harus `http`/`https`. Kolom di luar daftar ditolak.
+
+| Kolom LOMBA | Aturan |
+|---|---|
+| `categoryId`, `tingkat`, `tipePeserta` | wajib |
+| `registrationOpenAt` | wajib; sebelum `deadline` |
+| `deadline` | wajib; tutup pendaftaran |
+| `announcementAt` | wajib; sesudah `deadline` |
+| `teamSizeMin`, `teamSizeMax` | wajib bila `TIM`: `teamSizeMax` 2-20, `teamSizeMin` 2 sampai `teamSizeMax`. Bila `INDIVIDU`, nilai apa pun dibuang dan disimpan `null` |
+| `region` | `JABODETABEK`, `JAWA`, `LUAR_JAWA`. Wajib bila `mode` `OFFLINE`/`HYBRID`; disimpan `null` bila `ONLINE` |
+| `requirements` | wajib; syarat peserta, maks. 2000 karakter |
+| `timeline` | daftar `{ label, date }`, maks. 10; `label` 2-80 karakter; boleh kosong |
+| `guidebookUrl` | URL, boleh kosong |
+| `prizePool` | rupiah 0 sampai 2.000.000.000, boleh kosong (`""` atau `null` jadi `null`) |
+
+Tanggal dikirim sebagai teks ISO 8601 (`2026-12-31`, `2026-12-31T09:00:00+07:00`, atau `2026-12-31T09:00`); angka, boolean, dan format lain ditolak. Tanggal yang dikirim `null` atau `""` ditolak sebagai belum diisi. Pada `PATCH`, lomba yang dibuat sebelum kolom ini ada harus melengkapi kolom wajib yang masih kosong.
 
 ## Lobby
 

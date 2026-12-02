@@ -41,6 +41,12 @@ enum TipePeserta {
   TIM
 }
 
+enum Region {
+  JABODETABEK
+  JAWA
+  LUAR_JAWA
+}
+
 enum LobbyStatus {
   OPEN
   FULL
@@ -173,6 +179,11 @@ model SkillProfile {
   skills    String[]
   portfolio String?
   history   String? // riwayat lomba
+  // PRD v0.9 (FR-3)
+  specialties  String[] @default([])
+  interests    String[] @default([])
+  projects     Json     @default("[]") // [{ title, url }], maks. 10
+  certificates Json     @default("[]") // [{ title, url }], maks. 10
   updatedAt DateTime @updatedAt
 }
 
@@ -202,10 +213,19 @@ model Kegiatan {
   categoryId  Int?
   category    KegiatanCategory? @relation(fields: [categoryId], references: [id])
   tingkat     Tingkat?
-  deadline    DateTime?
-  prize       String?
+  deadline    DateTime? // tutup pendaftaran
   tipePeserta TipePeserta?
   teamSizeMax Int? // batas slot lobby (FR-12)
+
+  // PRD v0.9 (FR-5, 6, 8, 45). Boleh NULL di database agar data lama aman; kewajibannya dijaga zod.
+  registrationOpenAt DateTime?
+  announcementAt     DateTime?
+  teamSizeMin        Int?
+  region             Region? // wajib bila mode OFFLINE/HYBRID
+  requirements       String? // syarat peserta
+  timeline           Json? // [{ label, date }], maks. 10
+  guidebookUrl       String?
+  prizePool          Int? // total hadiah, rupiah
 
   // khusus SEMINAR
   speaker  String?
@@ -222,6 +242,7 @@ model Kegiatan {
 
   @@index([jenis, published, visibleUntil])
   @@index([categoryId])
+  @@index([region])
 }
 
 model Bookmark {
