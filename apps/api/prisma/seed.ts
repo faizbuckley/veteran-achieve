@@ -240,10 +240,19 @@ async function main() {
       visibleUntil: deadline,
       categoryId: categories[l.category],
       tingkat: l.tingkat,
+      registrationOpenAt: inDays(-1),
       deadline,
-      prize: "Rp5.000.000",
+      announcementAt: inDays(l.days + 14),
+      prizePool: 5_000_000,
       tipePeserta: l.tipe,
-      teamSizeMax: l.max,
+      teamSizeMin: l.tipe === "TIM" ? 2 : null,
+      teamSizeMax: l.tipe === "TIM" ? l.max : null,
+      requirements: "Mahasiswa aktif UPNVJ. Data contoh untuk pengembangan.",
+      timeline: [
+        { label: "Penutupan pendaftaran", date: deadline.toISOString() },
+        { label: "Pengumuman", date: inDays(l.days + 14).toISOString() },
+      ],
+      guidebookUrl: "https://example.com/guidebook",
       createdById: firstAdminId,
     };
     await prisma.kegiatan.upsert({ where: { id: l.id }, update: data, create: { id: l.id, ...data } });

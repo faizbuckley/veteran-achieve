@@ -165,3 +165,106 @@ describe("GET /users/:id", () => {
     assert.equal(res.status, 404);
   });
 });
+
+describe("PATCH /me/profile: kolom PRD v0.9", () => {
+  const fullProfile = {
+    mainRole: "Backend",
+    specialties: ["API", "Database"],
+    interests: ["AI", " ai ", "Web"],
+    projects: [
+      { title: "Veteran Achieve" },
+      { title: "Blog Pribadi", url: "https://example.com/blog" },
+    ],
+    certificates: [{ title: "Sertifikat Backend", url: "https://example.com/sertifikat" }],
+  };
+
+  test("menyimpan specialties, interest, proyek, dan sertifikat", async () => {
+    const owner = await createUser({ campusId: base.campus.id });
+    const res = await patch(owner.cookie, fullProfile);
+
+    assert.equal(res.status, 200);
+    const profile = res.body.data.skillProfile;
+    assert.deepEqual(profile.specialties, ["API", "Database"]);
+    assert.deepEqual(profile.interests, ["AI", "Web"]);
+    assert.deepEqual(profile.projects[0], { title: "Veteran Achieve", url: null });
+    assert.equal(profile.certificates[0].url, "https://example.com/sertifikat");
+
+    const viewer = await createUser({ campusId: base.campus.id });
+    const publicView = await request("GET", `/users/${owner.user.id}`, { cookie: viewer.cookie });
+    assert.deepEqual(publicView.body.data.skillProfile.interests, ["AI", "Web"]);
+    assert.equal(publicView.body.data.skillProfile.projects.length, 2);
+  });
+
+  test("proyek, sertifikat, dan daftar yang terlalu panjang ditolak", async () => {
+    const owner = await createUser({ campusId: base.campus.id });
+    const ok = await patch(owner.cookie, { mainRole: "Backend", projects: [{ title: "Proyek Valid" }] });
+    assert.equal(ok.status, 200);
+
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ title: `Proyek ${i + 1}` }));
+    const invalid: [string, unknown][] = [
+      ["projects", [{ title: "Proyek", url: "javascript:alert(1)" }]],
+      ["certificates", [{ title: "x" }]],
+      ["projects", rows(11)],
+      ["certificates", rows(11)],
+      ["specialties", Array.from({ length: 21 }, (_, i) => `Skill ${i}`)],
+    ];
+    for (const [field, value] of invalid) {
+      const res = await patch(owner.cookie, { [field]: value });
+      assert.equal(res.status, 400, field);
+      assert.ok(
+        Object.keys(res.body.error.fields).some((key) => key.startsWith(field)),
+        `${field} harus disebut di fields`,
+      );
+    }
+  });
+
+  test("angkatan hanya 2023 sampai 2026", async () => {
+    const { cookie } = await createUser({ campusId: base.campus.id });
+
+    for (const angkatan of [2022, 2027]) {
+      const res = await patch(cookie, { angkatan });
+      assert.equal(res.status, 400, String(angkatan));
+      assert.ok(res.body.error.fields.angkatan);
+    }
+    for (const angkatan of [2023, 2026]) {
+      assert.equal((await patch(cookie, { angkatan })).status, 200, String(angkatan));
+    }
+  });
+
+  test("role utama tetap wajib saat hanya mengirim kolom baru", async () => {
+    const { cookie } = await createUser({ campusId: base.campus.id });
+    const res = await patch(cookie, { interests: ["AI"] });
+
+    assert.equal(res.status, 400);
+    assert.ok(res.body.error.fields.mainRole);
+    assert.equal(await prisma.skillProfile.count(), 0);
+  });
+
+  test("mengubah satu kolom baru tidak menghapus yang lain", async () => {
+    const { cookie } = await createUser({ campusId: base.campus.id });
+    await patch(cookie, { ...fullProfile, skills: ["Go"] });
+
+    const res = await patch(cookie, { projects: [] });
+
+    const profile = res.body.data.skillProfile;
+    assert.deepEqual(profile.projects, []);
+    assert.deepEqual(profile.skills, ["Go"]);
+    assert.equal(profile.certificates.length, 1);
+    assert.deepEqual(profile.specialties, ["API", "Database"]);
+  });
+});
+
+describe("PATCH /me/profile: url proyek yang dikosongkan", () => {
+  test("url kosong ('') disimpan sebagai null", async () => {
+    const { cookie } = await createUser({ campusId: base.campus.id });
+    const res = await patch(cookie, {
+      mainRole: "Backend",
+      projects: [{ title: "Proyek", url: "" }],
+      certificates: [{ title: "Sertifikat", url: "" }],
+    });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.skillProfile.projects[0].url, null);
+    assert.equal(res.body.data.skillProfile.certificates[0].url, null);
+  });
+});

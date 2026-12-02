@@ -19,6 +19,7 @@ kegiatanRouter.get("/", async (req, res) => {
     ...(q.categoryId && { categoryId: q.categoryId }),
     ...(q.tingkat && { tingkat: q.tingkat }),
     ...(q.mode && { mode: q.mode }),
+    ...(q.region && { region: q.region }),
     ...(q.tipePeserta && { tipePeserta: q.tipePeserta }),
     ...(q.fee === "free" && { fee: 0 }),
     ...(q.fee === "paid" && { fee: { gt: 0 } }),
@@ -64,6 +65,11 @@ kegiatanRouter.get("/:id", async (req, res) => {
       registerUrl: true,
       speaker: true,
       createdAt: true,
+      announcementAt: true,
+      teamSizeMin: true,
+      requirements: true,
+      timeline: true,
+      guidebookUrl: true,
     },
   });
   if (!item) throw notFound("Kegiatan tidak ditemukan");
@@ -91,7 +97,8 @@ kegiatanRouter.get("/:id", async (req, res) => {
           )
       : [];
 
-  res.json({ data: { ...item, lobbies } });
+  // Lomba lama belum punya timeline (NULL); FE selalu menerima daftar.
+  res.json({ data: { ...item, timeline: item.timeline ?? [], lobbies } });
 });
 
 kegiatanRouter.post("/:id/bookmark", requireAuth, async (req, res) => {

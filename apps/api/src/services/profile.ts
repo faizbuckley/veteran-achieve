@@ -14,7 +14,10 @@ const profileSelect = {
   faculty: { select: { id: true, name: true, code: true } },
   studyProgram: { select: { id: true, name: true, level: true } },
   skillProfile: {
-    select: { mainRole: true, skills: true, portfolio: true, history: true, updatedAt: true },
+    select: {
+      mainRole: true, skills: true, specialties: true, interests: true, projects: true,
+      certificates: true, portfolio: true, history: true, updatedAt: true,
+    },
   },
 } as const;
 
@@ -131,18 +134,20 @@ export async function updateProfile(userId: string, input: ProfileInput) {
     },
   });
 
-  const { mainRole, skills, portfolio, history, angkatan } = input;
-  const touchesSkill = [mainRole, skills, portfolio, history].some((v) => v !== undefined);
-  if (touchesSkill && !user.skillProfile && !mainRole) {
+  // Kolom profil skill: semua selain data akademik (fakultas, prodi, angkatan).
+  const { facultyId: _f, studyProgramId: _s, angkatan, ...skillColumns } = input;
+  const touchesSkill = Object.values(skillColumns).some((v) => v !== undefined);
+  if (touchesSkill && !user.skillProfile && !skillColumns.mainRole) {
     throw badRequest("Input tidak valid", { mainRole: "Role utama wajib diisi" });
   }
 
   const academic = await resolveAcademic(user, input);
 
   // Bukan upsert: Prisma tetap memvalidasi bagian create, padahal saat update mainRole boleh kosong.
+  // Kolom yang tidak dikirim (undefined) dilewati Prisma; saat create, database memakai default.
   const skillWrite = user.skillProfile
-    ? { update: { mainRole, skills, portfolio, history } }
-    : { create: { mainRole: mainRole!, skills: skills ?? [], portfolio, history } };
+    ? { update: skillColumns }
+    : { create: { ...skillColumns, mainRole: skillColumns.mainRole! } };
 
   await prisma.user.update({
     where: { id: userId },
