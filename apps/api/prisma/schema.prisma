@@ -94,6 +94,13 @@ enum ApplicationStatus {
   REJECTED
 }
 
+// Tier mentor ditetapkan admin saat menyetujui (FR-70). Harga Paket Mentor mengikuti tier (FR-66).
+enum MentorTier {
+  BUDDY
+  ACE
+  VETERAN
+}
+
 enum SessionStatus {
   BOOKED
   COMPLETED
@@ -324,7 +331,7 @@ model MentorApplication {
   age           Int?
   gender        String?
   whatsapp      String
-  photoUrl      String?
+  photoUrl      String? // kunci berkas di uploads/ (foto)
   currentStatus String // "BEKERJA" | "MAHASISWA"
   jobRole       String?
   company       String?
@@ -332,13 +339,16 @@ model MentorApplication {
   semester      Int?
   nim           String?
   campusEmail   String?
-  field         String // bidang yang dilamar
+  fields        String[]  @default([]) // bidang yang dilamar
   motivation    String
   achievements  Json // [{ title, evidenceUrl }]
   availability  String // ringkasan jadwal dari form
   meetUrl       String
-  cvUrl         String
+  cvUrl         String? // kunci berkas di uploads/ (CV), atau tautan portofolio
   portfolioUrl  String?
+  proofUrl     String? // kunci berkas di uploads/ (bukti prestasi)
+  tier          MentorTier?
+  weeklyQuota   Int? // kuota sesi per minggu, ditetapkan admin (FR-73)
   consent       Boolean
   status        ApplicationStatus @default(PENDING)
   reviewNote    String?
@@ -359,6 +369,8 @@ model Mentor {
   ratingAvg   Float    @default(0)
   ratingCount Int      @default(0)
   active      Boolean  @default(true)
+  tier        MentorTier @default(BUDDY)
+  weeklyQuota Int        @default(0)
 
   slots    MentorSlot[]
   sessions MentoringSession[]

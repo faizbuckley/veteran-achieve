@@ -160,3 +160,6 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Berkas unggahan lokal (CV, foto, bukti pendaftaran mentor)
+apps/api/uploads/

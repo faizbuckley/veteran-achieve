@@ -6,6 +6,7 @@ import { adminKegiatanRouter } from "./adminKegiatan.js";
 import { userRouter } from "./users.js";
 import { masterRouter } from "./master.js";
 import { lobbyRouter } from "./lobbies.js";
+import { adminMentorApplicationRouter, adminMentorRouter, mentorRouter } from "./mentor.js";
 
 export const apiRouter = Router();
 
@@ -17,3 +18,6 @@ apiRouter.use("/lobbies", lobbyRouter);
 apiRouter.use("/kegiatan", kegiatanRouter);
 apiRouter.use("/categories", categoryRouter);
 apiRouter.use("/admin/kegiatan", adminKegiatanRouter);
+apiRouter.use("/mentor-applications", mentorRouter);
+apiRouter.use("/admin/mentor-applications", adminMentorApplicationRouter);
+apiRouter.use("/admin/mentors", adminMentorRouter);

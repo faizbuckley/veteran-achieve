@@ -41,6 +41,27 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
   next();
 };
 
+// Sesi opsional: bila ada cookie yang sah, req.user diisi; tanpa cookie tetap lolos (FR-23).
+export const optionalAuth: RequestHandler = async (req, _res, next) => {
+  const token = req.cookies?.[COOKIE_NAME];
+  const payload = typeof token === "string" ? verifyToken(token) : null;
+  if (!payload) return next();
+
+  const user = await prisma.user.findUnique({
+    where: { id: payload.sub },
+    select: { id: true, email: true, name: true, deletedAt: true, roles: { select: { role: true } } },
+  });
+  if (user && !user.deletedAt) {
+    req.user = {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      roles: user.roles.map((r) => r.role),
+    };
+  }
+  next();
+};
+
 export const requireRole =
   (...allowed: Role[]): RequestHandler =>
   (req, _res, next) => {

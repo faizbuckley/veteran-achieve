@@ -170,7 +170,7 @@ Panggil `GET /lobbies/:id` tiap 3-5 detik dengan `fetch` biasa. Browser mengurus
 
 | Method | Path | Auth | FR | Catatan |
 |---|---|---|---|---|
-| POST | `/mentor-applications` | - / U | FR-23, 50 | Upload CV dan foto (multer), rate limit |
+| POST | `/mentor-applications` | - / U | FR-23, 50 | Formulir multipart (lihat di bawah). Tanpa login, atau dengan login bagi mahasiswa UPNVJ (pengajuan terhubung ke akun). `201` `{ id, status: "PENDING" }`. Satu pengajuan menunggu per email. Berkas: `photo` (JPG/PNG, maks. 2 MB), `cv` (PDF, maks. 5 MB), `proof` (PDF, maks. 5 MB). Rate limit 60 per menit |
 | GET | `/mentors` | - | FR-24 | Hanya terverifikasi dan aktif |
 | GET | `/mentors/:id` | - | FR-24 | Profil, rating, slot kosong |
 | POST | `/mentors/me/slots` | M | FR-25 | Slot tanggal spesifik |
@@ -195,9 +195,37 @@ Panggil `GET /lobbies/:id` tiap 3-5 detik dengan `fetch` biasa. Browser mengurus
 
 | Method | Path | Auth | FR | Catatan |
 |---|---|---|---|---|
-| GET | `/admin/mentor-applications` | A | FR-36 | Filter `status` |
-| POST | `/admin/mentor-applications/:id/approve` | A | FR-36 | Tambah peran MENTOR, buat `Mentor`, sambung ke akun bila email kampus |
-| POST | `/admin/mentor-applications/:id/reject` | A | FR-36 | |
+| GET | `/admin/mentor-applications` | A | FR-36 | Berhalaman, filter `status` (`PENDING`, `APPROVED`, `REJECTED`). `files` menandai berkas yang ada |
+| GET | `/admin/mentor-applications/:id` | A | FR-36 | Detail pengajuan |
+| GET | `/admin/mentor-applications/:id/files/:kind` | A | FR-36 | Unduh berkas: `photo`, `cv`, atau `proof`. Berkas tidak pernah dilayani publik |
+| PATCH | `/admin/mentors/:id` | A | FR-70 | `{ tier?, weeklyQuota? }`. `tier`: `BUDDY`, `ACE`, `VETERAN`. `weeklyQuota` 0-50. Hanya berlaku untuk pembelian baru |
+| POST | `/admin/mentor-applications/:id/approve` | A | FR-36, 70 | `{ tier, weeklyQuota }` wajib. Pengajuan yang sudah diproses dijawab `409`. Bila akun dengan email yang sama sudah ada, peran MENTOR dan `Mentor` dibuat sekarang; akun luar kampus menjadi mentor saat pertama kali login |
+| POST | `/admin/mentor-applications/:id/reject` | A | FR-36 | `{ reason }` wajib, 3-200 karakter. Disimpan sebagai `reviewNote` |
+
+### Formulir pendaftaran mentor
+
+Nama field sama dengan form FE (`apply-mentor/validation.ts`). Field berulang (`fields`, `days`) dikirim sebagai kunci berulang.
+
+| Field | Aturan |
+|---|---|
+| `status` | `upnvj`, `other`, atau `working` |
+| `nim`, `campusEmail` | Wajib bila `upnvj`: NIM 8-15 angka; email `@mahasiswa.upnvj.ac.id` |
+| `campusName`, `semester` | Wajib bila `other`: nama kampus minimal 3 karakter; semester 1-14 |
+| `company`, `jobRole` | Wajib bila `working`: minimal 2 karakter |
+| `fullName` | Minimal 2 karakter |
+| `email` | Email Google yang dipakai login setelah disetujui |
+| `whatsapp` | Nomor Indonesia (`08…`, `628…`, `+628…`) atau internasional berawalan `+` |
+| `gender` | Opsional |
+| `fields` | 1-7 bidang |
+| `motivation` | Minimal 50, maks. 1000 karakter |
+| `achievements` | Minimal 10, maks. 1000 karakter |
+| `proofLink` | Tautan `http`/`https`. Boleh menggantikan berkas bukti dan CV (dipakai juga sebagai portofolio) |
+| `days` | Minimal satu: `Sen`, `Sel`, `Rab`, `Kam`, `Jum`, `Sab`, `Min` |
+| `timeSlot` | `pagi`, `siang`, `sore`, `malam` |
+| `meetUrl` | Tautan Google Meet (`https://meet.google.com/…`) atau Zoom |
+| `consent` | Harus `true` |
+
+Jenis berkas dicek dari isinya (tanda awal PDF, PNG, atau JPEG), bukan dari nama atau tipe yang dikirim klien. Nama berkas di server acak dan tidak memakai nama asli.
 | GET | `/admin/transactions` | A | FR-37 | Hanya baca, filter `status` |
 
 ## Catatan implementasi

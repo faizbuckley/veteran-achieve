@@ -77,7 +77,7 @@ describe("DELETE /me", () => {
         fullName: user.name,
         whatsapp: "0800000000",
         currentStatus: "BEKERJA",
-        field: "Backend",
+        fields: ["Backend"],
         motivation: "Berbagi",
         achievements: [],
         availability: "Akhir pekan",
