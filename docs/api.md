@@ -225,7 +225,7 @@ Nama field sama dengan form FE (`apply-mentor/validation.ts`). Field berulang (`
 | `meetUrl` | Tautan Google Meet (`https://meet.google.com/…`) atau Zoom |
 | `consent` | Harus `true` |
 
-Jenis berkas dicek dari isinya (tanda awal PDF, PNG, atau JPEG), bukan dari nama atau tipe yang dikirim klien. Nama berkas di server acak dan tidak memakai nama asli.
+Jenis berkas dicek dari isinya (tanda awal PDF, PNG, atau JPEG), bukan dari nama atau tipe yang dikirim klien. Berkas disimpan di Postgres (tabel `MentorFile`, kolom BYTEA), jadi tetap ada setelah deploy ulang. Berkas tidak pernah dilayani publik; hanya admin yang bisa mengunduh lewat route admin.
 | GET | `/admin/transactions` | A | FR-37 | Hanya baca, filter `status` |
 
 ## Catatan implementasi

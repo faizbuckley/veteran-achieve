@@ -1,14 +1,12 @@
 // Pendaftaran mentor dari publik (FR-23). Boleh tanpa login, atau dengan login bagi mahasiswa UPNVJ.
-import { existsSync } from "node:fs";
-import path from "node:path";
 import { Router } from "express";
 import { zodFields, badRequest } from "../lib/errors.js";
-import { absoluteKey, uploadMiddleware } from "../lib/uploads.js";
+import { uploadMiddleware } from "../lib/uploads.js";
 import { optionalAuth, requireAuth, requireRole } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { mentorApplicationInput, approveInput, rejectInput, mentorPatchInput, applicationListQuery } from "../schemas/mentor.js";
 import {
-  applicationFileKey, approveApplication, createApplication, fileErrors, getApplication,
+  approveApplication, createApplication, fileErrors, getApplication, getFile,
   listApplications, rejectApplication, updateMentor, type Files,
 } from "../services/mentor.js";
 
@@ -54,12 +52,11 @@ adminMentorApplicationRouter.get("/:id/files/:kind", async (req, res) => {
   if (kind !== "photo" && kind !== "cv" && kind !== "proof") {
     return res.status(404).json({ error: { code: "NOT_FOUND", message: "Jenis berkas tidak dikenal" } });
   }
-  const key = await applicationFileKey(String(req.params.id), kind);
-  const abs = absoluteKey(key);
-  if (!existsSync(abs)) {
-    return res.status(404).json({ error: { code: "NOT_FOUND", message: "Berkas tidak ditemukan di server" } });
-  }
-  await res.sendFile(path.resolve(abs), { dotfiles: "deny" });
+  const file = await getFile(String(req.params.id), kind);
+  res.setHeader("Content-Type", file.mime);
+  res.setHeader("Content-Length", String(file.data.length));
+  res.setHeader("Content-Disposition", "inline");
+  res.send(Buffer.from(file.data));
 });
 
 adminMentorApplicationRouter.post("/:id/approve", async (req, res) => {

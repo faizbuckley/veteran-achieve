@@ -2,7 +2,7 @@
 import { type Prisma, type Role } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { conflict, notFound } from "../lib/errors.js";
-import { MAX_PHOTO_BYTES, sniffKind, storeFile } from "../lib/uploads.js";
+import { MAX_PHOTO_BYTES, MIME, sniffKind } from "../lib/uploads.js";
 import {
   type ApproveInput, type MentorApplicationInput, TIME_SLOTS,
 } from "../schemas/mentor.js";
@@ -65,29 +65,34 @@ export async function createApplication(
     select: { id: true },
   });
 
-  // Berkas ditulis setelah baris ada, di folder milik pengajuan ini.
-  const dir = `mentor-applications/${created.id}`;
-  const photoUrl = files.photo ? await storeFile(dir, files.photo) : null;
-  const cvUrl = files.cv ? await storeFile(dir, files.cv) : null;
-  const proofUrl = files.proof ? await storeFile(dir, files.proof) : null;
-  if (photoUrl || cvUrl || proofUrl) {
-    await prisma.mentorApplication.update({
-      where: { id: created.id },
-      data: { photoUrl, cvUrl, proofUrl },
+  // Berkas disimpan di tabel MentorFile, terhubung ke pengajuan ini.
+  const rows = (Object.entries(files) as [keyof Files, Express.Multer.File | undefined][])
+    .filter((entry): entry is [keyof Files, Express.Multer.File] => entry[1] !== undefined)
+    .map(([name, file]) => {
+      const kind = sniffKind(file.buffer)!;
+      return {
+        applicationId: created.id,
+        kind: KIND_OF[name],
+        mime: MIME[kind],
+        size: file.size,
+        data: Buffer.from(file.buffer),
+      };
     });
-  }
+  if (rows.length > 0) await prisma.mentorFile.createMany({ data: rows });
   return { id: created.id, status: "PENDING" as const };
 }
 
-// Tampilan admin: kunci berkas disembunyikan; hanya ditandai ada atau tidak.
-type AppRow = {
-  photoUrl: string | null;
-  cvUrl: string | null;
-  proofUrl: string | null;
-};
-const withFileFlags = <T extends AppRow>({ photoUrl, cvUrl, proofUrl, ...rest }: T) => ({
+const KIND_OF = { photo: "PHOTO", cv: "CV", proof: "PROOF" } as const;
+
+// Tampilan admin: berkas ditandai ada atau tidak; isi berkas tidak ikut.
+type AppRow = { files: { kind: "PHOTO" | "CV" | "PROOF" }[] };
+const withFileFlags = <T extends AppRow>({ files, ...rest }: T) => ({
   ...rest,
-  files: { photo: Boolean(photoUrl), cv: Boolean(cvUrl), proof: Boolean(proofUrl) },
+  files: {
+    photo: files.some((f) => f.kind === "PHOTO"),
+    cv: files.some((f) => f.kind === "CV"),
+    proof: files.some((f) => f.kind === "PROOF"),
+  },
 });
 
 const summarySelect = {
@@ -105,9 +110,7 @@ const summarySelect = {
   tier: true,
   weeklyQuota: true,
   reviewNote: true,
-  photoUrl: true,
-  cvUrl: true,
-  proofUrl: true,
+  files: { select: { kind: true } },
   userId: true,
 } satisfies Prisma.MentorApplicationSelect;
 
@@ -138,16 +141,14 @@ export async function getApplication(id: string) {
   return withFileFlags(row);
 }
 
-// Berkas untuk admin: kunci dicari dari baris, tidak dari input klien.
-export async function applicationFileKey(id: string, kind: "photo" | "cv" | "proof") {
-  const row = await prisma.mentorApplication.findUnique({
-    where: { id },
-    select: { photoUrl: true, cvUrl: true, proofUrl: true },
+// Berkas untuk admin: dicari berdasarkan pengajuan dan jenis, bukan dari input klien.
+export async function getFile(id: string, kind: "photo" | "cv" | "proof") {
+  const file = await prisma.mentorFile.findUnique({
+    where: { applicationId_kind: { applicationId: id, kind: KIND_OF[kind] } },
+    select: { data: true, mime: true },
   });
-  if (!row) throw notFound("Pengajuan tidak ditemukan");
-  const key = { photo: row.photoUrl, cv: row.cvUrl, proof: row.proofUrl }[kind];
-  if (!key) throw notFound("Berkas tidak ada");
-  return key;
+  if (!file) throw notFound("Berkas tidak ada");
+  return file;
 }
 
 // FR-36 + FR-70: setujui, tetapkan tier dan kuota, lalu jadikan mentor bila akunnya sudah ada.

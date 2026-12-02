@@ -101,6 +101,13 @@ enum MentorTier {
   VETERAN
 }
 
+// Jenis berkas pendaftaran mentor (FR-50).
+enum MentorFileKind {
+  PHOTO
+  CV
+  PROOF
+}
+
 enum SessionStatus {
   BOOKED
   COMPLETED
@@ -331,7 +338,6 @@ model MentorApplication {
   age           Int?
   gender        String?
   whatsapp      String
-  photoUrl      String? // kunci berkas di uploads/ (foto)
   currentStatus String // "BEKERJA" | "MAHASISWA"
   jobRole       String?
   company       String?
@@ -344,10 +350,9 @@ model MentorApplication {
   achievements  Json // [{ title, evidenceUrl }]
   availability  String // ringkasan jadwal dari form
   meetUrl       String
-  cvUrl         String? // kunci berkas di uploads/ (CV), atau tautan portofolio
   portfolioUrl  String?
-  proofUrl     String? // kunci berkas di uploads/ (bukti prestasi)
   tier          MentorTier?
+  files         MentorFile[]
   weeklyQuota   Int? // kuota sesi per minggu, ditetapkan admin (FR-73)
   consent       Boolean
   status        ApplicationStatus @default(PENDING)
@@ -501,4 +506,18 @@ model KegiatanParticipant {
 
   @@unique([kegiatanId, userId])
   @@index([kegiatanId, status])
+}
+
+// Berkas pendaftaran mentor disimpan di Postgres (BYTEA). Hilang bersama pengajuannya.
+model MentorFile {
+  id            String           @id @default(cuid())
+  applicationId String
+  application   MentorApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  kind          MentorFileKind
+  mime          String
+  size          Int
+  data          Bytes
+  createdAt     DateTime         @default(now())
+
+  @@unique([applicationId, kind])
 }

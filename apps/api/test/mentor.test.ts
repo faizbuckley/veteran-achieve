@@ -1,14 +1,11 @@
 // Pendaftaran mentor (FR-23, FR-50), unggahan berkas, dan persetujuan admin (FR-36, FR-70).
-import { existsSync } from "node:fs";
 import { after, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import type { TokenPayload } from "google-auth-library";
 import { resolveUser } from "../src/routes/auth.js";
-import { UPLOAD_DIR } from "../src/lib/uploads.js";
 import {
   createUser, prisma, request, requestForm, resetDb, seedBase, startApi, stopApi,
 } from "./helpers.js";
-import path from "node:path";
 
 let base: Awaited<ReturnType<typeof seedBase>>;
 let admin: Awaited<ReturnType<typeof createUser>>;
@@ -65,14 +62,19 @@ describe("pengajuan dari luar (FR-23)", () => {
 
     assert.equal(res.status, 201);
     assert.equal(res.body.data.status, "PENDING");
-    assert.equal(JSON.stringify(res.body).includes("cvUrl"), false);
-    const row = await prisma.mentorApplication.findUniqueOrThrow({ where: { id: res.body.data.id } });
+    assert.equal(JSON.stringify(res.body).includes("cv-asli"), false);
+    const row = await prisma.mentorApplication.findUniqueOrThrow({
+      where: { id: res.body.data.id }, include: { files: true },
+    });
     assert.equal(row.userId, null);
     assert.deepEqual(row.fields, ["Programming", "Business Plan"]);
     assert.equal(row.tier, null);
-    assert.ok(row.cvUrl && !row.cvUrl.includes("cv-asli"), "nama asli tidak boleh dipakai");
-    assert.ok(row.photoUrl && existsSync(path.join(UPLOAD_DIR, row.photoUrl)), "foto harus tersimpan");
-    assert.ok(existsSync(path.join(UPLOAD_DIR, row.cvUrl!)), "berkas CV harus ada di disk");
+    const kinds = row.files.map((f) => f.kind).sort();
+    assert.deepEqual(kinds, ["CV", "PHOTO"]);
+    const cv = row.files.find((f) => f.kind === "CV")!;
+    assert.equal(cv.mime, "application/pdf");
+    assert.equal(Buffer.from(cv.data).subarray(0, 4).toString("latin1"), "%PDF", "isi berkas disimpan utuh");
+    assert.equal(cv.size, Buffer.from(cv.data).length);
   });
 
   test("mahasiswa yang sudah login dihubungkan ke akunnya", async () => {

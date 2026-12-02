@@ -82,7 +82,6 @@ describe("DELETE /me", () => {
         achievements: [],
         availability: "Akhir pekan",
         meetUrl: "https://meet.example.com/a",
-        cvUrl: "https://example.com/cv.pdf",
         consent: true,
         status: "APPROVED",
       },

@@ -1,13 +1,9 @@
-// Unggahan berkas pendaftaran mentor. Disimpan di disk lokal (demo), dengan nama acak.
-// Berkas tidak dilayani publik: hanya admin yang mengunduh lewat route admin.
-import { randomBytes } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
+// Unggahan berkas pendaftaran mentor. Berkas disimpan di Postgres (tabel MentorFile),
+// jadi tetap ada walau server di-deploy ulang. Hanya admin yang bisa mengunduhnya.
 import type { NextFunction, Request, Response } from "express";
 import multer from "multer";
 import { badRequest } from "./errors.js";
 
-export const UPLOAD_DIR = path.resolve("uploads");
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
@@ -46,15 +42,8 @@ export function uploadMiddleware(req: Request, res: Response, next: NextFunction
   });
 }
 
-// Simpan berkas dengan nama acak; kembalikan kunci relatif terhadap UPLOAD_DIR.
-export async function storeFile(dir: string, file: Express.Multer.File): Promise<string> {
-  const ext = sniffKind(file.buffer);
-  if (!ext) throw new Error("jenis berkas tidak dikenali");
-  const key = `${dir}/${randomBytes(16).toString("hex")}.${ext}`;
-  const abs = path.join(UPLOAD_DIR, key);
-  await mkdir(path.dirname(abs), { recursive: true });
-  await writeFile(abs, file.buffer);
-  return key;
-}
-
-export const absoluteKey = (key: string) => path.join(UPLOAD_DIR, key);
+export const MIME: Record<FileKind, string> = {
+  pdf: "application/pdf",
+  png: "image/png",
+  jpg: "image/jpeg",
+};
