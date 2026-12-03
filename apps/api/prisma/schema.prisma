@@ -108,10 +108,48 @@ enum MentorFileKind {
   PROOF
 }
 
-enum SessionStatus {
-  BOOKED
+enum SessionState {
+  MENUNGGU_MENTOR
+  USULAN_WAKTU
+  TERKONFIRMASI
+  SELESAI
+  HANGUS
+}
+
+// Paket Mentoring Lomba: menunggu pembayaran (belum dibangun) atau aktif (FR-25, FR-32).
+enum MentoringStatus {
+  PENDING_PAYMENT
+  ACTIVE
   COMPLETED
-  CANCELED
+  HANGUS
+}
+
+// Dua sesi per paket: tahap ide dan review sebelum submit (FR-25).
+enum MentoringStage {
+  IDE
+  REVIEW
+}
+
+// Laporan tim (FR-60 sampai FR-64).
+enum ReportKind {
+  REGISTERED
+  STAGE
+  RESULT
+}
+
+enum ResultRank {
+  JUARA_1
+  JUARA_2
+  JUARA_3
+  HARAPAN
+  FINALIS
+  PESERTA
+}
+
+enum ReportStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 enum PaymentStatus {
@@ -184,6 +222,9 @@ model User {
   subscriptions      Subscription[]
   transactions       Transaction[]
   bookedSessions     MentoringSession[]
+  mentoringsCreated  Mentoring[] @relation("MentoringCreatedBy")
+  lobbyMessages      LobbyMessage[] @relation("LobbyMessageAuthor")
+  teamReports        TeamReport[] @relation("ReportedBy")
   notifications      Notification[]
   kegiatanCreated    Kegiatan[]
 }
@@ -264,6 +305,9 @@ model Kegiatan {
 
   bookmarks Bookmark[]
   participants KegiatanParticipant[]
+  mentorings   Mentoring[]
+  competitions MentorCompetition[]
+  teamReports  TeamReport[]
   lobbies   Lobby[] // hanya jenis LOMBA + tipePeserta TIM (dicek di service)
 
   @@index([jenis, published, visibleUntil])
@@ -294,12 +338,15 @@ model Lobby {
   rolesNeeded String[] // satu entri per slot selain host
   openRoles   String[]    @default([]) // role yang belum terisi; dijaga server, dipakai filter browse
   status      LobbyStatus @default(OPEN)
+  expiredSinceResponse Int @default(0) // permintaan kedaluwarsa sejak host terakhir menjawab (FR-57)
   inviteCode  String      @unique // tautan undangan; bisa di-regenerate host
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt // dipakai polling / ETag (FR-20)
 
   members  LobbyMember[]
-  sessions MentoringSession[]
+  mentorings Mentoring[]
+  teamReports TeamReport[]
+  messages   LobbyMessage[]
 
   @@index([kegiatanId, status])
   @@index([hostId])
@@ -315,6 +362,7 @@ model LobbyMember {
   origin    MemberOrigin
   status    MemberStatus @default(PENDING)
   role      String? // peran yang diambil di tim
+  vote      VoteChoice? // keputusan H-1: lanjut atau bubar (FR-58)
   note      String? // catatan perkenalan saat meminta gabung (FR-14)
   rejectReason String? // alasan saat host menolak (FR-15)
   ready     Boolean      @default(false)
@@ -357,6 +405,8 @@ model MentorApplication {
   consent       Boolean
   status        ApplicationStatus @default(PENDING)
   reviewNote    String?
+  veteranPrice  Int? // harga Veteran dari admin, 110.000 sampai 120.000 (FR-71)
+  reason        String? // alasan tier dari admin (FR-70)
   createdAt     DateTime          @default(now())
   reviewedAt    DateTime?
 
@@ -376,9 +426,19 @@ model Mentor {
   active      Boolean  @default(true)
   tier        MentorTier @default(BUDDY)
   weeklyQuota Int        @default(0)
+  veteranPrice Int? // hanya tier VETERAN; 110.000 sampai 120.000 (FR-71)
+  paused       Boolean @default(false) // status Jeda: tidak menerima permintaan baru (FR-73)
+  topic1Key    String?
+  topic1Note   String?
+  topic2Key    String?
+  topic2Note   String?
+  reason       String? // alasan tier dari admin, tampil di profil (FR-70, FR-75)
 
   slots    MentorSlot[]
   sessions MentoringSession[]
+  competitions MentorCompetition[]
+  mentorings Mentoring[]
+  payouts MentorPayout[]
 }
 
 model MentorSlot {
@@ -393,24 +453,103 @@ model MentorSlot {
 }
 
 model MentoringSession {
-  id             String        @id @default(cuid())
-  slotId         String        @unique // satu slot hanya satu booking
-  slot           MentorSlot    @relation(fields: [slotId], references: [id])
-  mentorId       String
-  mentor         Mentor        @relation(fields: [mentorId], references: [id])
-  bookedById     String
-  bookedBy       User          @relation(fields: [bookedById], references: [id])
-  lobbyId        String? // diisi bila sesi untuk tim (lobby Terkunci)
-  lobby          Lobby?        @relation(fields: [lobbyId], references: [id])
-  subscriptionId String // untuk hitung kuota per periode (FR-25)
-  subscription   Subscription  @relation(fields: [subscriptionId], references: [id])
-  status         SessionStatus @default(BOOKED)
-  rating         Int? // 1-5
-  review         String?
-  createdAt      DateTime      @default(now())
+  id              String        @id @default(cuid())
+  mentoringId     String
+  mentoring       Mentoring     @relation(fields: [mentoringId], references: [id], onDelete: Cascade)
+  stage           MentoringStage
+  slotId          String        @unique // satu slot hanya satu sesi
+  slot            MentorSlot    @relation(fields: [slotId], references: [id])
+  proposedSlotId  String? // usulan waktu lain dari mentor (FR-80)
+  mentorId        String
+  mentor          Mentor        @relation(fields: [mentorId], references: [id])
+  bookedById      String // pembeli
+  bookedBy        User          @relation(fields: [bookedById], references: [id])
+  state           SessionState  @default(MENUNGGU_MENTOR)
+  requestedAt     DateTime      @default(now())
+  respondBy       DateTime? // batas respons mentor atau pembeli, 24 jam (FR-80)
+  meetUrl         String? // link meeting dari mentor (FR-26)
+  completedAt     DateTime?
+  honor           Int? // honor mentor untuk sesi ini (FR-67)
+  payoutId        String?
+  payout          MentorPayout? @relation(fields: [payoutId], references: [id])
+  rating          Int? // 1-5, sekali per sesi (FR-27)
+  review          String?
+  reviewedAt      DateTime?
+  createdAt       DateTime      @default(now())
 
+  @@unique([mentoringId, stage])
   @@index([bookedById])
-  @@index([subscriptionId, status])
+  @@index([mentorId])
+  @@index([payoutId])
+}
+
+// Pembelian Paket Mentoring Lomba untuk satu tim (FR-25).
+model Mentoring {
+  id                String          @id @default(cuid())
+  lobbyId           String?         @unique // lomba konteks sesi, boleh kosong (FR-25)
+  lobby             Lobby?          @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+  kegiatanId        String?
+  kegiatan          Kegiatan?       @relation(fields: [kegiatanId], references: [id])
+  mentorId          String
+  mentor            Mentor          @relation(fields: [mentorId], references: [id])
+  tier              MentorTier
+  price             Int // harga saat dibeli, dikunci (FR-66)
+  status            MentoringStatus @default(PENDING_PAYMENT)
+  createdById       String // pembeli
+  createdBy         User            @relation("MentoringCreatedBy", fields: [createdById], references: [id])
+  buyerNote         String? // sticky note untuk mentor (FR-83)
+  buyerNoteUpdatedAt DateTime?
+  activatedAt       DateTime?
+  messageDeadline   DateTime? // batas memesan kedua sesi: 30 hari sejak aktif (FR-32)
+  createdAt         DateTime        @default(now())
+  sessions          MentoringSession[]
+
+  @@index([mentorId])
+  @@index([createdById])
+}
+
+// Mentor mencentang lomba yang bersedia dibimbing (FR-65).
+model MentorCompetition {
+  id         String   @id @default(cuid())
+  mentorId   String
+  mentor     Mentor   @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  kegiatanId String
+  kegiatan   Kegiatan @relation(fields: [kegiatanId], references: [id], onDelete: Cascade)
+
+  @@unique([mentorId, kegiatanId])
+  @@index([kegiatanId])
+}
+
+// Laporan tim: sudah daftar, lolos tahap, dan hasil akhir (FR-60 sampai FR-64).
+model TeamReport {
+  id           String       @id @default(cuid())
+  lobbyId      String
+  lobby        Lobby        @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+  kegiatanId   String
+  kegiatan     Kegiatan     @relation(fields: [kegiatanId], references: [id])
+  kind         ReportKind
+  stageName    String?
+  rank         ResultRank?
+  status       ReportStatus @default(PENDING)
+  reportedById String
+  reportedBy   User         @relation("ReportedBy", fields: [reportedById], references: [id])
+  reviewNote   String?
+  reviewedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  file         ReportFile?
+
+  @@index([lobbyId, kind])
+  @@index([status])
+}
+
+// Berkas laporan (bukti pendaftaran atau sertifikat), disimpan di Postgres seperti berkas mentor.
+model ReportFile {
+  id       String     @id @default(cuid())
+  reportId String     @unique
+  report   TeamReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  mime     String
+  size     Int
+  data     Bytes
 }
 
 // ───────────────────────── Membership & pembayaran ─────────────────────────
@@ -440,7 +579,6 @@ model Subscription {
   endsAt        DateTime
   transactionId String             @unique
   transaction   Transaction        @relation(fields: [transactionId], references: [id])
-  sessions      MentoringSession[]
 
   @@index([userId, endsAt])
 }
@@ -488,9 +626,11 @@ model Notification {
   title     String
   body      String
   readAt    DateTime?
+  refId     String?
   createdAt DateTime  @default(now())
 
   @@index([userId, readAt])
+  @@index([userId, type, refId])
 }
 
 // Tab Participants (FR-54): pengguna yang menandai ikut lomba. Muncul di daftar selama barisnya ada.
@@ -520,4 +660,45 @@ model MentorFile {
   createdAt     DateTime         @default(now())
 
   @@unique([applicationId, kind])
+}
+
+// Chat teks sederhana di ruang lobby (FR-22). Diambil dengan polling.
+model LobbyMessage {
+  id        String   @id @default(cuid())
+  lobbyId   String
+  lobby     Lobby    @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation("LobbyMessageAuthor", fields: [authorId], references: [id])
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([lobbyId, createdAt])
+}
+
+enum PayoutStatus {
+  BELUM_DIBAYAR
+  SUDAH_DIBAYAR
+}
+
+// Suara host dan anggota pada keputusan H-1 (FR-58).
+enum VoteChoice {
+  LANJUT
+  BUBAR
+}
+
+// Rekap honor mingguan: tiap Jumat, sesi yang selesai seminggu sebelumnya dijumlah (FR-67).
+model MentorPayout {
+  id          String       @id @default(cuid())
+  mentorId    String
+  mentor      Mentor       @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  periodStart DateTime
+  periodEnd   DateTime
+  gross       Int // total harga sesi sebelum potongan platform
+  platformFee Int // potongan 20%
+  honorTotal  Int
+  status      PayoutStatus @default(BELUM_DIBAYAR)
+  paidAt      DateTime?
+  sessions    MentoringSession[]
+
+  @@unique([mentorId, periodStart])
 }

@@ -104,7 +104,7 @@ Aturan lengkap dan transisi status ada di [lobby.md](lobby.md). Semua aksi `POST
 
 | Method | Path | Auth | FR | Body / catatan |
 |---|---|---|---|---|
-| GET | `/lobbies` | U | FR-13, 48 | Hanya `OPEN` dan `READY`. `kegiatanId`, `role` (tulisan persis seperti di `openRoles`), `facultyId` dan `studyProgramId` (milik host), `page`, `limit` |
+| GET | `/lobbies` | U | FR-13, 48 | Hanya `OPEN` dan `READY`. Lobby dengan 3 permintaan kedaluwarsa sejak host terakhir menjawab disembunyikan (FR-57); `slowResponder` menandai lobby itu. `kegiatanId`, `role` (tulisan persis seperti di `openRoles`), `facultyId` dan `studyProgramId` (milik host), `page`, `limit` |
 | POST | `/lobbies` | U | FR-12, 21 | `{ kegiatanId, teamName, slots, rolesNeeded }`; `rolesNeeded` berisi `slots - 1` role. `201` |
 | GET | `/lobbies/:id` | U | FR-20 | Detail; dipakai polling |
 | GET | `/lobbies/by-code/:code` | - | tautan | Pratinjau: `id, teamName, status, slots, filledSlots, openRoles, kegiatan`. Rate limit |
@@ -121,6 +121,11 @@ Aturan lengkap dan transisi status ada di [lobby.md](lobby.md). Semua aksi `POST
 | POST | `/lobbies/:id/ready` | U | FR-18 | `{ ready: true \| false }` (default `true`). Aktif saat `READY` atau `FULL` |
 | POST | `/lobbies/:id/lock` | H | FR-18 | Mengunci tim (`LOCKED`) saat semua anggota sudah Siap. Tidak otomatis |
 | POST | `/lobbies/:id/disband` | H | FR-19 | |
+| POST | `/lobbies/:id/decision` | U (anggota) | FR-58 | `{ choice: "LANJUT" | "BUBAR" }` di 24 jam sebelum tutup pendaftaran. Berlaku setelah host dan minimal satu anggota lain setuju |
+| POST | `/lobbies/:id/reports` | U (anggota, tim terkunci) | FR-60 to 62 | Multipart: `kind` (`REGISTERED`, `STAGE`, `RESULT`), `stageName`, `rank`, berkas `file`. Bukti pendaftaran dan lolos tahap langsung tercatat. Hasil akhir menunggu admin. Satu bukti pendaftaran per tim |
+| GET | `/lobbies/:id/messages` | U (anggota) | FR-22 | Chat tim. 50 pesan terakhir, atau `?after=ISO` untuk pesan yang lebih baru (polling 3-5 detik) |
+| POST | `/lobbies/:id/messages` | U (anggota) | FR-22 | `{ body }` 1-500 karakter. `201` |
+| GET | `/reports/:id/file` | U (anggota tim atau admin) | FR-62 | Unduh bukti atau sertifikat |
 | GET | `/me/lobbies` | U | FR-21 | Berhalaman; lobby yang saya ikuti atau tunggu (termasuk undangan). Item = kartu + `me` |
 | GET | `/lobbies/:id/messages` | U | FR-22 (S) | Belum dibuat |
 | POST | `/lobbies/:id/messages` | U | FR-22 (S) | Belum dibuat |
@@ -166,19 +171,37 @@ Item daftar: `{ userId, name, avatarUrl, angkatan, faculty, status, skills, spec
 
 Panggil `GET /lobbies/:id` tiap 3-5 detik dengan `fetch` biasa. Browser mengurus `ETag` sendiri. **Jangan memasang header `If-None-Match` secara manual**: `fetch` lalu menambahkan `Cache-Control: no-cache` dan server selalu membalas data penuh.
 
-## Mentoring
+## Mentoring (Sesi Mentoring, PRD v0.11)
+
+Pembelian dibuka untuk semua pengguna. Satu pengguna hanya punya satu Sesi Mentoring aktif. Satu sesi 60 menit; satu paket berisi dua sesi (ide dan review).
 
 | Method | Path | Auth | FR | Catatan |
 |---|---|---|---|---|
 | POST | `/mentor-applications` | - / U | FR-23, 50 | Formulir multipart (lihat di bawah). Tanpa login, atau dengan login bagi mahasiswa UPNVJ (pengajuan terhubung ke akun). `201` `{ id, status: "PENDING" }`. Satu pengajuan menunggu per email. Berkas: `photo` (JPG/PNG, maks. 2 MB), `cv` (PDF, maks. 5 MB), `proof` (PDF, maks. 5 MB). Rate limit 60 per menit |
-| GET | `/mentors` | - | FR-24 | Hanya terverifikasi dan aktif |
-| GET | `/mentors/:id` | - | FR-24 | Profil, rating, slot kosong |
-| POST | `/mentors/me/slots` | M | FR-25 | Slot tanggal spesifik |
-| DELETE | `/mentors/me/slots/:id` | M | FR-25 | Hanya slot belum dibooking |
-| POST | `/sessions` | U (Pro) | FR-25, 42 | `{ slotId, lobbyId? }`; unik `slotId`; kuota per periode |
-| GET | `/me/sessions` | U | FR-26 | Link meet tampil setelah booking |
-| POST | `/sessions/:id/cancel` | U / M | FR-28 (S) | |
-| POST | `/sessions/:id/review` | U | FR-27 | Sekali, setelah jadwal lewat |
+| GET | `/mentors` | - | FR-24 | Hanya mentor yang sudah lengkap (topik, lomba, kuota, slot). Filter `kegiatanId`, `tier`. Kartu berisi harga, `availability` (`TERSEDIA`, `PENUH`, `JEDA`), `freeThisWeek`, `teamsGuided` |
+| GET | `/mentors/:id` | - | FR-75 | Profil lengkap: `topics`, `reason`, `competitions`, `freeSlots` |
+| GET | `/mentors/me` | M | FR-84 | Dashboard: `cards`, `requests`, `schedule`, `payouts`, `checklist` |
+| PUT | `/mentors/me/availability` | M | FR-73 | `{ weeklyQuota?, paused? }`, kuota 0 sampai 50. `paused` menutup penerimaan permintaan |
+| PUT | `/mentors/me/topics` | M | FR-81 | `{ topic1: { key, note? }, topic2: { key, note? } }`. Key: `KENALAN_BRAINSTORM`, `REVIEW_PROPOSAL`, `REVIEW_DECK`, `REVIEW_DESAIN`, `LATIHAN_PRESENTASI`, `KONSULTASI_BEBAS` |
+| PUT | `/mentors/me/competitions` | M | FR-65 | `{ kegiatanIds }` menggantikan daftar lomba yang dikuasai |
+| POST | `/mentors/me/slots` | M | FR-80 | `{ startsAt }`. Slot otomatis 60 menit; harus di masa depan |
+| DELETE | `/mentors/me/slots/:id` | M | FR-80 | `204`. `409` bila sudah dipesan |
+| POST | `/mentor-sessions/:id/accept` | M | FR-80 | `{ meetUrl? }`. Permintaan menjadi `TERKONFIRMASI` |
+| POST | `/mentor-sessions/:id/propose` | M | FR-80 | `{ slotId }` usulan waktu lain dari slot kosong. Batas respons 24 jam |
+| POST | `/mentor-sessions/:id/cancel` | M | FR-80 | `204`. Jatah sesi kembali ke pembeli |
+| POST | `/mentor-sessions/:id/complete` | M | FR-32, 67 | `{ attended }` setelah jadwal lewat. `SELESAI` atau `HANGUS`. Honor tetap dihitung |
+| POST | `/mentorings` | U | FR-25, 82 | `{ mentorId, lobbyId? }`. `201` status `PENDING_PAYMENT`. `409` bila masih ada Sesi Mentoring aktif. Harga mengikuti tier |
+| GET | `/mentorings` | U | FR-25 | Paket saya beserta sesinya |
+| GET | `/mentorings/:id` | U (pembeli) atau A | FR-26, 83 | Paket, sesi, `meetUrl` setelah terkonfirmasi, dan catatan |
+| PUT | `/mentorings/:id/note` | U (pembeli) | FR-83 | `{ note }` sticky note untuk mentor. Terkunci setelah kedua sesi selesai |
+| POST | `/mentorings/:id/sessions` | U (pembeli) | FR-80, 73 | `{ stage: "IDE" | "REVIEW", slotId }`. Sesi 2 hanya setelah sesi 1. Kuota minggu mentor dicek |
+| POST | `/mentoring-sessions/:id/proposal` | U (pembeli) | FR-80 | `{ accept }`. Terima memindahkan sesi ke slot usulan; tolak mengosongkan slot |
+| POST | `/mentoring-sessions/:id/withdraw` | U (pembeli) | FR-80 | `204`. Hanya sebelum terkonfirmasi |
+| POST | `/mentoring-sessions/:id/review` | U (pembeli) | FR-27 | `{ rating 1-5, review? }`. Hanya setelah sesi `SELESAI`, sekali |
+| GET | `/me/sessions` | U | FR-26 | Sesi dari paket yang saya beli, dengan `meetUrl` |
+| GET | `/admin/mentor-payouts` | A | FR-67 | Rekap honor mingguan (Jumat sampai Kamis). Filter `status` |
+| POST | `/admin/mentor-payouts/:id/paid` | A | FR-67 | Menandai rekap sudah ditransfer di luar aplikasi |
+| POST | `/admin/mentorings/:id/activate` | A | FR-25 | **Sementara**: mengaktifkan paket sampai pembayaran dibangun |
 
 ## Membership dan pembayaran
 
@@ -189,7 +212,11 @@ Panggil `GET /lobbies/:id` tiap 3-5 detik dengan `fetch` biasa. Browser mengurus
 | POST | `/webhooks/payment` | - | FR-31, NFR-3 | Raw body; verifikasi signature; idempoten lewat `WebhookEvent.eventKey` |
 | GET | `/transactions/:orderId` | U | FR-33 | Status dari server |
 | GET | `/me/transactions` | U | FR-34 | |
-| GET | `/me/notifications` | U | FR-39, 43 (S) | |
+| GET | `/me/notifications` | U | FR-55 | Berhalaman, dengan `meta.unread`. Notifikasi: permintaan gabung baru, diterima, ditolak (dengan alasan), kedaluwarsa, undangan, mentor baru dibooking, paket aktif, hasil laporan, pengingat deadline H-3 (FR-39, sekali per lomba) |
+| POST | `/me/notifications/:id/read` | U | FR-55 | `204` |
+| POST | `/me/notifications/read-all` | U | FR-55 | `204` |
+| GET | `/me/competitions` | U | FR-60 | Lomba Saya: tim terkunci. `tab` `BERJALAN` atau `SELESAI` (mengikuti tanggal pengumuman). Berisi laporan tim |
+| GET | `/kegiatan/:id/participants` | U | FR-54 | Lihat bagian Lobby |
 
 ## Admin
 
@@ -198,9 +225,12 @@ Panggil `GET /lobbies/:id` tiap 3-5 detik dengan `fetch` biasa. Browser mengurus
 | GET | `/admin/mentor-applications` | A | FR-36 | Berhalaman, filter `status` (`PENDING`, `APPROVED`, `REJECTED`). `files` menandai berkas yang ada |
 | GET | `/admin/mentor-applications/:id` | A | FR-36 | Detail pengajuan |
 | GET | `/admin/mentor-applications/:id/files/:kind` | A | FR-36 | Unduh berkas: `photo`, `cv`, atau `proof`. Berkas tidak pernah dilayani publik |
-| PATCH | `/admin/mentors/:id` | A | FR-70 | `{ tier?, weeklyQuota? }`. `tier`: `BUDDY`, `ACE`, `VETERAN`. `weeklyQuota` 0-50. Hanya berlaku untuk pembelian baru |
+| PATCH | `/admin/mentors/:id` | A | FR-70, 71 | `{ tier?, weeklyQuota?, veteranPrice?, reason? }`. `veteranPrice` Veteran 110.000 sampai 120.000. Mentor tidak bisa mengubah harga |
 | POST | `/admin/mentor-applications/:id/approve` | A | FR-36, 70 | `{ tier, weeklyQuota }` wajib. Pengajuan yang sudah diproses dijawab `409`. Bila akun dengan email yang sama sudah ada, peran MENTOR dan `Mentor` dibuat sekarang; akun luar kampus menjadi mentor saat pertama kali login |
 | POST | `/admin/mentor-applications/:id/reject` | A | FR-36 | `{ reason }` wajib, 3-200 karakter. Disimpan sebagai `reviewNote` |
+| GET | `/admin/team-reports` | A | FR-64 | Laporan tim. Filter `status` dan `kind` |
+| POST | `/admin/team-reports/:id/approve` | A | FR-64 | Hanya hasil akhir yang menunggu. Peserta tim diberi tahu. Prestasi tampil di profil |
+| POST | `/admin/team-reports/:id/reject` | A | FR-64 | `{ reason }` wajib. Tim boleh melapor ulang |
 
 ### Formulir pendaftaran mentor
 

@@ -81,7 +81,7 @@ kegiatanRouter.get("/:id", async (req, res) => {
     item.jenis === "LOMBA" && item.tipePeserta === "TIM"
       ? await prisma.lobby
           .findMany({
-            where: { kegiatanId: item.id, status: { in: ["OPEN", "READY"] } },
+            where: { kegiatanId: item.id, status: { in: ["OPEN", "READY"] }, expiredSinceResponse: { lt: 3 } },
             orderBy: { createdAt: "desc" },
             take: 20,
             select: {

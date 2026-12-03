@@ -8,6 +8,9 @@ import { pageQuery } from "../schemas/pagination.js";
 import { expireLobbies, expireRequests } from "../services/lobby-core.js";
 import { myLobbies } from "../services/lobby-view.js";
 import { clearSessionCookie } from "../lib/jwt.js";
+import { listNotifications, markAllRead, markRead, refreshDeadlineReminders, refreshLobbyReminders } from "../services/notify.js";
+import { myCompetitions } from "../services/reports.js";
+import { mySessions } from "../services/mentoring.js";
 
 export const meRouter = Router();
 meRouter.use(requireAuth);
@@ -26,6 +29,33 @@ meRouter.get("/lobbies", async (req, res) => {
   await expireLobbies();
   await expireRequests();
   res.json(await myLobbies(req.user!.id, page, limit));
+});
+
+meRouter.get("/notifications", async (req, res) => {
+  await refreshDeadlineReminders(req.user!.id);
+  await refreshLobbyReminders(req.user!.id);
+  const { page, limit } = pageQuery.parse(req.query);
+  res.json(await listNotifications(req.user!.id, page, limit));
+});
+
+meRouter.post("/notifications/read-all", async (req, res) => {
+  await markAllRead(req.user!.id);
+  res.status(204).end();
+});
+
+meRouter.post("/notifications/:id/read", async (req, res) => {
+  await markRead(req.user!.id, String(req.params.id));
+  res.status(204).end();
+});
+
+// FR-60: Lomba Saya (berjalan dan selesai).
+meRouter.get("/competitions", async (req, res) => {
+  res.json({ data: await myCompetitions(req.user!.id) });
+});
+
+// FR-26: sesi mentoring tim saya, dengan link meeting.
+meRouter.get("/sessions", async (req, res) => {
+  res.json({ data: await mySessions(req.user!.id) });
 });
 
 meRouter.delete("/", async (req, res) => {

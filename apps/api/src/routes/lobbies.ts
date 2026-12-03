@@ -7,6 +7,13 @@ import {
 import { expireLobbies, expireRequests } from "../services/lobby-core.js";
 import * as lobby from "../services/lobby.js";
 import { browseLobbies, lobbyDetail, previewByCode } from "../services/lobby-view.js";
+import { reportForm } from "../schemas/reports.js";
+import { messageInput, messagesQuery } from "../schemas/lobby.js";
+import { listMessages, postMessage } from "../services/chat.js";
+import { submitReport } from "../services/reports.js";
+import { sniffKind, MIME, uploadFileMiddleware } from "../lib/uploads.js";
+import { badRequest, zodFields } from "../lib/errors.js";
+import { z } from "zod";
 
 export const lobbyRouter = Router();
 
@@ -110,6 +117,45 @@ lobbyRouter.post("/by-code/:code/join", async (req, res) => {
 lobbyRouter.post("/:id/lock", async (req, res) => {
   await lobby.lock(param(req, "id"), req.user!.id);
   await reply(req, res, param(req, "id"));
+});
+
+// FR-60 sampai FR-62: lapor pendaftaran, lolos tahap, atau hasil akhir.
+lobbyRouter.post("/:id/reports", uploadFileMiddleware, async (req, res) => {
+  const parsed = reportForm.safeParse(req.body ?? {});
+  const errors: Record<string, string> = parsed.success ? {} : zodFields(parsed.error);
+  const file = req.file;
+  if (file && !sniffKind(file.buffer)) errors.file = "Format harus PDF, JPG, atau PNG.";
+  if (parsed.success && !errors.file) {
+    if (parsed.data.kind === "REGISTERED" && !file) errors.file = "Unggah bukti pendaftaran (PDF, JPG, atau PNG).";
+    if (parsed.data.kind === "RESULT" && !file) errors.file = "Unggah sertifikat (PDF, JPG, atau PNG).";
+  }
+  if (Object.keys(errors).length > 0 || !parsed.success) throw badRequest("Input tidak valid", errors);
+
+  const kind = sniffKind(file?.buffer ?? Buffer.alloc(0));
+  const created = await submitReport(
+    param(req, "id"),
+    req.user!.id,
+    { kind: parsed.data.kind, stageName: parsed.data.stageName, rank: parsed.data.rank },
+    file && kind ? { buffer: file.buffer, mime: MIME[kind], size: file.size } : undefined,
+  );
+  res.status(201).json({ data: created });
+});
+
+// FR-58: keputusan H-1 untuk tim yang belum terkunci.
+lobbyRouter.post("/:id/decision", async (req, res) => {
+  const { choice } = z.object({ choice: z.enum(["LANJUT", "BUBAR"]) }).parse(req.body ?? {});
+  const id = await lobby.decideLobby(param(req, "id"), req.user!.id, choice);
+  await reply(req, res, id);
+});
+
+lobbyRouter.get("/:id/messages", async (req, res) => {
+  const { after } = messagesQuery.parse(req.query);
+  res.json(await listMessages(param(req, "id"), req.user!.id, after));
+});
+
+lobbyRouter.post("/:id/messages", async (req, res) => {
+  const { body } = messageInput.parse(req.body ?? {});
+  res.status(201).json({ data: await postMessage(param(req, "id"), req.user!.id, body) });
 });
 
 lobbyRouter.post("/:id/disband", async (req, res) => {

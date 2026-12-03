@@ -91,7 +91,9 @@ export type MentorApplicationInput = z.infer<typeof mentorApplicationInput>;
 
 export const approveInput = z.object({
   tier: z.enum(TIERS, { error: "Pilih tier: Buddy, Ace, atau Veteran" }),
-  weeklyQuota: z.coerce.number().int("Harus bilangan bulat").min(0).max(50, "Maksimal 50 sesi per minggu"),
+  weeklyQuota: z.coerce.number().int("Harus bilangan bulat").min(0).max(50, "Maksimal 50 sesi per minggu").optional().default(0),
+  veteranPrice: z.coerce.number().int().min(110_000, "Harus antara 110.000 dan 120.000").max(120_000, "Harus antara 110.000 dan 120.000").optional(),
+  reason: z.string().trim().max(300).optional(),
 });
 export type ApproveInput = z.infer<typeof approveInput>;
 
@@ -103,8 +105,10 @@ export const mentorPatchInput = z
   .object({
     tier: z.enum(TIERS).optional(),
     weeklyQuota: z.coerce.number().int().min(0).max(50).optional(),
+    veteranPrice: z.coerce.number().int().min(110_000, "Harus antara 110.000 dan 120.000").max(120_000, "Harus antara 110.000 dan 120.000").optional(),
+    reason: z.string().trim().max(300).optional(),
   })
-  .refine((value) => value.tier !== undefined || value.weeklyQuota !== undefined, "Tidak ada yang diubah");
+  .refine((v) => v.tier !== undefined || v.weeklyQuota !== undefined || v.veteranPrice !== undefined || v.reason !== undefined, "Tidak ada yang diubah");
 
 export const applicationListQuery = pageQuery.extend({
   status: z.enum(["PENDING", "APPROVED", "REJECTED"]).optional(),
