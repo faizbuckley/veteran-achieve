@@ -5,15 +5,8 @@ import { Users } from "lucide-react";
 import { Panel, TextLink } from "@/components/dashboard/Panel";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAsyncData } from "@/hooks/useAsyncData";
-import { getMyLobbies, STATUS_LABEL, type MyLobby } from "@/lib/lobbies";
+import { getMyLobbies, myLobbyStatusLabel, type MyLobby } from "@/lib/lobbies";
 import { cn } from "@/lib/utils";
-
-function statusLabel(lobby: MyLobby): string {
-  if (lobby.me.status === "PENDING") {
-    return lobby.me.origin === "INVITE" ? "Kamu diundang" : "Menunggu persetujuan";
-  }
-  return STATUS_LABEL[lobby.status];
-}
 
 function TeamSummary({ lobby }: { lobby: MyLobby }) {
   const roles = new Intl.ListFormat("id-ID", { type: "conjunction" }).format(lobby.openRoles);
@@ -21,7 +14,7 @@ function TeamSummary({ lobby }: { lobby: MyLobby }) {
   return (
     <div className="flex flex-col items-start gap-4 pt-2">
       <span className="rounded-full bg-brand-50 px-2 py-1 text-xs text-brand-700">
-        {statusLabel(lobby)}
+        {myLobbyStatusLabel(lobby)}
       </span>
       <div>
         <p className="text-base font-semibold">{lobby.teamName}</p>

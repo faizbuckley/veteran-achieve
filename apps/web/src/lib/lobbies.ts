@@ -1,5 +1,7 @@
 // Satu-satunya pintu data lobby untuk UI, langsung dari API (docs/api.md, bagian Lobby).
 
+import type { ResultRank } from "@/lib/profile";
+
 export type LobbyStatus = "OPEN" | "READY" | "FULL" | "LOCKED" | "DISBANDED";
 
 export const STATUS_LABEL: Record<LobbyStatus, string> = {
@@ -27,6 +29,36 @@ export interface LobbyCardData {
 
 export interface MyLobby extends LobbyCardData {
   me: { isHost: boolean; status: string; origin: string };
+}
+
+/** Status lobby dilihat dari sisi saya: undangan dan permintaan yang menunggu didahulukan. */
+export function myLobbyStatusLabel(lobby: MyLobby): string {
+  if (lobby.me.status === "PENDING") {
+    return lobby.me.origin === "INVITE" ? "Kamu diundang" : "Menunggu persetujuan";
+  }
+  return STATUS_LABEL[lobby.status];
+}
+
+// Lomba Saya (FR-60 to 62): bentuk data mengikuti myCompetitions di apps/api/src/services/reports.ts.
+export type ReportKind = "REGISTERED" | "STAGE" | "RESULT";
+
+export interface TeamReport {
+  id: string;
+  kind: ReportKind;
+  stageName: string | null;
+  rank: ResultRank | null;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  reviewNote: string | null;
+  createdAt: string;
+  hasFile: boolean;
+}
+
+export interface MyCompetition {
+  lobby: { id: string; teamName: string };
+  kegiatan: { id: string; title: string; deadline: string | null; announcementAt: string | null };
+  /** Pindah ke SELESAI setelah tanggal pengumuman lewat. */
+  tab: "BERJALAN" | "SELESAI";
+  reports: TeamReport[];
 }
 
 export interface Person {
@@ -87,14 +119,16 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, body?: unknown): Promise<T> {
+  // Unggahan berkas dikirim apa adanya; browser yang mengisi Content-Type multipart.
+  const form = body instanceof FormData;
   const response = await fetch(`/api${path}`, {
     method: body === undefined ? "GET" : "POST",
     credentials: "include",
     // GET tetap boleh disimpan browser tetapi selalu dicek ulang (ETag untuk polling).
     cache: "no-cache",
     ...(body !== undefined && {
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      headers: form ? undefined : { "Content-Type": "application/json" },
+      body: form ? body : JSON.stringify(body),
     }),
   });
   const json = await response.json().catch(() => null);
@@ -146,6 +180,16 @@ export async function getMyLobbies(): Promise<MyLobby[]> {
     )
     .sort((a, b) => Number(b.me.status === "ACCEPTED") - Number(a.me.status === "ACCEPTED"));
 }
+
+/** Tim terkunci yang saya ikuti. */
+export const getMyCompetitions = async () =>
+  (await request<One<MyCompetition[]>>("/me/competitions")).data;
+
+/** Multipart: kind, stageName, rank, file. */
+export const submitReport = async (lobbyId: string, form: FormData) =>
+  (await request<One<{ id: string }>>(`/lobbies/${encodeURIComponent(lobbyId)}/reports`, form)).data;
+
+export const reportFileUrl = (reportId: string) => `/api/reports/${encodeURIComponent(reportId)}/file`;
 
 export const getLobby = async (id: string) =>
   (await request<One<LobbyDetail>>(`/lobbies/${encodeURIComponent(id)}`)).data;
