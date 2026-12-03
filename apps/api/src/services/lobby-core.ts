@@ -7,7 +7,21 @@ import { getActivePlan } from "./plan.js";
 
 type Tx = Prisma.TransactionClient;
 
-export const ACTIVE: LobbyStatus[] = ["OPEN", "FULL"];
+export const ACTIVE: LobbyStatus[] = ["OPEN", "READY", "FULL"];
+
+// Minimal anggota dari lomba (FR-18). Lomba lama tanpa nilai memakai 2.
+export const minTeam = (lobby: { kegiatan: { teamSizeMin: number | null } }) =>
+  lobby.kegiatan.teamSizeMin ?? 2;
+
+// Terisi = slot dikurangi role yang masih kosong; host menempati satu slot tanpa role di openRoles.
+export const filledOf = (slots: number, openRoles: string[]) => slots - openRoles.length;
+
+// Keadaan lobby dari jumlah terisi (FR-18). FULL bila slot habis, READY bila sudah minimal lomba.
+export function statusFor(filled: number, slots: number, minimum: number): LobbyStatus {
+  if (filled >= slots) return "FULL";
+  if (filled >= minimum) return "READY";
+  return "OPEN";
+}
 
 // Waktu tunggu dilonggarkan karena permintaan ke lobby yang sama antre pada kunci baris.
 export const inTransaction = <T>(fn: (tx: Tx) => Promise<T>) =>
@@ -18,7 +32,7 @@ export async function lockLobby(tx: Tx, lobbyId: string) {
   await tx.$queryRaw`SELECT id FROM "Lobby" WHERE id = ${lobbyId} FOR UPDATE`;
   const lobby = await tx.lobby.findUnique({
     where: { id: lobbyId },
-    include: { members: true, kegiatan: { select: { published: true } } },
+    include: { members: true, kegiatan: { select: { published: true, teamSizeMin: true } } },
   });
   if (!lobby) throw notFound("Lobby tidak ditemukan");
   return lobby;
@@ -100,16 +114,35 @@ export async function admit(tx: Tx, lobby: LockedLobby, userId: string, role: st
     where: { lobbyId_userId: { lobbyId: lobby.id, userId } },
     data: { status: "ACCEPTED", ready: false, joinedAt: new Date() },
   });
-  const full = openRoles.length === 0;
-  if (full) {
+  const status = statusFor(filledOf(lobby.slots, openRoles), lobby.slots, minTeam(lobby));
+  if (status === "FULL") {
     await tx.lobbyMember.updateMany({
       where: { lobbyId: lobby.id, status: "PENDING" },
       data: { status: "REJECTED" },
     });
   }
-  await tx.lobby.update({
-    where: { id: lobby.id },
-    data: { openRoles, status: full ? "FULL" : "OPEN" },
+  await tx.lobby.update({ where: { id: lobby.id }, data: { openRoles, status } });
+}
+
+// FR-59: membuka permintaan, membuat lobby, atau bergabung lewat tautan menandai mencari tim.
+export const markLooking = (tx: Tx, kegiatanId: string, userId: string) =>
+  tx.kegiatanParticipant.upsert({
+    where: { kegiatanId_userId: { kegiatanId, userId } },
+    create: { kegiatanId, userId, status: "LOOKING" },
+    update: { status: "LOOKING" },
+  });
+
+// FR-56: permintaan yang tidak dijawab host dalam 2 hari menjadi kedaluwarsa. Tanpa cron:
+// dijalankan saat ada permintaan terkait lobby, sama seperti expireLobbies.
+export const REQUEST_TTL_MS = 2 * 24 * 60 * 60 * 1000;
+export async function expireRequests() {
+  await prisma.lobbyMember.updateMany({
+    where: {
+      origin: "REQUEST",
+      status: "PENDING",
+      updatedAt: { lt: new Date(Date.now() - REQUEST_TTL_MS) },
+    },
+    data: { status: "EXPIRED" },
   });
 }
 
@@ -136,11 +169,12 @@ export async function removeMember(
 
   const successor = isHost ? remaining[0] : null;
   await tx.lobbyMember.updateMany({ where: { lobbyId: lobby.id }, data: { ready: false } });
+  const openRoles = [...lobby.openRoles, leaving.role!];
   await tx.lobby.update({
     where: { id: lobby.id },
     data: {
-      status: "OPEN",
-      openRoles: [...lobby.openRoles, leaving.role!],
+      status: statusFor(filledOf(lobby.slots, openRoles), lobby.slots, minTeam(lobby)),
+      openRoles,
       // rolesNeeded = role semua slot selain host, jadi ikut berubah saat host berganti.
       ...(successor && {
         hostId: successor.userId,

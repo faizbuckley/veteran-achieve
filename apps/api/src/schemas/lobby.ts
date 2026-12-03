@@ -13,6 +13,32 @@ export const createLobbyInput = z.strictObject({
 export type CreateLobbyInput = z.infer<typeof createLobbyInput>;
 
 export const joinInput = z.strictObject({ role });
+
+// Kontak pribadi tidak boleh di catatan (FR-14): nomor HP, kata WhatsApp/Instagram/LINE, atau @akun.
+function hasContact(text: string) {
+  const compact = text.replace(/[\s.\-()]/g, "");
+  return (
+    /(\+?62|0)8\d{7,11}/.test(compact) ||
+    /\b(wa|whatsapp|ig|instagram|line|telegram)\b/i.test(text) ||
+    /@[\w.]{3,}/.test(text)
+  );
+}
+
+// Catatan perkenalan wajib saat minta gabung (FR-14).
+export const joinRequestInput = z.strictObject({
+  role,
+  note: z
+    .string()
+    .trim()
+    .min(20, "Minimal 20 karakter")
+    .max(300, "Maksimal 300 karakter")
+    .refine((text) => !hasContact(text), "Jangan cantumkan kontak pribadi (nomor WhatsApp, Instagram, LINE)"),
+});
+
+// Alasan tolak wajib (FR-15).
+export const rejectInput = z.strictObject({
+  reason: z.string().trim().min(3, "Isi alasan singkat").max(200),
+});
 export const inviteInput = z.strictObject({ userId: z.string().min(1), role });
 export const readyInput = z.strictObject({ ready: z.boolean().default(true) });
 
@@ -23,3 +49,14 @@ export const browseQuery = pageQuery.extend({
   studyProgramId: id.optional(),
 });
 export type BrowseQuery = z.infer<typeof browseQuery>;
+
+// Tab Participants (FR-54): filter status, skill, dan fakultas.
+export const participantsQuery = pageQuery.extend({
+  status: z.enum(["LOOKING", "SOLO", "HAS_TEAM"]).optional(),
+  skill: z.string().trim().max(40).optional(),
+  facultyId: id.optional(),
+});
+export type ParticipantsQuery = z.infer<typeof participantsQuery>;
+
+// Tanda ikut lomba oleh pengguna sendiri (FR-59). HAS_TEAM tidak bisa dipilih manual.
+export const participationInput = z.strictObject({ status: z.enum(["LOOKING", "SOLO"]) });

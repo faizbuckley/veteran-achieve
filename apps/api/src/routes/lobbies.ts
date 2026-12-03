@@ -1,8 +1,10 @@
 import { type Request, type Response, Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
-import { browseQuery, createLobbyInput, inviteInput, joinInput, readyInput } from "../schemas/lobby.js";
-import { expireLobbies } from "../services/lobby-core.js";
+import {
+  browseQuery, createLobbyInput, inviteInput, joinInput, joinRequestInput, readyInput, rejectInput,
+} from "../schemas/lobby.js";
+import { expireLobbies, expireRequests } from "../services/lobby-core.js";
 import * as lobby from "../services/lobby.js";
 import { browseLobbies, lobbyDetail, previewByCode } from "../services/lobby-view.js";
 
@@ -10,6 +12,7 @@ export const lobbyRouter = Router();
 
 lobbyRouter.use(async (_req, _res, next) => {
   await expireLobbies();
+  await expireRequests();
   next();
 });
 
@@ -43,8 +46,8 @@ lobbyRouter.get("/:id", async (req, res) => {
 });
 
 lobbyRouter.post("/:id/join-requests", async (req, res) => {
-  const { role } = joinInput.parse(req.body);
-  await lobby.requestJoin(param(req, "id"), req.user!.id, role);
+  const { role, note } = joinRequestInput.parse(req.body);
+  await lobby.requestJoin(param(req, "id"), req.user!.id, role, note);
   await reply(req, res, param(req, "id"), 201);
 });
 
@@ -54,7 +57,8 @@ lobbyRouter.post("/:id/join-requests/:userId/accept", async (req, res) => {
 });
 
 lobbyRouter.post("/:id/join-requests/:userId/reject", async (req, res) => {
-  await lobby.rejectRequest(param(req, "id"), req.user!.id, param(req, "userId"));
+  const { reason } = rejectInput.parse(req.body);
+  await lobby.rejectRequest(param(req, "id"), req.user!.id, param(req, "userId"), reason);
   await reply(req, res, param(req, "id"));
 });
 
@@ -92,6 +96,19 @@ lobbyRouter.post("/:id/kick/:userId", async (req, res) => {
 lobbyRouter.post("/:id/ready", async (req, res) => {
   const { ready } = readyInput.parse(req.body ?? {});
   await lobby.setReady(param(req, "id"), req.user!.id, ready);
+  await reply(req, res, param(req, "id"));
+});
+
+// FR-51: tautan undangan langsung memasukkan pengguna selama slot masih kosong.
+lobbyRouter.post("/by-code/:code/join", async (req, res) => {
+  const { role } = joinInput.parse(req.body);
+  const id = await lobby.joinByCode(String(req.params.code), req.user!.id, role);
+  await reply(req, res, id, 201);
+});
+
+// FR-18: host mengunci tim saat semua anggota sudah Siap.
+lobbyRouter.post("/:id/lock", async (req, res) => {
+  await lobby.lock(param(req, "id"), req.user!.id);
   await reply(req, res, param(req, "id"));
 });
 

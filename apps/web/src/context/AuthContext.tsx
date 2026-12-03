@@ -27,9 +27,9 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-// Next.js hanya menyisipkan env yang ditulis lengkap (process.env.NEXT_PUBLIC_*) ke browser.
-const envApiUrl = process.env.NEXT_PUBLIC_API_URL;
-export const API_BASE = envApiUrl && envApiUrl.trim() ? envApiUrl.trim() : "http://localhost:4000";
+// Path relatif: request /api/* diteruskan Next.js ke API (lihat rewrites di next.config.ts),
+// sehingga browser melihatnya sebagai satu origin dan cookie sesi ikut terkirim.
+export const API_BASE = "";
 
 function normalizeUser(raw: unknown): AuthUser | null {
   if (!raw || typeof raw !== "object") return null;

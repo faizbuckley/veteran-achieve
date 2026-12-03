@@ -38,7 +38,7 @@ adminKegiatanRouter.get("/", async (req, res) => {
     }),
   ]);
   res.json({
-    data,
+    data: data.map((item) => ({ ...item, timeline: item.timeline ?? [] })),
     meta: { page: q.page, limit: q.limit, total, totalPages: Math.ceil(total / q.limit) },
   });
 });
@@ -49,7 +49,7 @@ adminKegiatanRouter.get("/:id", async (req, res) => {
     include: { category: { select: { id: true, name: true } } },
   });
   if (!item) throw notFound();
-  res.json({ data: item });
+  res.json({ data: { ...item, timeline: item.timeline ?? [] } });
 });
 
 async function assertCategoryExists(categoryId: number | null) {
@@ -101,6 +101,14 @@ adminKegiatanRouter.post("/:id/publish", async (req, res) => {
 
   if (parsed.data.published && existing.visibleUntil.getTime() <= Date.now()) {
     throw conflict("Kegiatan sudah lewat waktu, ubah tanggalnya sebelum dipublikasikan");
+  }
+  // Lomba lama bisa belum punya kolom wajib PRD v0.9; jangan tayang setengah jadi.
+  if (parsed.data.published) {
+    const complete = kegiatanInput.safeParse(pickEditable(existing));
+    if (!complete.success) {
+      const missing = Object.keys(zodFields(complete.error)).join(", ");
+      throw conflict(`Lengkapi dulu sebelum dipublikasikan: ${missing}`);
+    }
   }
 
   const updated = await prisma.kegiatan.update({

@@ -5,7 +5,7 @@ import { getMe, updateProfile } from "../services/profile.js";
 import { deleteAccount } from "../services/account.js";
 import { listBookmarks } from "../services/bookmark.js";
 import { pageQuery } from "../schemas/pagination.js";
-import { expireLobbies } from "../services/lobby-core.js";
+import { expireLobbies, expireRequests } from "../services/lobby-core.js";
 import { myLobbies } from "../services/lobby-view.js";
 import { clearSessionCookie } from "../lib/jwt.js";
 
@@ -24,6 +24,7 @@ meRouter.get("/bookmarks", async (req, res) => {
 meRouter.get("/lobbies", async (req, res) => {
   const { page, limit } = pageQuery.parse(req.query);
   await expireLobbies();
+  await expireRequests();
   res.json(await myLobbies(req.user!.id, page, limit));
 });
 
