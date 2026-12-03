@@ -7,6 +7,12 @@ import {
 import { expireLobbies, expireRequests } from "../services/lobby-core.js";
 import * as lobby from "../services/lobby.js";
 import { browseLobbies, lobbyDetail, previewByCode } from "../services/lobby-view.js";
+import { reportForm } from "../schemas/reports.js";
+import { purchaseInput } from "../schemas/mentoring.js";
+import { submitReport } from "../services/reports.js";
+import { purchase, teamMentoring } from "../services/mentoring.js";
+import { sniffKind, MIME, uploadFileMiddleware } from "../lib/uploads.js";
+import { badRequest, zodFields } from "../lib/errors.js";
 
 export const lobbyRouter = Router();
 
@@ -110,6 +116,38 @@ lobbyRouter.post("/by-code/:code/join", async (req, res) => {
 lobbyRouter.post("/:id/lock", async (req, res) => {
   await lobby.lock(param(req, "id"), req.user!.id);
   await reply(req, res, param(req, "id"));
+});
+
+// FR-60 sampai FR-62: lapor pendaftaran, lolos tahap, atau hasil akhir.
+lobbyRouter.post("/:id/reports", uploadFileMiddleware, async (req, res) => {
+  const parsed = reportForm.safeParse(req.body ?? {});
+  const errors: Record<string, string> = parsed.success ? {} : zodFields(parsed.error);
+  const file = req.file;
+  if (file && !sniffKind(file.buffer)) errors.file = "Format harus PDF, JPG, atau PNG.";
+  if (parsed.success && !errors.file) {
+    if (parsed.data.kind === "REGISTERED" && !file) errors.file = "Unggah bukti pendaftaran (PDF, JPG, atau PNG).";
+    if (parsed.data.kind === "RESULT" && !file) errors.file = "Unggah sertifikat (PDF, JPG, atau PNG).";
+  }
+  if (Object.keys(errors).length > 0 || !parsed.success) throw badRequest("Input tidak valid", errors);
+
+  const kind = sniffKind(file?.buffer ?? Buffer.alloc(0));
+  const created = await submitReport(
+    param(req, "id"),
+    req.user!.id,
+    { kind: parsed.data.kind, stageName: parsed.data.stageName, rank: parsed.data.rank },
+    file && kind ? { buffer: file.buffer, mime: MIME[kind], size: file.size } : undefined,
+  );
+  res.status(201).json({ data: created });
+});
+
+// FR-25, FR-26: paket mentoring tim dan link meeting setelah booking.
+lobbyRouter.get("/:id/mentoring", async (req, res) => {
+  res.json({ data: await teamMentoring(param(req, "id"), req.user!.id, req.user!.roles.includes("ADMIN")) });
+});
+
+lobbyRouter.post("/:id/mentoring", async (req, res) => {
+  const { mentorId } = purchaseInput.parse(req.body ?? {});
+  res.status(201).json({ data: await purchase(param(req, "id"), req.user!.id, mentorId) });
 });
 
 lobbyRouter.post("/:id/disband", async (req, res) => {

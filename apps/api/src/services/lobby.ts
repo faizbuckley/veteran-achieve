@@ -11,6 +11,7 @@ import {
   markLooking, removeMember,
 } from "./lobby-core.js";
 import type { CreateLobbyInput } from "../schemas/lobby.js";
+import { notify } from "./notify.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -146,6 +147,7 @@ export const requestJoin = (lobbyId: string, userId: string, role: string, note:
       update: data,
     });
     await markLooking(tx, lobby.kegiatanId, userId);
+    await notify(tx, [lobby.hostId], "LOBBY_REQUEST", "Permintaan gabung baru", `Ada yang ingin gabung ke tim ${lobby.teamName} sebagai ${data.role}.`);
   });
 
 export const acceptRequest = (lobbyId: string, hostId: string, userId: string) =>
@@ -160,6 +162,7 @@ export const acceptRequest = (lobbyId: string, hostId: string, userId: string) =
     if (blocker === "same_event") throw conflict("Pengguna ini sudah punya tim untuk lomba ini");
     if (blocker === "quota") throw conflict("Pengguna ini sudah mencapai batas lobby aktif");
     await admit(tx, lobby, userId, member.role!);
+    await notify(tx, [userId], "LOBBY_ACCEPTED", "Kamu diterima", `Kamu sekarang anggota tim ${lobby.teamName} sebagai ${member.role}.`);
   });
 
 // FR-15: penolakan wajib menyertakan alasan singkat, yang terlihat oleh pemohon.
@@ -172,6 +175,7 @@ export const rejectRequest = (lobbyId: string, hostId: string, userId: string, r
       where: { id: member.id },
       data: { status: "REJECTED", rejectReason: reason },
     });
+    await notify(tx, [userId], "LOBBY_REJECTED", "Permintaan belum diterima", `Tim ${lobby.teamName} belum bisa menerimamu: ${reason}`);
   });
 
 export const invite = (lobbyId: string, hostId: string, userId: string, role: string) =>
@@ -202,6 +206,7 @@ export const invite = (lobbyId: string, hostId: string, userId: string, role: st
       create: { lobbyId, userId, ...data },
       update: data,
     });
+    await notify(tx, [userId], "LOBBY_INVITE", "Kamu diundang", `Kamu diundang gabung ke tim ${lobby.teamName} sebagai ${data.role}.`);
   });
 
 export const acceptInvite = (lobbyId: string, userId: string) =>

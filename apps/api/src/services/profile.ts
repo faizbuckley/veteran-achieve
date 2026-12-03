@@ -1,6 +1,7 @@
 import { prisma } from "../lib/prisma.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { getActivePlan } from "./plan.js";
+import { achievementsOf } from "./reports.js";
 import { countBookmarks } from "./bookmark.js";
 import type { ProfileInput, UserSearchQuery } from "../schemas/profile.js";
 import type { Prisma } from "@prisma/client";
@@ -53,7 +54,7 @@ export async function getPublicProfile(userId: string) {
     select: profileSelect,
   });
   if (!user) throw notFound("Pengguna tidak ditemukan");
-  return user;
+  return { ...user, achievements: await achievementsOf(userId) };
 }
 
 // Hanya peserta yang profilnya cukup untuk diundang; diri sendiri tidak ikut.

@@ -42,6 +42,22 @@ export function uploadMiddleware(req: Request, res: Response, next: NextFunction
   });
 }
 
+// Satu berkas di field "file", untuk laporan tim (bukti pendaftaran atau sertifikat).
+const single = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_FILE_BYTES, files: 1, fields: 20 },
+}).single("file");
+
+export function uploadFileMiddleware(req: Request, res: Response, next: NextFunction) {
+  single(req, res, (err: unknown) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError) {
+      return next(badRequest("Berkas tidak valid", { file: "File lebih dari 5 MB. Kompres dulu." }));
+    }
+    next(err);
+  });
+}
+
 export const MIME: Record<FileKind, string> = {
   pdf: "application/pdf",
   png: "image/png",
