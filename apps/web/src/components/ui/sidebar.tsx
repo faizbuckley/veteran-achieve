@@ -33,6 +33,7 @@ interface NavItem {
   href: string;
   icon: LucideIcon;
   badge?: string;
+  highlight?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -49,6 +50,7 @@ const NAV_ITEMS: NavItem[] = [
     href: "/membership",
     icon: Crown,
     badge: "Upgrade",
+    highlight: true,
   },
 ];
 
@@ -88,15 +90,10 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
           )}
         >
           {open && (
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-card text-sm font-bold text-white shadow-sm">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 items-center justify-center rounded-lg bg-card text-sm font-bold text-white shadow-sm">
                 <BrandLogo />
               </div>
-              <span className="text-base font-bold leading-tight tracking-tight text-[#991B22]">
-                Veteran
-                <br />
-                Achieve
-              </span>
             </div>
           )}
 
@@ -106,7 +103,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
             title={open ? "Ciutkan sidebar" : "Buka sidebar"}
             aria-label={open ? "Ciutkan sidebar" : "Buka sidebar"}
             aria-expanded={open}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-rose-50 hover:text-[#991B22]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 transition hover:bg-rose-50 hover:text-[#991B22]"
           >
             {open ? (
               <PanelLeftClose className="h-4 w-4" strokeWidth={1.8} />
@@ -132,9 +129,14 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
                 className={cn(
                   "group relative flex items-center rounded-xl py-2.5 text-[13px] font-medium transition",
                   open ? "justify-between gap-2 px-3" : "h-10 w-10 justify-center",
-                  isActive
-                    ? "bg-rose-50 font-semibold text-[#991B22]"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                  item.highlight
+                    ? cn(
+                        "border border-amber-300/80 bg-gradient-to-r from-amber-100/90 via-amber-50 to-orange-100/80 font-semibold text-amber-950 shadow-[0_2px_10px_rgba(245,158,11,0.14)] hover:brightness-98",
+                        isActive && "ring-2 ring-amber-400/70",
+                      )
+                    : isActive
+                      ? "bg-rose-50 font-semibold text-[#991B22]"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
                 )}
               >
                 <span
@@ -146,9 +148,11 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
                   <IconComponent
                     className={cn(
                       "h-4 w-4 shrink-0",
-                      isActive
-                        ? "text-[#991B22]"
-                        : "text-slate-500 group-hover:text-slate-800",
+                      item.highlight
+                        ? "text-amber-700"
+                        : isActive
+                          ? "text-[#991B22]"
+                          : "text-slate-500 group-hover:text-slate-800",
                     )}
                     strokeWidth={1.8}
                   />
@@ -249,22 +253,17 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
         )}
       >
         <div className="mb-5 flex shrink-0 items-center justify-between px-2">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-card text-sm font-bold text-white shadow-sm">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 items-center justify-center rounded-lg bg-card text-sm font-bold text-white shadow-sm">
               <BrandLogo />
             </div>
-            <span className="text-base font-bold leading-tight tracking-tight text-[#991B22]">
-              Veteran
-              <br />
-              Achieve
-            </span>
           </div>
 
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup sidebar"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
           >
             <X className="h-4 w-4" strokeWidth={2} />
           </button>
@@ -283,16 +282,25 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
                 onClick={onClose}
                 className={cn(
                   "flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition",
-                  isActive
-                    ? "bg-rose-50/90 font-semibold text-[#991B22]"
-                    : "text-slate-600 hover:bg-white/80 hover:text-slate-900",
+                  item.highlight
+                    ? cn(
+                        "border border-amber-300/80 bg-gradient-to-r from-amber-100/90 via-amber-50 to-orange-100/80 font-semibold text-amber-950 shadow-[0_2px_10px_rgba(245,158,11,0.14)] hover:brightness-98",
+                        isActive && "ring-2 ring-amber-400/70",
+                      )
+                    : isActive
+                      ? "bg-rose-50/90 font-semibold text-[#991B22]"
+                      : "text-slate-600 hover:bg-white/80 hover:text-slate-900",
                 )}
               >
                 <span className="flex min-w-0 items-center gap-3">
                   <IconComponent
                     className={cn(
                       "h-4 w-4 shrink-0",
-                      isActive ? "text-[#991B22]" : "text-slate-500",
+                      item.highlight
+                        ? "text-amber-700"
+                        : isActive
+                          ? "text-[#991B22]"
+                          : "text-slate-500",
                     )}
                     strokeWidth={1.8}
                   />
