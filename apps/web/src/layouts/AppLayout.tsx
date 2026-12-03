@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { CustomerServiceButton } from "@/components/ui/customer-service-button";
 import { Sidebar } from "@/components/ui/sidebar";
 
 // Disimpan di luar komponen: tiap route memasang AppLayout sendiri, jadi useState akan
@@ -121,6 +122,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
             </div>
           </footer>
         </div>
+
+        <CustomerServiceButton />
       </div>
     </ProtectedRoute>
   );
