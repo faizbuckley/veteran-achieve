@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLogo } from "@/components/ui/navbar";
+import { LogoutModal } from "@/components/ui/logout-alert";
 import {
   Bookmark,
   Calendar,
@@ -57,6 +59,18 @@ const NAV_ITEMS: NavItem[] = [
 export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setIsLoggingOut(false);
+      setShowLogoutModal(false);
+    }
+  };
 
   const displayName = user?.name || "Pengguna";
   const campusOrEmail = user?.campus?.name
@@ -202,7 +216,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
 
               <button
                 type="button"
-                onClick={logout}
+                onClick={() => setShowLogoutModal(true)}
                 title="Keluar akun"
                 aria-label="Keluar akun"
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
@@ -232,7 +246,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
 
               <button
                 type="button"
-                onClick={logout}
+                onClick={() => setShowLogoutModal(true)}
                 title="Keluar akun"
                 aria-label="Keluar akun"
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
@@ -348,7 +362,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
 
             <button
               type="button"
-              onClick={logout}
+              onClick={() => setShowLogoutModal(true)}
               title="Keluar akun"
               aria-label="Keluar akun"
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
@@ -358,6 +372,14 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
           </div>
         </div>
       </aside>
+
+      {/* MODAL KONFIRMASI LOGOUT */}
+      <LogoutModal
+        isOpen={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        onConfirm={handleConfirmLogout}
+        isLoading={isLoggingOut}
+      />
     </>
   );
 }
