@@ -7,6 +7,7 @@ import { BrandLogo } from "@/components/ui/navbar";
 import { LogoutModal } from "@/components/ui/logout-alert";
 import { AccountLink } from "@/components/ui/account-link";
 import {
+  Bell,
   Bookmark,
   Calendar,
   Crown,
@@ -48,6 +49,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Lomba Saya", href: "/lomba-saya", icon: FileText },
   { label: "Bookmark", href: "/bookmark", icon: Bookmark },
   { label: "Seminar", href: "/seminar", icon: Mic },
+  { label: "Notifikasi", href: "/notifikasi", icon: Bell },
   {
     label: "Paket & Membership",
     href: "/membership",
