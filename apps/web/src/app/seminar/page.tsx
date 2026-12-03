@@ -1,11 +1,10 @@
-import { ComingSoonModule } from "@/components/ui/coming-soon-module";
+import type { Metadata } from "next";
+import { SeminarList } from "@/components/seminar/SeminarList";
+
+export const metadata: Metadata = {
+  title: "Seminar — Veteran Achieve",
+};
 
 export default function SeminarPage() {
-  return (
-    <ComingSoonModule
-      title="Seminar"
-      description="Jadwal seminar, workshop, dan sesi pembekalan lomba sedang dalam tahap persiapan tampilan."
-      badge="Coming Soon · Seminar"
-    />
-  );
+  return <SeminarList />;
 }
