@@ -159,7 +159,7 @@ export async function approveApplication(id: string, input: ApproveInput) {
       where: { id, status: "PENDING" },
       data: {
         status: "APPROVED", tier: input.tier, weeklyQuota: input.weeklyQuota, reviewedAt: new Date(),
-        veteranPrice: input.tier === "VETERAN" ? (input.veteranPrice ?? 110_000) : null, reason: input.reason ?? null,
+        reason: input.reason ?? null,
       },
     });
     if (count === 0) {
@@ -188,7 +188,7 @@ export async function linkMentor(
   tx: Tx,
   userId: string,
   app: { fields: string[]; motivation: string; meetUrl: string },
-  input: { tier: ApproveInput["tier"]; weeklyQuota: number; veteranPrice?: number | null; reason?: string | null },
+  input: { tier: ApproveInput["tier"]; weeklyQuota: number; reason?: string | null },
 ) {
   await tx.userRole.upsert({
     where: { userId_role: { userId, role: "MENTOR" as Role } },
@@ -197,7 +197,7 @@ export async function linkMentor(
   });
   await tx.mentor.upsert({
     where: { userId },
-    update: { tier: input.tier, weeklyQuota: input.weeklyQuota, veteranPrice: input.veteranPrice ?? null, reason: input.reason ?? null },
+    update: { tier: input.tier, weeklyQuota: input.weeklyQuota, reason: input.reason ?? null },
     create: {
       userId,
       expertise: app.fields,
@@ -205,7 +205,6 @@ export async function linkMentor(
       meetUrl: app.meetUrl,
       tier: input.tier,
       weeklyQuota: input.weeklyQuota,
-      veteranPrice: input.veteranPrice ?? null,
       reason: input.reason ?? null,
     },
   });
@@ -225,12 +224,12 @@ export async function rejectApplication(id: string, reason: string) {
 }
 
 // FR-70: admin mengubah tier dan kuota; hanya berlaku untuk pembelian baru.
-export async function updateMentor(id: string, patch: { tier?: ApproveInput["tier"]; weeklyQuota?: number; veteranPrice?: number; reason?: string }) {
+export async function updateMentor(id: string, patch: { tier?: ApproveInput["tier"]; weeklyQuota?: number; reason?: string }) {
   const mentor = await prisma.mentor.findUnique({ where: { id }, select: { id: true } });
   if (!mentor) throw notFound("Mentor tidak ditemukan");
   return prisma.mentor.update({
     where: { id },
     data: patch,
-    select: { id: true, userId: true, tier: true, weeklyQuota: true, veteranPrice: true, reason: true, active: true },
+    select: { id: true, userId: true, tier: true, weeklyQuota: true, reason: true, active: true },
   });
 }

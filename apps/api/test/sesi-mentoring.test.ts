@@ -77,7 +77,7 @@ describe("direktori dan kesiapan mentor (FR-24, FR-84)", () => {
     });
     const listed = await request("GET", "/mentors");
     assert.equal(listed.body.data.length, 1);
-    assert.equal(listed.body.data[0].price, 50_000);
+    assert.equal(listed.body.data[0].price, 60_000);
     assert.equal(listed.body.data[0].availability, "TERSEDIA");
 
     const dashboard = await request("GET", "/mentors/me", { cookie: account.cookie });
@@ -116,15 +116,16 @@ describe("pengaturan mentor (FR-71, FR-73, FR-80)", () => {
     assert.equal(ok.body.data.weeklyQuota, 2);
   });
 
-  test("harga Veteran diatur admin dalam rentang; mentor tidak bisa mengubahnya", async () => {
+  test("harga Veteran tetap Rp110.000; admin tidak bisa mengubah harga lewat PATCH", async () => {
     const mentor = await readyMentor("VETERAN");
     assert.equal((await request("GET", `/mentors/${mentor.mentorId}`)).body.data.price, 110_000);
 
-    const bad = await request("PATCH", `/admin/mentors/${mentor.mentorId}`, { cookie: admin.cookie, body: { veteranPrice: 121_000 } });
-    assert.equal(bad.status, 400);
-    const ok = await request("PATCH", `/admin/mentors/${mentor.mentorId}`, { cookie: admin.cookie, body: { veteranPrice: 115_000, reason: "Juara nasional berulang" } });
+    // Kolom harga sudah dibuang dari validasi, jadi body yang hanya berisi harga dianggap tidak ada perubahan.
+    const attempt = await request("PATCH", `/admin/mentors/${mentor.mentorId}`, { cookie: admin.cookie, body: { veteranPrice: 115_000 } });
+    assert.equal(attempt.status, 400);
+    const ok = await request("PATCH", `/admin/mentors/${mentor.mentorId}`, { cookie: admin.cookie, body: { reason: "Juara nasional berulang" } });
     assert.equal(ok.status, 200);
-    assert.equal((await request("GET", `/mentors/${mentor.mentorId}`)).body.data.price, 115_000);
+    assert.equal((await request("GET", `/mentors/${mentor.mentorId}`)).body.data.price, 110_000);
 
     const mentorSets = await request("PUT", "/mentors/me/price", { cookie: mentor.cookie, body: { price: 110_000 } });
     assert.equal(mentorSets.status, 404, "tidak ada endpoint harga untuk mentor");
@@ -138,7 +139,7 @@ describe("pembelian dan satu sesi aktif (FR-25, FR-82)", () => {
     const res = await request("POST", "/mentorings", { cookie: buyer.cookie, body: { mentorId: mentor.mentorId } });
     assert.equal(res.status, 201);
     assert.equal(res.body.data.status, "PENDING_PAYMENT");
-    assert.equal(res.body.data.price, 75_000);
+    assert.equal(res.body.data.price, 80_000);
   });
 
   test("pembeli yang masih punya sesi aktif tidak bisa membeli lagi", async () => {
@@ -288,13 +289,42 @@ describe("selesai, catatan, ulasan, dan honor (FR-27, FR-32, FR-67, FR-83)", () 
 
     const { done } = await finishedWindow(true);
     assert.equal(done.body.data.state, "SELESAI");
-    assert.equal(done.body.data.honor, 30_000);
+    assert.equal(done.body.data.honor, 32_000);
   });
 
   test("pembeli tidak hadir tetap menghitung honor mentor", async () => {
     const { done } = await finishedWindow(false);
     assert.equal(done.body.data.state, "HANGUS");
-    assert.equal(done.body.data.honor, 30_000);
+    assert.equal(done.body.data.honor, 32_000);
+  });
+
+  // FR-32: jadwal sudah lewat, mentor belum menandai, pembeli belum melapor.
+  async function overdueSession(hoursAfterEnd: number) {
+    const mentor = await readyMentor("ACE");
+    const { buyer, mentoringId } = await activePackage(mentor);
+    const slot = await slotAt(mentor.mentorId, soon(3));
+    const req = await requestSession(buyer.cookie, mentoringId, "IDE", slot.id);
+    await request("POST", `/mentor-sessions/${req.body.data.id}/accept`, { cookie: mentor.cookie, body: {} });
+    const end = Date.now() - hoursAfterEnd * HOUR;
+    await prisma.mentorSlot.update({ where: { id: slot.id }, data: { startsAt: new Date(end - HOUR), endsAt: new Date(end) } });
+    return { buyer, mentoringId, sessionId: req.body.data.id as string };
+  }
+
+  test("48 jam setelah jadwal tanpa tanda mentor, sesi otomatis selesai dan honor masuk rekap", async () => {
+    const { buyer, mentoringId, sessionId } = await overdueSession(49);
+    await request("GET", `/mentorings/${mentoringId}`, { cookie: buyer.cookie });
+
+    const row = await prisma.mentoringSession.findUnique({ where: { id: sessionId } });
+    assert.equal(row?.state, "SELESAI");
+    assert.equal(row?.honor, 32_000);
+    assert.ok(row?.completedAt);
+  });
+
+  test("sebelum 48 jam, sesi tetap menunggu tanda mentor", async () => {
+    const { buyer, mentoringId, sessionId } = await overdueSession(40);
+    await request("GET", `/mentorings/${mentoringId}`, { cookie: buyer.cookie });
+
+    assert.equal((await prisma.mentoringSession.findUnique({ where: { id: sessionId } }))?.state, "TERKONFIRMASI");
   });
 
   test("catatan bisa diubah sampai kedua sesi selesai, lalu dikunci", async () => {
@@ -331,8 +361,8 @@ describe("selesai, catatan, ulasan, dan honor (FR-27, FR-32, FR-67, FR-83)", () 
     const list = await request("GET", "/admin/mentor-payouts", { cookie: admin.cookie });
     const payout = list.body.data.find((p: { mentorId: string }) => p.mentorId === mentor.mentorId);
     assert.ok(payout, "rekap harus dibuat");
-    assert.equal(payout.honorTotal, 30_000);
-    assert.equal(payout.platformFee, 37_500 - 30_000);
+    assert.equal(payout.honorTotal, 32_000);
+    assert.equal(payout.platformFee, 40_000 - 32_000);
 
     const paid = await request("POST", `/admin/mentor-payouts/${payout.id}/paid`, { cookie: admin.cookie });
     assert.equal(paid.body.data.status, "SUDAH_DIBAYAR");

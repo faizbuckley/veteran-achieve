@@ -12,11 +12,22 @@ beforeEach(async () => {
 });
 
 describe("hapus akun saat punya lobby", () => {
-  test("keluar dari lobby aktif, status host dipindah, permintaan dibatalkan", async () => {
+  test("ditolak selama masih ada di tim aktif (FR-46)", async () => {
     await subscribePro(w.host.user.id, w.base.pro.id);
     const mine = await createdLobby(w.host, w.event.id);
     const member = await w.person();
     await join(w.host, member, mine.id, "Frontend");
+
+    const res = await request("DELETE", "/me", { cookie: w.host.cookie });
+
+    assert.equal(res.status, 409);
+    assert.match(res.body.error.message, /tim aktif/);
+    assert.equal(await memberStatus(mine.id, w.host.user.id), "ACCEPTED");
+    assert.equal((await lobbyRow(mine.id)).hostId, w.host.user.id);
+  });
+
+  test("permintaan yang masih menunggu dibatalkan saat akun dihapus", async () => {
+    await subscribePro(w.host.user.id, w.base.pro.id);
     const other = await w.person();
     const theirs = await createdLobby(other, (await w.lomba()).id);
     await act(w.host, `/${theirs.id}/join-requests`, { role: "Frontend", note: NOTE });
@@ -24,10 +35,6 @@ describe("hapus akun saat punya lobby", () => {
     const res = await request("DELETE", "/me", { cookie: w.host.cookie });
 
     assert.equal(res.status, 204);
-    const row = await lobbyRow(mine.id);
-    assert.equal(row.hostId, member.user.id);
-    assert.equal(row.status, "OPEN");
-    assert.equal(await memberStatus(mine.id, w.host.user.id), "LEFT");
     assert.equal(await memberStatus(theirs.id, w.host.user.id), "LEFT");
   });
 
@@ -35,8 +42,9 @@ describe("hapus akun saat punya lobby", () => {
     const lobby = await createdLobby(w.host, w.event.id, { slots: 2 });
     await prisma.lobby.update({ where: { id: lobby.id }, data: { status: "LOCKED" } });
 
-    await request("DELETE", "/me", { cookie: w.host.cookie });
+    const res = await request("DELETE", "/me", { cookie: w.host.cookie });
 
+    assert.equal(res.status, 204);
     assert.equal((await lobbyRow(lobby.id)).status, "LOCKED");
     assert.equal(await memberStatus(lobby.id, w.host.user.id), "ACCEPTED");
   });

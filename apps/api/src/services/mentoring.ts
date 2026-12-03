@@ -6,12 +6,9 @@ import { prisma } from "../lib/prisma.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { notify } from "./notify.js";
 
-// Harga per paket 2 sesi mengikuti tier mentor (FR-66). Veteran memakai harga yang dipilih mentor (FR-71).
-export const TIER_PRICE: Record<MentorTier, number> = { BUDDY: 50_000, ACE: 75_000, VETERAN: 110_000 };
-export const VETERAN_MIN = 110_000;
-export const VETERAN_MAX = 120_000;
-export const priceFor = (m: { tier: MentorTier; veteranPrice: number | null }) =>
-  m.tier === "VETERAN" ? (m.veteranPrice ?? VETERAN_MIN) : TIER_PRICE[m.tier];
+// Harga per paket 2 sesi mengikuti tier mentor dan tetap, ditetapkan platform (FR-66, FR-71).
+export const TIER_PRICE: Record<MentorTier, number> = { BUDDY: 60_000, ACE: 80_000, VETERAN: 110_000 };
+export const priceFor = (m: { tier: MentorTier }) => TIER_PRICE[m.tier];
 
 // Honor 80% dari harga sesi (harga paket dibagi dua); 20% untuk platform (FR-67).
 export const honorPerSession = (price: number) => Math.round((price * 0.8) / 2);
@@ -22,6 +19,7 @@ const JAKARTA = 7 * HOUR;
 export const SESSION_MS = HOUR; // 60 menit (FR-80)
 export const RESPONSE_MS = 24 * HOUR; // batas respons mentor (assumption PRD)
 export const MESSAGE_WINDOW_MS = 30 * DAY; // batas memesan kedua sesi (FR-32)
+export const AUTO_COMPLETE_MS = 48 * HOUR; // sesi otomatis Selesai bila tidak ditandai (FR-32)
 
 export const TOPICS = [
   "KENALAN_BRAINSTORM",
@@ -51,7 +49,7 @@ export function payoutPeriod(at: Date) {
 }
 
 const mentorCard = {
-  id: true, tier: true, veteranPrice: true, weeklyQuota: true, expertise: true, bio: true,
+  id: true, tier: true, weeklyQuota: true, expertise: true, bio: true,
   ratingAvg: true, ratingCount: true, paused: true, reason: true,
   user: { select: { name: true, avatarUrl: true } },
 } satisfies Prisma.MentorSelect;
@@ -91,6 +89,30 @@ export async function expireStale(now = new Date()) {
     where: { status: "ACTIVE", messageDeadline: { lt: now } },
     data: { status: "HANGUS" },
   });
+  await autoCompleteStale(now);
+}
+
+// FR-32: 48 jam setelah jadwal berakhir tanpa tanda mentor, sesi otomatis Selesai, sehingga honor
+// masuk rekap dan pembeli bisa memberi ulasan. Laporan CS (FR-76) belum ada, jadi belum dicek.
+async function autoCompleteStale(now: Date) {
+  const overdue = await prisma.mentoringSession.findMany({
+    where: { state: "TERKONFIRMASI", slot: { endsAt: { lt: new Date(now.getTime() - AUTO_COMPLETE_MS) } } },
+    select: { id: true, mentoringId: true, mentoring: { select: { price: true, createdById: true } } },
+  });
+  for (const s of overdue) {
+    // Pembaruan bersyarat: dua permintaan bersamaan tidak memproses sesi yang sama dua kali.
+    const { count } = await prisma.mentoringSession.updateMany({
+      where: { id: s.id, state: "TERKONFIRMASI" },
+      data: { state: "SELESAI", completedAt: now, honor: honorPerSession(s.mentoring.price) },
+    });
+    if (count === 0) continue;
+    await notify(prisma, [s.mentoring.createdById], "SESSION_COMPLETED", "Sesi otomatis selesai",
+      "Mentor tidak menandai sesi dalam 48 jam, jadi sesi ini ditandai selesai. Beri ulasan untuk mentormu.");
+    const sessions = await prisma.mentoringSession.findMany({ where: { mentoringId: s.mentoringId }, select: { state: true } });
+    if (sessions.length === 2 && sessions.every((x) => x.state === "SELESAI" || x.state === "HANGUS")) {
+      await prisma.mentoring.update({ where: { id: s.mentoringId }, data: { status: "COMPLETED" } });
+    }
+  }
 }
 
 // ---------- Direktori dan profil mentor (FR-24, FR-75) ----------
@@ -133,7 +155,7 @@ export async function listMentors(query: { kegiatanId?: string; tier?: MentorTie
 const availabilityOf = (paused: boolean, free: number) => (paused ? "JEDA" : free <= 0 ? "PENUH" : "TERSEDIA");
 
 function toCard(m: {
-  id: string; tier: MentorTier; veteranPrice: number | null; expertise: string[]; bio: string;
+  id: string; tier: MentorTier; expertise: string[]; bio: string;
   ratingAvg: number; ratingCount: number; reason: string | null; user: { name: string; avatarUrl: string | null };
 }) {
   return {
@@ -374,7 +396,7 @@ export async function purchase(buyerId: string, input: { mentorId: string; lobby
       lobbyId = lobby.id;
     }
 
-    const mentor = await tx.mentor.findFirst({ where: { id: input.mentorId, ...listedWhere(new Date()) }, select: { id: true, tier: true, veteranPrice: true, paused: true, weeklyQuota: true } });
+    const mentor = await tx.mentor.findFirst({ where: { id: input.mentorId, ...listedWhere(new Date()) }, select: { id: true, tier: true, paused: true, weeklyQuota: true } });
     if (!mentor) throw notFound("Mentor tidak ditemukan atau belum tampil");
     if (mentor.paused) throw conflict("Mentor sedang jeda dan tidak menerima permintaan baru");
     const used = (await usedInWeek([mentor.id], new Date())).get(mentor.id) ?? 0;
