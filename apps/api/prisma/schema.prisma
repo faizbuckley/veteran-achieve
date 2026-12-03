@@ -334,6 +334,7 @@ model Lobby {
   hostId      String
   host        User        @relation("LobbyHost", fields: [hostId], references: [id])
   teamName    String
+  description String      @default("") // deskripsi tim dari host; boleh kosong
   slots       Int // termasuk host, minimal 2
   rolesNeeded String[] // satu entri per slot selain host
   openRoles   String[]    @default([]) // role yang belum terisi; dijaga server, dipakai filter browse

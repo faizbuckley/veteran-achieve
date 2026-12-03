@@ -2,7 +2,7 @@ import { type Request, type Response, Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import {
-  browseQuery, createLobbyInput, inviteInput, joinInput, joinRequestInput, readyInput, rejectInput,
+  browseQuery, createLobbyInput, inviteInput, joinInput, joinRequestInput, lobbyUpdateInput, readyInput, rejectInput,
 } from "../schemas/lobby.js";
 import { expireLobbies, expireRequests } from "../services/lobby-core.js";
 import * as lobby from "../services/lobby.js";
@@ -97,6 +97,13 @@ lobbyRouter.post("/:id/leave", async (req, res) => {
 
 lobbyRouter.post("/:id/kick/:userId", async (req, res) => {
   await lobby.kick(param(req, "id"), req.user!.id, param(req, "userId"));
+  await reply(req, res, param(req, "id"));
+});
+
+// Deskripsi tim (host saja, selama belum terkunci).
+lobbyRouter.patch("/:id", async (req, res) => {
+  const { description } = lobbyUpdateInput.parse(req.body ?? {});
+  await lobby.updateDescription(param(req, "id"), req.user!.id, description);
   await reply(req, res, param(req, "id"));
 });
 
