@@ -8,13 +8,12 @@ import { expireLobbies, expireRequests } from "../services/lobby-core.js";
 import * as lobby from "../services/lobby.js";
 import { browseLobbies, lobbyDetail, previewByCode } from "../services/lobby-view.js";
 import { reportForm } from "../schemas/reports.js";
-import { purchaseInput } from "../schemas/mentoring.js";
 import { messageInput, messagesQuery } from "../schemas/lobby.js";
 import { listMessages, postMessage } from "../services/chat.js";
 import { submitReport } from "../services/reports.js";
-import { purchase, teamMentoring } from "../services/mentoring.js";
 import { sniffKind, MIME, uploadFileMiddleware } from "../lib/uploads.js";
 import { badRequest, zodFields } from "../lib/errors.js";
+import { z } from "zod";
 
 export const lobbyRouter = Router();
 
@@ -142,14 +141,11 @@ lobbyRouter.post("/:id/reports", uploadFileMiddleware, async (req, res) => {
   res.status(201).json({ data: created });
 });
 
-// FR-25, FR-26: paket mentoring tim dan link meeting setelah booking.
-lobbyRouter.get("/:id/mentoring", async (req, res) => {
-  res.json({ data: await teamMentoring(param(req, "id"), req.user!.id, req.user!.roles.includes("ADMIN")) });
-});
-
-lobbyRouter.post("/:id/mentoring", async (req, res) => {
-  const { mentorId } = purchaseInput.parse(req.body ?? {});
-  res.status(201).json({ data: await purchase(param(req, "id"), req.user!.id, mentorId) });
+// FR-58: keputusan H-1 untuk tim yang belum terkunci.
+lobbyRouter.post("/:id/decision", async (req, res) => {
+  const { choice } = z.object({ choice: z.enum(["LANJUT", "BUBAR"]) }).parse(req.body ?? {});
+  const id = await lobby.decideLobby(param(req, "id"), req.user!.id, choice);
+  await reply(req, res, id);
 });
 
 lobbyRouter.get("/:id/messages", async (req, res) => {

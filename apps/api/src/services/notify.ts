@@ -76,3 +76,48 @@ export async function refreshDeadlineReminders(userId: string) {
     });
   }
 }
+
+// FR-58: pengingat H-7, H-3, dan H-1 sebelum tutup pendaftaran untuk lobby yang belum terkunci.
+// Dibuat saat anggota membuka notifikasi; sekali per tahap (refId memuat tahap).
+export async function refreshLobbyReminders(userId: string) {
+  const now = new Date();
+  const memberships = await prisma.lobbyMember.findMany({
+    where: {
+      userId,
+      status: "ACCEPTED",
+      lobby: { status: { in: ["OPEN", "READY"] }, kegiatan: { deadline: { gt: now, lte: new Date(now.getTime() + 7 * 86_400_000) } } },
+    },
+    select: { lobbyId: true, lobby: { select: { teamName: true, kegiatan: { select: { title: true, deadline: true } } } } },
+  });
+  if (memberships.length === 0) return;
+  const refs = memberships.flatMap((m) => ["H7", "H3", "H1"].map((t) => `${m.lobbyId}:${t}`));
+  const sent = await prisma.notification.findMany({
+    where: { userId, type: "LOBBY_DEADLINE", refId: { in: refs } },
+    select: { refId: true },
+  });
+  const done = new Set(sent.map((n) => n.refId));
+  for (const m of memberships) {
+    const deadline = m.lobby.kegiatan.deadline!;
+    const daysLeft = (deadline.getTime() - now.getTime()) / 86_400_000;
+    const tiers = [
+      { tag: "H7", label: "H-7", within: 7 },
+      { tag: "H3", label: "H-3", within: 3 },
+      { tag: "H1", label: "H-1", within: 1 },
+    ].filter((t) => daysLeft <= t.within);
+    for (const t of tiers) {
+      const ref = `${m.lobbyId}:${t.tag}`;
+      if (done.has(ref)) continue;
+      const date = deadline.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+      const tail = t.tag === "H1" ? " Putuskan lanjut atau bubar tim sekarang." : "";
+      await prisma.notification.create({
+        data: {
+          userId,
+          type: "LOBBY_DEADLINE",
+          title: `Pendaftaran tutup ${t.label}`,
+          body: `Tim ${m.lobby.teamName} belum terkunci. Pendaftaran ${m.lobby.kegiatan.title} tutup ${date}.${tail}`,
+          refId: ref,
+        },
+      });
+    }
+  }
+}

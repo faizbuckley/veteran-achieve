@@ -33,7 +33,7 @@ export async function lockLobby(tx: Tx, lobbyId: string) {
   await tx.$queryRaw`SELECT id FROM "Lobby" WHERE id = ${lobbyId} FOR UPDATE`;
   const lobby = await tx.lobby.findUnique({
     where: { id: lobbyId },
-    include: { members: true, kegiatan: { select: { published: true, teamSizeMin: true } } },
+    include: { members: true, kegiatan: { select: { published: true, teamSizeMin: true, deadline: true } } },
   });
   if (!lobby) throw notFound("Lobby tidak ditemukan");
   return lobby;

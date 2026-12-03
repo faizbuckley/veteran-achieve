@@ -54,28 +54,28 @@ describe("kejadian lobby", () => {
 });
 
 describe("notifikasi mentoring dan laporan", () => {
-  test("mentor diberi tahu saat sesi dibooking", async () => {
+  test("mentor diberi tahu saat paket aktif dan saat ada permintaan sesi", async () => {
     const account = await createUser({ role: "MENTOR" });
     const mentor = await prisma.mentor.create({
-      data: { userId: account.user.id, expertise: ["Programming"], bio: "Bio mentor", meetUrl: "https://meet.google.com/abc-defg-hij", tier: "BUDDY", weeklyQuota: 3 },
+      data: {
+        userId: account.user.id, expertise: ["Programming"], bio: "Bio mentor", meetUrl: "https://meet.google.com/abc-defg-hij",
+        tier: "BUDDY", weeklyQuota: 3, topic1Key: "KENALAN_BRAINSTORM", topic2Key: "REVIEW_DECK",
+      },
     });
     await prisma.mentorCompetition.create({ data: { mentorId: mentor.id, kegiatanId: w.event.id } });
-    const lobby = await createdLobby(w.host, w.event.id, { slots: 2, rolesNeeded: ["Frontend"] });
-    const member = await w.person();
-    await join(w.host, member, lobby.id, "Frontend");
-    await act(w.host, `/${lobby.id}/ready`, { ready: true });
-    await act(member, `/${lobby.id}/ready`, { ready: true });
-    await act(w.host, `/${lobby.id}/lock`);
-
-    const created = await request("POST", `/lobbies/${lobby.id}/mentoring`, { cookie: w.host.cookie, body: { mentorId: mentor.id } });
+    await prisma.mentorSlot.create({
+      data: { mentorId: mentor.id, startsAt: new Date(Date.now() + 20 * 86_400_000), endsAt: new Date(Date.now() + 20 * 86_400_000 + 3_600_000) },
+    });
+    const buyer = await createUser({});
+    const created = await request("POST", "/mentorings", { cookie: buyer.cookie, body: { mentorId: mentor.id } });
     await request("POST", `/admin/mentorings/${created.body.data.id}/activate`, { cookie: (await createUser({ role: "ADMIN" })).cookie });
-    assert.ok(types(await inbox(w.host)).includes("MENTORING_ACTIVE"));
+    assert.ok(types(await inbox(account)).includes("MENTORING_PURCHASED"));
 
     const s = await prisma.mentorSlot.create({
       data: { mentorId: mentor.id, startsAt: new Date(Date.now() + 2 * 86_400_000), endsAt: new Date(Date.now() + 2 * 86_400_000 + 3_600_000) },
     });
-    await request("POST", `/mentorings/${created.body.data.id}/sessions`, { cookie: w.host.cookie, body: { stage: "IDE", slotId: s.id } });
-    assert.ok(types(await inbox(account)).includes("SESSION_BOOKED"));
+    await request("POST", `/mentorings/${created.body.data.id}/sessions`, { cookie: buyer.cookie, body: { stage: "IDE", slotId: s.id } });
+    assert.ok(types(await inbox(account)).includes("SESSION_REQUEST"));
   });
 
   test("hasil yang disetujui admin memberi tahu pelapor", async () => {
@@ -101,7 +101,9 @@ describe("notifikasi mentoring dan laporan", () => {
   });
 
   test("inbox: daftar terbaru, hitungan belum dibaca, dan tandai dibaca", async () => {
-    const lobby = await createdLobby(w.host, w.event.id);
+    // Lomba jauh dari deadline supaya tidak ada pengingat H-7 yang ikut terhitung.
+    const far = await w.lomba({ deadline: new Date(Date.now() + 30 * 86_400_000), visibleUntil: new Date(Date.now() + 30 * 86_400_000) });
+    const lobby = await createdLobby(w.host, far.id);
     const a = await w.person();
     await act(a, `/${lobby.id}/join-requests`, { role: "Frontend", note: NOTE });
     await act(w.host, `/${lobby.id}/join-requests/${a.user.id}/accept`);

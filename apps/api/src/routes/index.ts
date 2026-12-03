@@ -8,8 +8,8 @@ import { masterRouter } from "./master.js";
 import { lobbyRouter } from "./lobbies.js";
 import { adminMentorApplicationRouter, adminMentorRouter, mentorRouter } from "./mentor.js";
 import {
-  adminHonorRouter, adminMentoringRouter, mentorRouter as mentorDirectoryRouter,
-  mentoringRouter, mentoringSessionRouter,
+  adminMentoringRouter, adminPayoutRouter, mentorRouter as mentorDirectoryRouter,
+  mentorSessionRouter, mentoringRouter, mentoringSessionRouter,
 } from "./mentoring.js";
 import { adminReportRouter, reportRouter } from "./reports.js";
 
@@ -30,6 +30,7 @@ apiRouter.use("/mentors", mentorDirectoryRouter);
 apiRouter.use("/mentorings", mentoringRouter);
 apiRouter.use("/mentoring-sessions", mentoringSessionRouter);
 apiRouter.use("/admin/mentorings", adminMentoringRouter);
-apiRouter.use("/admin/mentor-honors", adminHonorRouter);
+apiRouter.use("/mentor-sessions", mentorSessionRouter);
+apiRouter.use("/admin/mentor-payouts", adminPayoutRouter);
 apiRouter.use("/reports", reportRouter);
 apiRouter.use("/admin/team-reports", adminReportRouter);

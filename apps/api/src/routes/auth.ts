@@ -103,6 +103,8 @@ export async function resolveUser(payload: TokenPayload): Promise<User> {
           meetUrl: application.meetUrl,
           tier: application.tier ?? "BUDDY",
           weeklyQuota: application.weeklyQuota ?? 0,
+          veteranPrice: application.veteranPrice,
+          reason: application.reason,
         },
       });
       await tx.mentorApplication.update({

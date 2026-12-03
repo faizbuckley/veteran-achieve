@@ -328,3 +328,40 @@ export const regenerateInviteCode = (lobbyId: string, hostId: string) =>
     assertActive(lobby);
     await tx.lobby.update({ where: { id: lobbyId }, data: { inviteCode: newInviteCode() } });
   });
+
+// FR-58: keputusan H-1. Berlaku setelah host dan minimal satu anggota lain setuju pada pilihan yang sama.
+// LANJUT mengunci tim dengan anggota yang ada, asal sudah minimal lomba. BUBAR membubarkan lobby.
+export const decideLobby = (lobbyId: string, userId: string, choice: "LANJUT" | "BUBAR") =>
+  inTransaction(async (tx) => {
+    const lobby = await lockLobby(tx, lobbyId);
+    assertActive(lobby);
+    const member = memberOf(lobby, userId);
+    if (member?.status !== "ACCEPTED") throw forbidden("Hanya anggota tim yang bisa memutuskan");
+    const deadline = lobby.kegiatan.deadline;
+    const msLeft = deadline ? deadline.getTime() - Date.now() : Number.POSITIVE_INFINITY;
+    if (msLeft <= 0 || msLeft > 24 * 3_600_000) {
+      throw conflict("Keputusan lanjut atau bubar hanya bisa dibuat 24 jam sebelum pendaftaran tutup");
+    }
+    await tx.lobbyMember.update({ where: { id: member.id }, data: { vote: choice } });
+
+    const accepted = lobby.members.filter((m) => m.status === "ACCEPTED");
+    // Suara yang baru dikirim belum ada di snapshot; masukkan secara manual.
+    const votes = new Map(accepted.map((m) => [m.userId, m.userId === userId ? choice : m.vote]));
+    const hostVote = votes.get(lobby.hostId) ?? null;
+    const others = accepted.filter((m) => m.userId !== lobby.hostId && votes.get(m.userId) === choice);
+    const agreed = hostVote === choice && others.length >= 1;
+    const recipients = accepted.map((m) => m.userId);
+
+    if (agreed && choice === "BUBAR") {
+      await disband(tx, [lobbyId]);
+      await notify(tx, recipients, "LOBBY_DECIDED", "Tim dibubarkan", `Tim ${lobby.teamName} dibubarkan setelah keputusan bersama.`);
+    } else if (agreed && choice === "LANJUT") {
+      const minimum = lobby.kegiatan.teamSizeMin ?? 2;
+      if (accepted.length < minimum) {
+        throw conflict(`Tim belum mencapai minimal ${minimum} anggota. Pilih bubar atau tunggu anggota baru.`);
+      }
+      await tx.lobby.update({ where: { id: lobbyId }, data: { status: "LOCKED" } });
+      await notify(tx, recipients, "LOBBY_DECIDED", "Tim dikunci", `Tim ${lobby.teamName} dikunci dengan anggota yang ada.`);
+    }
+    return lobbyId;
+  });
