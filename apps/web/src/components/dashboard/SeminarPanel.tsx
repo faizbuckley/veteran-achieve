@@ -4,14 +4,8 @@ import { Mic } from "lucide-react";
 import { Panel, TextLink } from "@/components/dashboard/Panel";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatShortDate } from "@/lib/competition-format";
+import { formatTime } from "@/lib/seminar-format";
 import { getUpcomingSeminar } from "@/lib/seminars";
-
-const formatTime = (iso: string) =>
-  new Intl.DateTimeFormat("id-ID", {
-    timeZone: "Asia/Jakarta",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(iso));
 
 export function SeminarPanel() {
   const { state } = useAsyncData(getUpcomingSeminar);
@@ -27,16 +21,20 @@ export function SeminarPanel() {
           <div className="min-w-0">
             <p className="text-sm font-semibold">{seminar.title}</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {formatShortDate(seminar.startsAt)} · {formatTime(seminar.startsAt)} WIB
+              {formatShortDate(seminar.startsAt)} · {formatTime(seminar.startsAt)}
             </p>
           </div>
         </div>
       ) : (
         <p className="text-sm font-normal text-muted-foreground">
-          {state.status === "loading" ? "Memuat seminar…" : "Belum ada seminar terjadwal."}
+          {state.status === "loading"
+            ? "Memuat seminar…"
+            : state.status === "error"
+              ? "Seminar belum bisa dimuat."
+              : "Belum ada seminar terjadwal."}
         </p>
       )}
-      <TextLink href="/seminar">Lihat seminar</TextLink>
+      <TextLink href={seminar ? `/seminar/${seminar.id}` : "/seminar"}>Lihat seminar</TextLink>
     </Panel>
   );
 }
