@@ -5,7 +5,7 @@ import { Users } from "lucide-react";
 import { Panel, TextLink } from "@/components/dashboard/Panel";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAsyncData } from "@/hooks/useAsyncData";
-import { getMyLobby, STATUS_LABEL, type MyLobby } from "@/lib/lobbies";
+import { getMyLobbies, STATUS_LABEL, type MyLobby } from "@/lib/lobbies";
 import { cn } from "@/lib/utils";
 
 function statusLabel(lobby: MyLobby): string {
@@ -58,7 +58,7 @@ function TeamSummary({ lobby }: { lobby: MyLobby }) {
 }
 
 export function LobbyPanel() {
-  const { state, retry } = useAsyncData(getMyLobby);
+  const { state, retry } = useAsyncData(getMyLobbies);
 
   return (
     <Panel title="Lobby Saya">
@@ -81,8 +81,14 @@ export function LobbyPanel() {
       )}
 
       {state.status === "success" &&
-        (state.data ? (
-          <TeamSummary lobby={state.data} />
+        (state.data.length > 0 ? (
+          <ul className="flex flex-col divide-y divide-brand-100">
+            {state.data.map((lobby) => (
+              <li key={lobby.id} className="py-4 first:pt-0 last:pb-0">
+                <TeamSummary lobby={lobby} />
+              </li>
+            ))}
+          </ul>
         ) : (
           <>
             <span className="flex size-11 items-center justify-center rounded-lg bg-brand-50">
