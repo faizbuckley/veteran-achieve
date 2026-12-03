@@ -39,6 +39,12 @@ export async function browseLobbies(q: BrowseQuery) {
     // FR-57: lobby yang membiarkan 3 permintaan kedaluwarsa disembunyikan sampai host menjawab.
     expiredSinceResponse: { lt: 3 },
     kegiatan: { published: true, deadline: { gte: new Date() } },
+    ...(q.q && {
+      OR: [
+        { teamName: { contains: q.q, mode: "insensitive" } },
+        { kegiatan: { title: { contains: q.q, mode: "insensitive" } } },
+      ],
+    }),
     ...(q.kegiatanId && { kegiatanId: q.kegiatanId }),
     ...(q.role && { openRoles: { has: q.role } }),
     // FR-48: fakultas dan prodi mengacu pada host.
@@ -102,6 +108,7 @@ export async function lobbyDetail(lobbyId: string, viewerId: string) {
     select: {
       id: true,
       teamName: true,
+      description: true,
       status: true,
       slots: true,
       rolesNeeded: true,

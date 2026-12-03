@@ -60,7 +60,7 @@ Kolom lain ditolak. `profileComplete` bernilai `true` bila `mainRole` terisi.
 
 ### `DELETE /me`
 
-Data pribadi, profil skill, bookmark, notifikasi, peran, dan pengajuan mentor dihapus; transaksi dan langganan tetap ada. Login lagi dengan email yang sama membuat akun baru yang kosong (status Pro tidak ikut). Pengguna keluar dari semua lobby aktif (status host berpindah bila perlu) dan permintaan yang menunggu dibatalkan; tim yang sudah terkunci tetap tercatat. Pembatalan sesi mentoring menyusul bersama modul mentoring.
+Data pribadi, profil skill, bookmark, notifikasi, peran, dan pengajuan mentor dihapus; transaksi dan langganan tetap ada. Login lagi dengan email yang sama membuat akun baru yang kosong (status Pro tidak ikut). Ditolak (409) selama pengguna masih ada di tim aktif (lobby Terbuka, Siap dikunci, atau Penuh) atau punya Sesi Mentoring aktif (FR-46). Tim yang sudah Terkunci tidak memblokir. Permintaan yang masih menunggu dibatalkan yang menunggu dibatalkan; tim yang sudah terkunci tetap tercatat. Pembatalan sesi mentoring menyusul bersama modul mentoring.
 
 ## Kegiatan (lomba dan seminar)
 
@@ -104,8 +104,9 @@ Aturan lengkap dan transisi status ada di [lobby.md](lobby.md). Semua aksi `POST
 
 | Method | Path | Auth | FR | Body / catatan |
 |---|---|---|---|---|
-| GET | `/lobbies` | U | FR-13, 48 | Hanya `OPEN` dan `READY`. Lobby dengan 3 permintaan kedaluwarsa sejak host terakhir menjawab disembunyikan (FR-57); `slowResponder` menandai lobby itu. `kegiatanId`, `role` (tulisan persis seperti di `openRoles`), `facultyId` dan `studyProgramId` (milik host), `page`, `limit` |
-| POST | `/lobbies` | U | FR-12, 21 | `{ kegiatanId, teamName, slots, rolesNeeded }`; `rolesNeeded` berisi `slots - 1` role. `201` |
+| GET | `/lobbies` | U | FR-13, 48 | `q` mencari nama tim atau judul lomba, tidak peka huruf besar-kecil. Hanya `OPEN` dan `READY`. Lobby dengan 3 permintaan kedaluwarsa sejak host terakhir menjawab disembunyikan (FR-57); `slowResponder` menandai lobby itu. `kegiatanId`, `role` (tulisan persis seperti di `openRoles`), `facultyId` dan `studyProgramId` (milik host), `page`, `limit` |
+| POST | `/lobbies` | U | FR-12, 21 | `{ kegiatanId, teamName, slots, rolesNeeded, description? }`; `rolesNeeded` berisi `slots - 1` role; `description` maksimal 500 karakter, kosong jika tidak diisi. `201` |
+| PATCH | `/lobbies/:id` | U (host) | - | `{ description }`. Hanya host, dan hanya selama tim belum `LOCKED` atau `DISBANDED` (409) |
 | GET | `/lobbies/:id` | U | FR-20 | Detail; dipakai polling |
 | GET | `/lobbies/by-code/:code` | - | tautan | Pratinjau: `id, teamName, status, slots, filledSlots, openRoles, kegiatan`. Rate limit |
 | POST | `/lobbies/:id/join-requests` | U | FR-14 | `{ role, note }`. `note` 20-300 karakter, tanpa kontak pribadi. `201`. Membuat tanda ikut lomba `LOOKING` |
@@ -189,7 +190,7 @@ Pembelian dibuka untuk semua pengguna. Satu pengguna hanya punya satu Sesi Mento
 | POST | `/mentor-sessions/:id/accept` | M | FR-80 | `{ meetUrl? }`. Permintaan menjadi `TERKONFIRMASI` |
 | POST | `/mentor-sessions/:id/propose` | M | FR-80 | `{ slotId }` usulan waktu lain dari slot kosong. Batas respons 24 jam |
 | POST | `/mentor-sessions/:id/cancel` | M | FR-80 | `204`. Jatah sesi kembali ke pembeli |
-| POST | `/mentor-sessions/:id/complete` | M | FR-32, 67 | `{ attended }` setelah jadwal lewat. `SELESAI` atau `HANGUS`. Honor tetap dihitung |
+| POST | `/mentor-sessions/:id/complete` | M | FR-32, 67 | `{ attended }` setelah jadwal lewat. `SELESAI` atau `HANGUS`. Honor tetap dihitung. Sesi yang tidak ditandai 48 jam setelah jadwal otomatis `SELESAI` (FR-32) |
 | POST | `/mentorings` | U | FR-25, 82 | `{ mentorId, lobbyId? }`. `201` status `PENDING_PAYMENT`. `409` bila masih ada Sesi Mentoring aktif. Harga mengikuti tier |
 | GET | `/mentorings` | U | FR-25 | Paket saya beserta sesinya |
 | GET | `/mentorings/:id` | U (pembeli) atau A | FR-26, 83 | Paket, sesi, `meetUrl` setelah terkonfirmasi, dan catatan |
@@ -225,7 +226,7 @@ Pembelian dibuka untuk semua pengguna. Satu pengguna hanya punya satu Sesi Mento
 | GET | `/admin/mentor-applications` | A | FR-36 | Berhalaman, filter `status` (`PENDING`, `APPROVED`, `REJECTED`). `files` menandai berkas yang ada |
 | GET | `/admin/mentor-applications/:id` | A | FR-36 | Detail pengajuan |
 | GET | `/admin/mentor-applications/:id/files/:kind` | A | FR-36 | Unduh berkas: `photo`, `cv`, atau `proof`. Berkas tidak pernah dilayani publik |
-| PATCH | `/admin/mentors/:id` | A | FR-70, 71 | `{ tier?, weeklyQuota?, veteranPrice?, reason? }`. `veteranPrice` Veteran 110.000 sampai 120.000. Mentor tidak bisa mengubah harga |
+| PATCH | `/admin/mentors/:id` | A | FR-70, 71 | `{ tier?, weeklyQuota?, reason? }`. Harga tetap per tier (Buddy 60.000, Ace 80.000, Veteran 110.000); tidak ada field harga |
 | POST | `/admin/mentor-applications/:id/approve` | A | FR-36, 70 | `{ tier, weeklyQuota }` wajib. Pengajuan yang sudah diproses dijawab `409`. Bila akun dengan email yang sama sudah ada, peran MENTOR dan `Mentor` dibuat sekarang; akun luar kampus menjadi mentor saat pertama kali login |
 | POST | `/admin/mentor-applications/:id/reject` | A | FR-36 | `{ reason }` wajib, 3-200 karakter. Disimpan sebagai `reviewNote` |
 | GET | `/admin/team-reports` | A | FR-64 | Laporan tim. Filter `status` dan `kind` |

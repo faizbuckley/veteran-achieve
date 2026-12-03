@@ -9,8 +9,14 @@ export const createLobbyInput = z.strictObject({
   teamName: z.string().trim().min(3, "Minimal 3 karakter").max(50),
   slots: z.number().int().min(2, "Minimal 2 slot").max(20),
   rolesNeeded: z.array(role).max(19),
+  description: z.string().trim().max(500, "Maksimal 500 karakter").default(""),
 });
 export type CreateLobbyInput = z.infer<typeof createLobbyInput>;
+
+// Deskripsi tim hanya bisa diubah host, dan hanya selama tim belum terkunci (service).
+export const lobbyUpdateInput = z.strictObject({
+  description: z.string().trim().max(500, "Maksimal 500 karakter"),
+});
 
 export const joinInput = z.strictObject({ role });
 
@@ -43,6 +49,8 @@ export const inviteInput = z.strictObject({ userId: z.string().min(1), role });
 export const readyInput = z.strictObject({ ready: z.boolean().default(true) });
 
 export const browseQuery = pageQuery.extend({
+  // Cari nama tim atau judul lomba, tidak peka huruf besar-kecil.
+  q: z.string().trim().max(100).optional(),
   kegiatanId: z.string().optional(),
   role: z.string().trim().max(50).optional(),
   facultyId: id.optional(),

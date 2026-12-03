@@ -76,6 +76,16 @@ async function requireRoom(tx: Tx, userId: string, kegiatanId: string) {
   }
 }
 
+// Deskripsi tim: hanya host, dan hanya selama tim belum terkunci atau bubar.
+export const updateDescription = (lobbyId: string, hostId: string, description: string) =>
+  inTransaction(async (tx) => {
+    const lobby = await lockLobby(tx, lobbyId);
+    assertHost(lobby, hostId);
+    assertActive(lobby);
+    await tx.lobby.update({ where: { id: lobbyId }, data: { description } });
+    return lobbyId;
+  });
+
 export async function createLobby(userId: string, input: CreateLobbyInput) {
   const event = await prisma.kegiatan.findFirst({
     where: { id: input.kegiatanId, ...publicWhere() },
