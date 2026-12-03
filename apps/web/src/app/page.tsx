@@ -9,6 +9,7 @@ import {
   GraduationCap,
   Mail,
   MessageSquare,
+  Search,
   Sparkles,
   Star,
   Users,
@@ -513,67 +514,143 @@ export default function LandingPage() {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#FFF6F8] via-[#FDF0F3] to-[#FCE9EE] pt-28 pb-20 sm:pt-32 sm:pb-24">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#FFF8F9] via-[#FDF2F5] to-[#FCE4EA] pt-28 pb-16 sm:pt-32 sm:pb-24">
+        {/* Garis Putus-putus & Tanda Plus Latar Hero */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          {/* Garis Horizontal Putus-putus */}
+          <div className="absolute inset-x-0 top-28 border-t border-dashed border-[#8B1E3F]/15" />
+          <div className="absolute inset-x-0 top-[58%] border-t border-dashed border-[#8B1E3F]/15" />
+          <div className="absolute inset-x-0 bottom-7 border-t border-dashed border-[#8B1E3F]/15" />
+
+          {/* Tanda Plus (+) Dekorasi Grid */}
+          <span className="absolute top-[106px] left-[8%] text-xs font-bold text-[#E11D48]/40">
+            +
+          </span>
+          <span className="absolute top-[106px] left-[33%] text-xs font-bold text-[#E11D48]/40">
+            +
+          </span>
+          <span className="absolute top-[106px] left-[66%] text-xs font-bold text-[#E11D48]/40">
+            +
+          </span>
+          <span className="absolute top-[106px] right-[8%] text-xs font-bold text-[#E11D48]/40">
+            +
+          </span>
+
+          <span className="absolute top-[calc(58%-9px)] left-[8%] text-xs font-bold text-[#E11D48]/40">
+            +
+          </span>
+          <span className="absolute top-[calc(58%-9px)] left-[33%] text-xs font-bold text-[#E11D48]/40">
+            +
+          </span>
+          <span className="absolute top-[calc(58%-9px)] right-[8%] text-xs font-bold text-[#E11D48]/40">
+            +
+          </span>
+
+          <span className="absolute bottom-[19px] left-[8%] text-xs font-bold text-[#E11D48]/40">
+            +
+          </span>
+          <span className="absolute bottom-[19px] left-[33%] text-xs font-bold text-[#E11D48]/40">
+            +
+          </span>
+          <span className="absolute bottom-[19px] left-[66%] text-xs font-bold text-[#E11D48]/40">
+            +
+          </span>
+          <span className="absolute bottom-[19px] right-[8%] text-xs font-bold text-[#E11D48]/40">
+            +
+          </span>
+        </div>
+
+        {/* Ilustrasi Grafis Kampus, Piala & Mahasiswa di Bawah Kanan */}
+        <img
+          src="/img/ilustrasi-kampus.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute right-[4%] bottom-4 z-0 hidden w-[56%] max-w-3xl object-contain opacity-95 md:block"
+        />
+
+        <div className="relative z-10 mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
           {/* Kolom Kiri */}
           <div className="space-y-5 lg:col-span-6">
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#991B22]">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Platform Lomba, Tim & Mentoring Mahasiswa</span>
-            </p>
+            <div className="inline-flex items-center gap-2 rounded-full border border-rose-200/80 bg-white/95 px-3.5 py-1.5 text-[11px] font-medium text-slate-700 shadow-2xs">
+              <span className="h-2 w-2 rounded-full bg-[#E11D48]" />
+              <span>Khusus mahasiswa UPN &ldquo;Veteran&rdquo; Jakarta</span>
+            </div>
 
-            <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight text-slate-900 sm:text-5xl lg:text-[54px]">
+            <h1 className="text-4xl font-extrabold leading-[1.06] tracking-tight text-slate-900 sm:text-5xl lg:text-[56px]">
               Discover.
               <br />
               Team up.
               <br />
-              <span className="text-[#991B22]">Achieve.</span>
+              <span className="bg-gradient-to-r from-[#E11D48] to-[#FB7185] bg-clip-text text-transparent">
+                Achieve.
+              </span>
             </h1>
 
             <p className="max-w-md text-sm leading-relaxed text-slate-600">
               Temukan lomba yang sesuai, bentuk tim yang saling melengkapi, dan
-              dapatkan arahan mentor sebelum hari perlombaan tiba.
+              dapatkan bimbingan mentor berpengalaman sampai siap berlomba.
             </p>
 
             <div className="space-y-2.5 pt-1">
               <div className="flex flex-wrap items-center gap-3">
                 <Link
                   href="/login"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#991B22] px-6 py-3 text-xs font-bold text-white shadow-[0_10px_24px_rgba(153,27,34,0.22)] transition hover:bg-[#7D151B]"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#8B1E3F] px-6 py-3 text-xs font-bold text-white shadow-[0_10px_24px_rgba(139,30,63,0.22)] transition hover:bg-[#731733]"
                 >
-                  <span>Mulai sekarang (gratis)</span>
+                  <span>Masuk dengan akun kampus</span>
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.2} />
                 </Link>
               </div>
               <p className="text-[11px] text-slate-500">
-                Gratis untuk mulai · Tanpa ribet cari info sendiri
+                Login lewat Google dengan email @mahasiswa.upnvj.ac.id
               </p>
             </div>
           </div>
 
           {/* Visual Kanan Hero */}
           <div className="relative flex items-center justify-center lg:col-span-6">
-            <div className="relative flex h-72 w-72 items-center justify-center rounded-full bg-gradient-to-tr from-[#F7B9C4]/80 via-[#FAD2D0]/85 to-[#FCE5CE]/90 p-6 sm:h-84 sm:w-84">
-              <div className="flex w-full max-w-[270px] items-center justify-center rounded-2xl border border-white/90 bg-white px-7 py-6 shadow-[0_20px_45px_rgba(153,27,34,0.12)]">
-                <img
-                  src="/img/logo-vachive.png"
-                  alt="VAchieve"
-                  className="h-11 w-auto object-contain"
-                />
+            {/* Lingkaran Orbit Putus-putus Luar */}
+            <div className="relative flex h-80 w-80 items-center justify-center rounded-full border border-dashed border-[#8B1E3F]/15 sm:h-[370px] sm:w-[370px]">
+              {/* Lingkaran Gradien Peach-Rose */}
+              <div className="relative flex h-68 w-68 items-center justify-center rounded-full bg-gradient-to-tr from-[#F7B5C2]/80 via-[#FAD1CD]/85 to-[#FCE5CE]/90 p-6 sm:h-80 sm:w-80">
+                {/* Bintang Kuning Kecil */}
+                <Sparkles className="absolute top-7 left-14 h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                <Sparkles className="absolute bottom-14 left-8 h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+
+                {/* Kartu Putih Logo VAchieve */}
+                <div className="flex w-full max-w-[270px] items-center justify-center rounded-2xl border border-white/95 bg-white px-7 py-7 shadow-[0_22px_50px_rgba(139,30,63,0.12)]">
+                  <img
+                    src="/img/logo-vachive.png"
+                    alt="VAchieve"
+                    className="h-11 w-auto object-contain"
+                  />
+                </div>
               </div>
 
-              <span className="absolute top-12 -left-4 inline-flex items-center gap-1.5 rounded-full border border-rose-100 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
-                <Compass className="h-3.5 w-3.5 text-[#991B22]" />
+              {/* Floating Pill 1: Discover */}
+              <span className="absolute top-20 -left-3 -rotate-3 inline-flex items-center gap-2 rounded-2xl border border-rose-100 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-[0_10px_25px_rgba(0,0,0,0.06)]">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#8B1E3F] text-white">
+                  <Search className="h-3 w-3" strokeWidth={2.4} />
+                </span>
                 <span>Discover</span>
               </span>
 
-              <span className="absolute top-4 right-2 inline-flex items-center gap-1.5 rounded-full border border-rose-100 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
-                <Users className="h-3.5 w-3.5 text-[#991B22]" />
+              {/* Floating Pill 2: Team up */}
+              <span className="absolute top-9 right-2 rotate-3 inline-flex items-center gap-2 rounded-2xl border border-rose-100 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-[0_10px_25px_rgba(0,0,0,0.06)]">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#8B1E3F] text-white">
+                  <Users className="h-3 w-3" strokeWidth={2.4} />
+                </span>
                 <span>Team up</span>
               </span>
 
-              <span className="absolute bottom-3 right-2 inline-flex items-center gap-1.5 rounded-full border border-rose-100 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-[0_8px_20px_rgba(0,0,0,0.06)]">
-                <Award className="h-3.5 w-3.5 text-[#991B22]" />
+              {/* Floating Pill 3: Achieve */}
+              <span className="absolute bottom-6 right-1 -rotate-2 inline-flex items-center gap-2 rounded-2xl border border-rose-100 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-[0_10px_25px_rgba(0,0,0,0.06)]">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#8B1E3F] text-white">
+                  <Award className="h-3 w-3" strokeWidth={2.4} />
+                </span>
                 <span>Achieve</span>
               </span>
             </div>
