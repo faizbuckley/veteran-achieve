@@ -1,21 +1,43 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Sidebar } from "@/components/ui/sidebar";
 
-export function AppLayout({ children }: { children: ReactNode }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const pathname = usePathname();
-  const [prevPathname, setPrevPathname] = useState(pathname);
+// Disimpan di luar komponen: tiap route memasang AppLayout sendiri, jadi useState akan
+// kembali tertutup setiap pindah halaman.
+let isSidebarOpen = false;
+const listeners = new Set<() => void>();
 
-  if (pathname !== prevPathname) {
-    setPrevPathname(pathname);
-    if (sidebarOpen) {
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function setSidebarOpen(open: boolean) {
+  isSidebarOpen = open;
+  listeners.forEach((listener) => listener());
+}
+
+const toggleSidebar = () => setSidebarOpen(!isSidebarOpen);
+
+export function AppLayout({ children }: { children: ReactNode }) {
+  const sidebarOpen = useSyncExternalStore(
+    subscribe,
+    () => isSidebarOpen,
+    () => false,
+  );
+  const pathname = usePathname();
+
+  // Di mobile sidebar menutupi halaman, jadi tetap ditutup saat pindah. Di desktop dibiarkan.
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 767px)").matches) {
       setSidebarOpen(false);
     }
-  }
+  }, [pathname]);
 
   useEffect(() => {
     if (!sidebarOpen) return;
@@ -32,7 +54,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         {/* Mobile (< md): Tombol Burger Melayang Lingkaran Liquid Glass di Kiri Atas */}
         <button
           type="button"
-          onClick={() => setSidebarOpen((prev) => !prev)}
+          onClick={toggleSidebar}
           aria-expanded={sidebarOpen}
           aria-controls="app-sidebar"
           aria-label={sidebarOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
@@ -70,7 +92,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         {/* Sidebar: Icon Rail di Desktop saat tertutup, Drawer penuh saat dibuka */}
         <Sidebar
           open={sidebarOpen}
-          onToggle={() => setSidebarOpen((prev) => !prev)}
+          onToggle={toggleSidebar}
           onClose={() => setSidebarOpen(false)}
         />
 
