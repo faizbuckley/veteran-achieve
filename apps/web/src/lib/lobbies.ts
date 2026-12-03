@@ -1,27 +1,172 @@
-// Lobby milik pengguna, langsung dari API (docs/api.md, GET /me/lobbies).
+// Satu-satunya pintu data lobby untuk UI, langsung dari API (docs/api.md, bagian Lobby).
 
-export interface MyLobby {
+export type LobbyStatus = "OPEN" | "READY" | "FULL" | "LOCKED" | "DISBANDED";
+
+export const STATUS_LABEL: Record<LobbyStatus, string> = {
+  OPEN: "Terbuka",
+  READY: "Siap dikonfirmasi",
+  FULL: "Penuh",
+  LOCKED: "Terkunci",
+  DISBANDED: "Dibubarkan",
+};
+
+interface Named {
+  id: number;
+  name: string;
+}
+
+export interface LobbyCardData {
   id: string;
   teamName: string;
-  status: "OPEN" | "READY" | "FULL" | "LOCKED" | "DISBANDED";
+  status: LobbyStatus;
   slots: number;
   filledSlots: number;
   openRoles: string[];
   kegiatan: { id: string; title: string };
-  me: { status: string; origin: string };
+}
+
+export interface MyLobby extends LobbyCardData {
+  me: { isHost: boolean; status: string; origin: string };
+}
+
+export interface Person {
+  userId: string;
+  name: string;
+  avatarUrl: string | null;
+  faculty: (Named & { code?: string | null }) | null;
+  studyProgram: Named | null;
+  role: string | null;
+}
+
+export interface LobbyDetail extends LobbyCardData {
+  /** Belum dikirim API; tampil otomatis begitu backend menambahkannya. */
+  description?: string | null;
+  members: (Person & { ready: boolean; isHost: boolean; email?: string })[];
+  me: {
+    isHost: boolean;
+    status: string;
+    origin: string;
+    role: string | null;
+    reason: string | null;
+  } | null;
+  /** Hanya dikirim untuk host. */
+  pending?: (Person & { origin: "REQUEST" | "INVITE"; note: string | null })[];
+}
+
+export interface PublicProfile {
+  name: string;
+  angkatan: number | null;
+  faculty: (Named & { code?: string | null }) | null;
+  studyProgram: Named | null;
+  skillProfile: { mainRole: string; skills: string[]; portfolio: string | null } | null;
+}
+
+export interface TeamEvent {
+  id: string;
+  title: string;
+  teamSizeMax: number;
+  teamSizeMin?: number | null;
+  category: Named | null;
+}
+
+export interface UserResult {
+  id: string;
+  name: string;
+  mainRole: string;
+  faculty: (Named & { code?: string | null }) | null;
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    credentials: "include",
+    // GET tetap boleh disimpan browser tetapi selalu dicek ulang (ETag untuk polling).
+    cache: "no-cache",
+    ...(body !== undefined && {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  });
+  const json = await response.json().catch(() => null);
+  if (!response.ok || !json) {
+    const error = json?.error;
+    // Pesan per field lebih berguna daripada "Input tidak valid".
+    const detail = error?.fields ? Object.values(error.fields).join(" ") : "";
+    throw new ApiError(
+      detail || error?.message || `Gagal menghubungi server (${response.status})`,
+      response.status,
+      error?.code,
+    );
+  }
+  return json as T;
+}
+
+type Page<T> = { data: T[]; meta: { totalPages: number } };
+type One<T> = { data: T };
+
+// API belum mendukung pencarian teks, jadi semua halaman diambil lalu disaring di FE.
+async function allPages<T>(path: string): Promise<T[]> {
+  const base = `${path}${path.includes("?") ? "&" : "?"}limit=50&page=`;
+  const first = await request<Page<T>>(`${base}1`);
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, first.meta.totalPages - 1) }, (_, i) =>
+      request<Page<T>>(`${base}${i + 2}`),
+    ),
+  );
+  return [first, ...rest].flatMap((page) => page.data);
+}
+
+export const getOpenLobbies = () => allPages<LobbyCardData>("/lobbies");
+
+export const getTeamEvents = () => allPages<TeamEvent>("/kegiatan?jenis=LOMBA&tipePeserta=TIM");
+
+export const getEvent = async (id: string) =>
+  (await request<One<TeamEvent>>(`/kegiatan/${encodeURIComponent(id)}`)).data;
+
+export const getMainRole = async () =>
+  (await request<One<{ skillProfile: { mainRole: string } | null }>>("/me")).data.skillProfile
+    ?.mainRole ?? null;
+
+/** Lobby yang saya ikuti atau tunggu. */
+export async function getMyLobbies(): Promise<MyLobby[]> {
+  const all = await allPages<MyLobby>("/me/lobbies");
+  return all.filter(
+    (lobby) => lobby.status !== "DISBANDED" && ["ACCEPTED", "PENDING"].includes(lobby.me.status),
+  );
 }
 
 /** Lobby aktif pertama; yang sudah diterima didahulukan dari yang masih menunggu. */
 export async function getMyLobby(): Promise<MyLobby | null> {
-  const response = await fetch("/api/me/lobbies?limit=20", {
-    credentials: "include",
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error(`Gagal memuat lobby (${response.status})`);
-
-  const body: { data?: MyLobby[] } = await response.json();
-  if (!Array.isArray(body.data)) throw new Error("Format respons lobby tidak dikenal");
-
-  const active = body.data.filter((lobby) => lobby.status !== "DISBANDED");
-  return active.find((lobby) => lobby.me.status === "ACCEPTED") ?? active[0] ?? null;
+  const mine = await getMyLobbies();
+  return mine.find((lobby) => lobby.me.status === "ACCEPTED") ?? mine[0] ?? null;
 }
+
+export const getLobby = async (id: string) =>
+  (await request<One<LobbyDetail>>(`/lobbies/${encodeURIComponent(id)}`)).data;
+
+/** Semua aksi lobby membalas detail terbaru. */
+export const lobbyAction = async (id: string, action: string, body: unknown = {}) =>
+  (await request<One<LobbyDetail>>(`/lobbies/${encodeURIComponent(id)}/${action}`, body)).data;
+
+export const createLobby = async (input: {
+  kegiatanId: string;
+  teamName: string;
+  slots: number;
+  rolesNeeded: string[];
+}) => (await request<One<LobbyDetail>>("/lobbies", input)).data;
+
+export const searchUsers = async (q: string) =>
+  (await request<Page<UserResult>>(`/users?limit=10&q=${encodeURIComponent(q)}`)).data;
+
+export const getProfile = async (userId: string) =>
+  (await request<One<PublicProfile>>(`/users/${encodeURIComponent(userId)}`)).data;

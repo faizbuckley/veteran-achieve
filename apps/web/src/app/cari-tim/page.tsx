@@ -1,11 +1,10 @@
-import { ComingSoonModule } from "@/components/ui/coming-soon-module";
+import type { Metadata } from "next";
+import { TeamList } from "@/components/tim/TeamList";
+
+export const metadata: Metadata = {
+  title: "Cari Tim — Veteran Achieve",
+};
 
 export default function CariTimPage() {
-  return (
-    <ComingSoonModule
-      title="Cari Tim"
-      description="Fitur pencarian rekan tim dan lobby kompetisi terbuka sedang disiapkan agar kamu lebih mudah menemukan partner yang pas."
-      badge="Coming Soon · Tim & Lobby"
-    />
-  );
+  return <TeamList />;
 }

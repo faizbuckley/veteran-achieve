@@ -5,16 +5,8 @@ import { Users } from "lucide-react";
 import { Panel, TextLink } from "@/components/dashboard/Panel";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAsyncData } from "@/hooks/useAsyncData";
-import { getMyLobby, type MyLobby } from "@/lib/lobbies";
+import { getMyLobby, STATUS_LABEL, type MyLobby } from "@/lib/lobbies";
 import { cn } from "@/lib/utils";
-
-const STATUS_LABEL: Record<MyLobby["status"], string> = {
-  OPEN: "Terbuka",
-  READY: "Siap dikonfirmasi",
-  FULL: "Penuh",
-  LOCKED: "Terkunci",
-  DISBANDED: "Dibubarkan",
-};
 
 function statusLabel(lobby: MyLobby): string {
   if (lobby.me.status === "PENDING") {
@@ -56,7 +48,7 @@ function TeamSummary({ lobby }: { lobby: MyLobby }) {
         <p className="text-xs text-muted-foreground">Mencari {roles}</p>
       )}
       <Link
-        href="/cari-tim"
+        href={`/cari-tim/${lobby.id}`}
         className={cn(buttonVariants({ variant: "pill-outline" }), "px-6 font-semibold")}
       >
         Lihat lobby
