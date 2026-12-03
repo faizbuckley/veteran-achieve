@@ -137,18 +137,14 @@ export const getMainRole = async () =>
   (await request<One<{ skillProfile: { mainRole: string } | null }>>("/me")).data.skillProfile
     ?.mainRole ?? null;
 
-/** Lobby yang saya ikuti atau tunggu. */
+/** Lobby yang saya ikuti atau tunggu; yang sudah diterima didahulukan. */
 export async function getMyLobbies(): Promise<MyLobby[]> {
   const all = await allPages<MyLobby>("/me/lobbies");
-  return all.filter(
-    (lobby) => lobby.status !== "DISBANDED" && ["ACCEPTED", "PENDING"].includes(lobby.me.status),
-  );
-}
-
-/** Lobby aktif pertama; yang sudah diterima didahulukan dari yang masih menunggu. */
-export async function getMyLobby(): Promise<MyLobby | null> {
-  const mine = await getMyLobbies();
-  return mine.find((lobby) => lobby.me.status === "ACCEPTED") ?? mine[0] ?? null;
+  return all
+    .filter(
+      (lobby) => lobby.status !== "DISBANDED" && ["ACCEPTED", "PENDING"].includes(lobby.me.status),
+    )
+    .sort((a, b) => Number(b.me.status === "ACCEPTED") - Number(a.me.status === "ACCEPTED"));
 }
 
 export const getLobby = async (id: string) =>
