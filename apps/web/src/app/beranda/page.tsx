@@ -286,7 +286,7 @@ export default function BerandaPage() {
   const router = useRouter();
   const { user } = useAuth();
 
-  const [referenceNow] = useState(() => Date.now());
+  const [referenceNow, setReferenceNow] = useState<number | null>(null);
   const [lombaList, setLombaList] = useState<LombaItem[]>([]);
   const [bookmarks, setBookmarks] = useState<BookmarkSummaryItem[]>([]);
   const [lobby, setLobby] = useState<LobbySummary>({ hasTeam: false });
@@ -322,6 +322,7 @@ export default function BerandaPage() {
       ]);
 
       if (isCancelled?.()) return;
+      setReferenceNow(Date.now());
 
       const bookmarkedSet = new Set<string>();
       const parsedBookmarks: BookmarkSummaryItem[] = [];
@@ -472,10 +473,12 @@ export default function BerandaPage() {
         ts: parseDateSafe(item.deadlineRaw)?.getTime() ?? Number.POSITIVE_INFINITY,
       }))
       .sort((a, b) => {
-        const aFuture = a.ts >= referenceNow;
-        const bFuture = b.ts >= referenceNow;
-        if (aFuture && !bFuture) return -1;
-        if (!aFuture && bFuture) return 1;
+        if (referenceNow !== null) {
+          const aFuture = a.ts >= referenceNow;
+          const bFuture = b.ts >= referenceNow;
+          if (aFuture && !bFuture) return -1;
+          if (!aFuture && bFuture) return 1;
+        }
         return a.ts - b.ts;
       });
 
