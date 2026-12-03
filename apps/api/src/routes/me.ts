@@ -8,7 +8,7 @@ import { pageQuery } from "../schemas/pagination.js";
 import { expireLobbies, expireRequests } from "../services/lobby-core.js";
 import { myLobbies } from "../services/lobby-view.js";
 import { clearSessionCookie } from "../lib/jwt.js";
-import { listNotifications, markAllRead, markRead } from "../services/notify.js";
+import { listNotifications, markAllRead, markRead, refreshDeadlineReminders } from "../services/notify.js";
 import { myCompetitions } from "../services/reports.js";
 import { mySessions } from "../services/mentoring.js";
 
@@ -32,6 +32,7 @@ meRouter.get("/lobbies", async (req, res) => {
 });
 
 meRouter.get("/notifications", async (req, res) => {
+  await refreshDeadlineReminders(req.user!.id);
   const { page, limit } = pageQuery.parse(req.query);
   res.json(await listNotifications(req.user!.id, page, limit));
 });

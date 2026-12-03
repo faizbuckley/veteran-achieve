@@ -43,3 +43,36 @@ export async function markRead(userId: string, id: string) {
 export async function markAllRead(userId: string) {
   await prisma.notification.updateMany({ where: { userId, readAt: null }, data: { readAt: new Date() } });
 }
+
+// FR-39: pengingat H-3 untuk lomba yang di-bookmark. Dibuat saat pengguna membuka notifikasi,
+// sekali per lomba (refId mencegah pengingat ganda).
+export async function refreshDeadlineReminders(userId: string) {
+  const now = new Date();
+  const soon = await prisma.bookmark.findMany({
+    where: {
+      userId,
+      kegiatan: { published: true, jenis: "LOMBA", deadline: { gte: now, lte: new Date(now.getTime() + 3 * 86_400_000) } },
+    },
+    select: { kegiatan: { select: { id: true, title: true, deadline: true } } },
+  });
+  if (soon.length === 0) return;
+  const ids = soon.map((b) => b.kegiatan.id);
+  const existing = await prisma.notification.findMany({
+    where: { userId, type: "DEADLINE_REMINDER", refId: { in: ids } },
+    select: { refId: true },
+  });
+  const done = new Set(existing.map((e) => e.refId));
+  for (const { kegiatan } of soon) {
+    if (done.has(kegiatan.id)) continue;
+    const date = kegiatan.deadline!.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+    await prisma.notification.create({
+      data: {
+        userId,
+        type: "DEADLINE_REMINDER",
+        title: "Deadline lomba H-3",
+        body: `${kegiatan.title} ditutup ${date}.`,
+        refId: kegiatan.id,
+      },
+    });
+  }
+}

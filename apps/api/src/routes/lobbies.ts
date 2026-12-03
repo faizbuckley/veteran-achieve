@@ -9,6 +9,8 @@ import * as lobby from "../services/lobby.js";
 import { browseLobbies, lobbyDetail, previewByCode } from "../services/lobby-view.js";
 import { reportForm } from "../schemas/reports.js";
 import { purchaseInput } from "../schemas/mentoring.js";
+import { messageInput, messagesQuery } from "../schemas/lobby.js";
+import { listMessages, postMessage } from "../services/chat.js";
 import { submitReport } from "../services/reports.js";
 import { purchase, teamMentoring } from "../services/mentoring.js";
 import { sniffKind, MIME, uploadFileMiddleware } from "../lib/uploads.js";
@@ -148,6 +150,16 @@ lobbyRouter.get("/:id/mentoring", async (req, res) => {
 lobbyRouter.post("/:id/mentoring", async (req, res) => {
   const { mentorId } = purchaseInput.parse(req.body ?? {});
   res.status(201).json({ data: await purchase(param(req, "id"), req.user!.id, mentorId) });
+});
+
+lobbyRouter.get("/:id/messages", async (req, res) => {
+  const { after } = messagesQuery.parse(req.query);
+  res.json(await listMessages(param(req, "id"), req.user!.id, after));
+});
+
+lobbyRouter.post("/:id/messages", async (req, res) => {
+  const { body } = messageInput.parse(req.body ?? {});
+  res.status(201).json({ data: await postMessage(param(req, "id"), req.user!.id, body) });
 });
 
 lobbyRouter.post("/:id/disband", async (req, res) => {

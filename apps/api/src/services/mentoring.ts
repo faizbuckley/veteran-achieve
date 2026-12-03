@@ -16,6 +16,12 @@ export const TIER_PRICE: Record<MentorTier, number> = {
 // Honor mentor 80% dari harga paket, dibagi dua sesi (FR-67).
 export const honorPerSession = (price: number) => Math.round((price * 0.8) / 2);
 
+// FR-71: tier Veteran memilih harga sendiri dalam rentang; belum diisi memakai batas bawah.
+export const VETERAN_MIN = 110_000;
+export const VETERAN_MAX = 120_000;
+export const priceFor = (m: { tier: MentorTier; veteranPrice: number | null }) =>
+  m.tier === "VETERAN" ? (m.veteranPrice ?? VETERAN_MIN) : TIER_PRICE[m.tier];
+
 const HOUR = 3_600_000;
 const JAKARTA_OFFSET = 7 * HOUR;
 
@@ -28,12 +34,12 @@ export function weekRange(at: Date) {
   return { start, end: new Date(start.getTime() + 7 * 24 * HOUR) };
 }
 
-const mentorView = (m: { id: string; tier: MentorTier; weeklyQuota: number; expertise: string[]; bio: string; ratingAvg: number; ratingCount: number; user: { name: string; avatarUrl: string | null } }) => ({
+const mentorView = (m: { id: string; tier: MentorTier; veteranPrice: number | null; weeklyQuota: number; expertise: string[]; bio: string; ratingAvg: number; ratingCount: number; user: { name: string; avatarUrl: string | null } }) => ({
   id: m.id,
   name: m.user.name,
   avatarUrl: m.user.avatarUrl,
   tier: m.tier,
-  price: TIER_PRICE[m.tier],
+  price: priceFor(m),
   weeklyQuota: m.weeklyQuota,
   expertise: m.expertise,
   bio: m.bio,
@@ -42,7 +48,7 @@ const mentorView = (m: { id: string; tier: MentorTier; weeklyQuota: number; expe
 });
 
 const mentorSelect = {
-  id: true, tier: true, weeklyQuota: true, expertise: true, bio: true, ratingAvg: true, ratingCount: true,
+  id: true, tier: true, veteranPrice: true, weeklyQuota: true, expertise: true, bio: true, ratingAvg: true, ratingCount: true,
   user: { select: { name: true, avatarUrl: true } },
 } satisfies Prisma.MentorSelect;
 
@@ -165,7 +171,7 @@ export async function purchase(lobbyId: string, hostId: string, mentorId: string
     if (lobby.status !== "LOCKED") throw conflict("Tim belum terkunci. Paket mentoring tersedia setelah terkunci");
     if (lobby.hostId !== hostId) throw forbidden("Hanya host yang bisa membeli paket mentoring");
 
-    const mentor = await tx.mentor.findFirst({ where: { id: mentorId, active: true }, select: { id: true, tier: true } });
+    const mentor = await tx.mentor.findFirst({ where: { id: mentorId, active: true }, select: { id: true, tier: true, veteranPrice: true } });
     if (!mentor) throw notFound("Mentor tidak ditemukan");
     const offers = await tx.mentorCompetition.findFirst({
       where: { mentorId, kegiatanId: lobby.kegiatanId },
@@ -182,7 +188,7 @@ export async function purchase(lobbyId: string, hostId: string, mentorId: string
         kegiatanId: lobby.kegiatanId,
         mentorId,
         tier: mentor.tier,
-        price: TIER_PRICE[mentor.tier],
+        price: priceFor(mentor),
         createdById: hostId,
       },
       select: { id: true, status: true, price: true, tier: true },
@@ -358,4 +364,43 @@ export async function markHonorPaid(sessionId: string) {
     select: { id: true, honorPaidAt: true },
   });
   return updated;
+}
+
+// FR-71: mentor Veteran mengatur harganya sendiri dalam rentang.
+export async function setVeteranPrice(userId: string, price: number) {
+  const mentor = await prisma.mentor.findUnique({ where: { userId }, select: { id: true, tier: true } });
+  if (!mentor) throw notFound("Akun ini belum terdaftar sebagai mentor");
+  if (mentor.tier !== "VETERAN") throw conflict("Harga hanya bisa diatur oleh mentor tier Veteran");
+  if (price < VETERAN_MIN || price > VETERAN_MAX) {
+    throw badRequest("Input tidak valid", { price: `Harus antara ${VETERAN_MIN} dan ${VETERAN_MAX}` });
+  }
+  await prisma.mentor.update({ where: { id: mentor.id }, data: { veteranPrice: price } });
+  return { price };
+}
+
+// FR-28: pembatalan oleh tim atau mentor sebelum jadwal. Slot kembali kosong dan kuota pulih.
+export async function cancelSession(sessionId: string, userId: string) {
+  const session = await prisma.mentoringSession.findUnique({
+    where: { id: sessionId },
+    select: {
+      id: true,
+      slot: { select: { startsAt: true } },
+      mentor: { select: { userId: true } },
+      mentoring: { select: { lobby: { select: { members: { where: { status: "ACCEPTED" }, select: { userId: true } } } } } },
+    },
+  });
+  if (!session) throw notFound("Sesi tidak ditemukan");
+  const teamIds = session.mentoring.lobby.members.map((m) => m.userId);
+  const isMentor = session.mentor.userId === userId;
+  if (!isMentor && !teamIds.includes(userId)) {
+    throw forbidden("Hanya tim atau mentor sesi ini yang bisa membatalkan");
+  }
+  if (session.slot.startsAt.getTime() <= Date.now()) throw conflict("Sesi sudah dimulai dan tidak bisa dibatalkan");
+
+  await prisma.mentoringSession.delete({ where: { id: sessionId } });
+  if (isMentor) {
+    await notify(prisma, teamIds, "SESSION_CANCELED", "Sesi dibatalkan mentor", "Mentor membatalkan sesi bimbingan. Silakan pesan jadwal lain.");
+  } else {
+    await notify(prisma, [session.mentor.userId], "SESSION_CANCELED", "Sesi dibatalkan tim", "Tim membatalkan sesi bimbingan.");
+  }
 }

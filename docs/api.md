@@ -104,7 +104,7 @@ Aturan lengkap dan transisi status ada di [lobby.md](lobby.md). Semua aksi `POST
 
 | Method | Path | Auth | FR | Body / catatan |
 |---|---|---|---|---|
-| GET | `/lobbies` | U | FR-13, 48 | Hanya `OPEN` dan `READY`. `kegiatanId`, `role` (tulisan persis seperti di `openRoles`), `facultyId` dan `studyProgramId` (milik host), `page`, `limit` |
+| GET | `/lobbies` | U | FR-13, 48 | Hanya `OPEN` dan `READY`. Lobby dengan 3 permintaan kedaluwarsa sejak host terakhir menjawab disembunyikan (FR-57); `slowResponder` menandai lobby itu. `kegiatanId`, `role` (tulisan persis seperti di `openRoles`), `facultyId` dan `studyProgramId` (milik host), `page`, `limit` |
 | POST | `/lobbies` | U | FR-12, 21 | `{ kegiatanId, teamName, slots, rolesNeeded }`; `rolesNeeded` berisi `slots - 1` role. `201` |
 | GET | `/lobbies/:id` | U | FR-20 | Detail; dipakai polling |
 | GET | `/lobbies/by-code/:code` | - | tautan | Pratinjau: `id, teamName, status, slots, filledSlots, openRoles, kegiatan`. Rate limit |
@@ -122,6 +122,8 @@ Aturan lengkap dan transisi status ada di [lobby.md](lobby.md). Semua aksi `POST
 | POST | `/lobbies/:id/lock` | H | FR-18 | Mengunci tim (`LOCKED`) saat semua anggota sudah Siap. Tidak otomatis |
 | POST | `/lobbies/:id/disband` | H | FR-19 | |
 | POST | `/lobbies/:id/reports` | U (anggota, tim terkunci) | FR-60 to 62 | Multipart: `kind` (`REGISTERED`, `STAGE`, `RESULT`), `stageName`, `rank`, berkas `file`. Bukti pendaftaran dan lolos tahap langsung tercatat. Hasil akhir menunggu admin. Satu bukti pendaftaran per tim |
+| GET | `/lobbies/:id/messages` | U (anggota) | FR-22 | Chat tim. 50 pesan terakhir, atau `?after=ISO` untuk pesan yang lebih baru (polling 3-5 detik) |
+| POST | `/lobbies/:id/messages` | U (anggota) | FR-22 | `{ body }` 1-500 karakter. `201` |
 | GET | `/reports/:id/file` | U (anggota tim atau admin) | FR-62 | Unduh bukti atau sertifikat |
 | GET | `/me/lobbies` | U | FR-21 | Berhalaman; lobby yang saya ikuti atau tunggu (termasuk undangan). Item = kartu + `me` |
 | GET | `/lobbies/:id/messages` | U | FR-22 (S) | Belum dibuat |
@@ -176,6 +178,7 @@ Panggil `GET /lobbies/:id` tiap 3-5 detik dengan `fetch` biasa. Browser mengurus
 | GET | `/mentors` | - | FR-24 | Mentor aktif. Berhalaman, filter `kegiatanId`. Berisi `tier`, `price`, `ratingAvg` |
 | GET | `/mentors/:id` | - | FR-24 | Profil, lomba yang dibimbing (`competitions`), slot kosong (`freeSlots`) |
 | GET | `/mentors/me` | M | FR-70, 73 | Dashboard mentor: tier, kuota, `usedThisWeek`, lomba, slot |
+| PUT | `/mentors/me/price` | M | FR-71 | Hanya tier Veteran. `{ price }` 110.000 sampai 120.000. Buddy dan Ace tidak bisa mengubah harga |
 | PUT | `/mentors/me/competitions` | M | FR-65 | `{ kegiatanIds }` menggantikan daftar lomba yang bersedia dibimbing |
 | POST | `/mentors/me/slots` | M | FR-25 | `{ startsAt, endsAt }`: masa depan, durasi 30 menit sampai 4 jam; `409` bila jam itu sudah ada |
 | DELETE | `/mentors/me/slots/:id` | M | FR-25 | `204`. `409` bila sudah dibooking |
@@ -184,6 +187,7 @@ Panggil `GET /lobbies/:id` tiap 3-5 detik dengan `fetch` biasa. Browser mengurus
 | POST | `/mentorings/:id/sessions` | U (anggota) | FR-25, 73 | `{ stage: "IDE" \| "REVIEW", slotId }`. Paket harus `ACTIVE`. Satu sesi per tahap. `409` bila kuota mingguan mentor penuh (minggu Senin sampai Minggu, waktu Jakarta) |
 | GET | `/me/sessions` | U | FR-26 | Sesi tim tempat saya anggota, dengan `meetUrl` |
 | POST | `/mentoring-sessions/:id/review` | U (anggota) | FR-27 | `{ rating: 1-5, review? }`. Setelah jadwal lewat, sekali. Rating mentor dihitung ulang |
+| POST | `/mentoring-sessions/:id/cancel` | U (anggota) atau M | FR-28 | Sebelum jadwal. Sesi dihapus, slot kembali kosong, dan kuota mingguan pulih. `204` |
 | GET | `/admin/mentor-honors` | A | FR-67 | Sesi yang sudah selesai, dengan `honor` (80% harga paket dibagi dua sesi) |
 | POST | `/admin/mentor-honors/:id/paid` | A | FR-67 | Menandai honor sudah ditransfer di luar aplikasi |
 | POST | `/admin/mentorings/:id/activate` | A | FR-25, 32 | **Sementara**: menggantikan pembayaran sampai gateway dibangun. Mengaktifkan paket |
@@ -197,7 +201,7 @@ Panggil `GET /lobbies/:id` tiap 3-5 detik dengan `fetch` biasa. Browser mengurus
 | POST | `/webhooks/payment` | - | FR-31, NFR-3 | Raw body; verifikasi signature; idempoten lewat `WebhookEvent.eventKey` |
 | GET | `/transactions/:orderId` | U | FR-33 | Status dari server |
 | GET | `/me/transactions` | U | FR-34 | |
-| GET | `/me/notifications` | U | FR-55 | Berhalaman, dengan `meta.unread`. Notifikasi: permintaan gabung baru, diterima, ditolak (dengan alasan), kedaluwarsa, undangan, mentor baru dibooking, paket aktif, hasil laporan |
+| GET | `/me/notifications` | U | FR-55 | Berhalaman, dengan `meta.unread`. Notifikasi: permintaan gabung baru, diterima, ditolak (dengan alasan), kedaluwarsa, undangan, mentor baru dibooking, paket aktif, hasil laporan, pengingat deadline H-3 (FR-39, sekali per lomba) |
 | POST | `/me/notifications/:id/read` | U | FR-55 | `204` |
 | POST | `/me/notifications/read-all` | U | FR-55 | `204` |
 | GET | `/me/competitions` | U | FR-60 | Lomba Saya: tim terkunci. `tab` `BERJALAN` atau `SELESAI` (mengikuti tanggal pengumuman). Berisi laporan tim |

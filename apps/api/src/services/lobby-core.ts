@@ -142,9 +142,18 @@ export async function expireRequests() {
     status: "PENDING" as const,
     updatedAt: { lt: new Date(Date.now() - REQUEST_TTL_MS) },
   };
-  const stale = await prisma.lobbyMember.findMany({ where, select: { userId: true, lobby: { select: { teamName: true } } } });
+  const stale = await prisma.lobbyMember.findMany({
+    where,
+    select: { userId: true, lobbyId: true, lobby: { select: { teamName: true } } },
+  });
   if (stale.length === 0) return;
   await prisma.lobbyMember.updateMany({ where, data: { status: "EXPIRED" } });
+  // FR-57: hitung per lobby sampai host menjawab lagi.
+  const perLobby = new Map<string, number>();
+  for (const row of stale) perLobby.set(row.lobbyId, (perLobby.get(row.lobbyId) ?? 0) + 1);
+  for (const [lobbyId, count] of perLobby) {
+    await prisma.lobby.update({ where: { id: lobbyId }, data: { expiredSinceResponse: { increment: count } } });
+  }
   for (const row of stale) {
     await notify(prisma, [row.userId], "LOBBY_EXPIRED", "Permintaan kedaluwarsa", `Permintaan gabung ke tim ${row.lobby.teamName} tidak dijawab dalam 2 hari. Kamu bisa mengajukan lagi.`);
   }

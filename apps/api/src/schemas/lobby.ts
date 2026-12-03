@@ -60,3 +60,11 @@ export type ParticipantsQuery = z.infer<typeof participantsQuery>;
 
 // Tanda ikut lomba oleh pengguna sendiri (FR-59). HAS_TEAM tidak bisa dipilih manual.
 export const participationInput = z.strictObject({ status: z.enum(["LOOKING", "SOLO"]) });
+
+// Chat lobby (FR-22).
+export const messageInput = z.strictObject({
+  body: z.string().trim().min(1, "Pesan tidak boleh kosong").max(500, "Maksimal 500 karakter"),
+});
+export const messagesQuery = z.object({
+  after: z.coerce.date().optional(),
+});

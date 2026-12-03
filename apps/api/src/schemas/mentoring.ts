@@ -41,3 +41,7 @@ export const reviewInput = z.strictObject({
 export const purchaseInput = z.strictObject({ mentorId: id });
 
 export const honorQuery = pageQuery;
+
+export const priceInput = z.strictObject({
+  price: z.coerce.number().int("Harus bilangan bulat"),
+});

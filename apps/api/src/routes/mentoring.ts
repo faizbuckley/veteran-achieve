@@ -1,10 +1,10 @@
 // Mentoring Lomba: direktori mentor, dashboard mentor, paket, booking, ulasan, dan honor.
 import { Router } from "express";
 import { requireAuth, requireRole } from "../middleware/auth.js";
-import { competitionsInput, mentorListQuery, reviewInput, sessionInput, slotInput } from "../schemas/mentoring.js";
+import { competitionsInput, mentorListQuery, priceInput, reviewInput, sessionInput, slotInput } from "../schemas/mentoring.js";
 import {
   activatePackage, addSlot, bookSession, getMentor, honorList, listMentors, markHonorPaid,
-  ownMentor, removeSlot, reviewSession, setCompetitions,
+  cancelSession, ownMentor, removeSlot, reviewSession, setCompetitions, setVeteranPrice,
 } from "../services/mentoring.js";
 
 // Direktori publik (FR-24). Rute "/me" didaftarkan lebih dulu agar tidak tertangkap ":id".
@@ -23,6 +23,10 @@ mentorRouter.post("/me/slots", requireAuth, requireRole("MENTOR"), async (req, r
 mentorRouter.delete("/me/slots/:id", requireAuth, requireRole("MENTOR"), async (req, res) => {
   await removeSlot(req.user!.id, String(req.params.id));
   res.status(204).end();
+});
+mentorRouter.put("/me/price", requireAuth, requireRole("MENTOR"), async (req, res) => {
+  const { price } = priceInput.parse(req.body ?? {});
+  res.json({ data: await setVeteranPrice(req.user!.id, price) });
 });
 mentorRouter.get("/", async (req, res) => {
   res.json(await listMentors(mentorListQuery.parse(req.query)));
@@ -45,6 +49,12 @@ mentoringSessionRouter.use(requireAuth);
 mentoringSessionRouter.post("/:id/review", async (req, res) => {
   const { rating, review } = reviewInput.parse(req.body ?? {});
   res.json({ data: await reviewSession(String(req.params.id), req.user!.id, rating, review) });
+});
+
+// FR-28: pembatalan sesi oleh tim atau mentor sebelum jadwal.
+mentoringSessionRouter.post("/:id/cancel", async (req, res) => {
+  await cancelSession(String(req.params.id), req.user!.id);
+  res.status(204).end();
 });
 
 // Admin: aktivasi paket (sementara, sampai pembayaran dibangun) dan honor mentor (FR-36, FR-67).

@@ -19,13 +19,14 @@ const cardSelect = {
   slots: true,
   openRoles: true,
   createdAt: true,
+  expiredSinceResponse: true,
   kegiatan: { select: { id: true, title: true, deadline: true } },
   host: { select: person },
   _count: { select: { members: { where: { status: "ACCEPTED" } } } },
 } satisfies Prisma.LobbySelect;
 
-function toCard({ _count, ...lobby }: Prisma.LobbyGetPayload<{ select: typeof cardSelect }>) {
-  return { ...lobby, filledSlots: _count.members };
+function toCard({ _count, expiredSinceResponse, ...lobby }: Prisma.LobbyGetPayload<{ select: typeof cardSelect }>) {
+  return { ...lobby, filledSlots: _count.members, slowResponder: expiredSinceResponse >= 3 };
 }
 
 const pageMeta = (page: number, limit: number, total: number) => ({
@@ -35,6 +36,8 @@ const pageMeta = (page: number, limit: number, total: number) => ({
 export async function browseLobbies(q: BrowseQuery) {
   const where: Prisma.LobbyWhereInput = {
     status: { in: ["OPEN", "READY"] },
+    // FR-57: lobby yang membiarkan 3 permintaan kedaluwarsa disembunyikan sampai host menjawab.
+    expiredSinceResponse: { lt: 3 },
     kegiatan: { published: true, deadline: { gte: new Date() } },
     ...(q.kegiatanId && { kegiatanId: q.kegiatanId }),
     ...(q.role && { openRoles: { has: q.role } }),
@@ -105,6 +108,7 @@ export async function lobbyDetail(lobbyId: string, viewerId: string) {
       openRoles: true,
       hostId: true,
       inviteCode: true,
+      expiredSinceResponse: true,
       createdAt: true,
       updatedAt: true,
       kegiatan: { select: { id: true, title: true, deadline: true } },
@@ -119,7 +123,7 @@ export async function lobbyDetail(lobbyId: string, viewerId: string) {
   });
   if (!lobby) throw notFound("Lobby tidak ditemukan");
 
-  const { members, inviteCode, ...rest } = lobby;
+  const { members, inviteCode, expiredSinceResponse, ...rest } = lobby;
   const isHost = lobby.hostId === viewerId;
   const mine = members.find((m) => m.user.id === viewerId);
   const accepted = members.filter((m) => m.status === "ACCEPTED");
@@ -137,6 +141,7 @@ export async function lobbyDetail(lobbyId: string, viewerId: string) {
   return {
     ...rest,
     filledSlots: accepted.length,
+    slowResponder: expiredSinceResponse >= 3,
     members: accepted.map((m) => ({
       ...withEmail(m),
       role: m.role,

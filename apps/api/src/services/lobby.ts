@@ -162,6 +162,7 @@ export const acceptRequest = (lobbyId: string, hostId: string, userId: string) =
     if (blocker === "same_event") throw conflict("Pengguna ini sudah punya tim untuk lomba ini");
     if (blocker === "quota") throw conflict("Pengguna ini sudah mencapai batas lobby aktif");
     await admit(tx, lobby, userId, member.role!);
+    await tx.lobby.update({ where: { id: lobbyId }, data: { expiredSinceResponse: 0 } });
     await notify(tx, [userId], "LOBBY_ACCEPTED", "Kamu diterima", `Kamu sekarang anggota tim ${lobby.teamName} sebagai ${member.role}.`);
   });
 
@@ -175,6 +176,7 @@ export const rejectRequest = (lobbyId: string, hostId: string, userId: string, r
       where: { id: member.id },
       data: { status: "REJECTED", rejectReason: reason },
     });
+    await tx.lobby.update({ where: { id: lobbyId }, data: { expiredSinceResponse: 0 } });
     await notify(tx, [userId], "LOBBY_REJECTED", "Permintaan belum diterima", `Tim ${lobby.teamName} belum bisa menerimamu: ${reason}`);
   });
 
