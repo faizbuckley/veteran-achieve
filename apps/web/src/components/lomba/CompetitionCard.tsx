@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Calendar, MapPin, Trophy, Users, type LucideIcon } from "lucide-react";
 import { CompetitionCover } from "@/components/lomba/CompetitionCover";
@@ -30,7 +31,14 @@ function InfoChip({ icon: Icon, children }: { icon: LucideIcon; children: string
   );
 }
 
-export function CompetitionCard({ competition, now }: { competition: Competition; now: number }) {
+interface CompetitionCardProps {
+  competition: Competition;
+  now: number;
+  /** Tombol tambahan di sebelah "Lihat detail", mis. Simpan. */
+  action?: ReactNode;
+}
+
+export function CompetitionCard({ competition, now, action }: CompetitionCardProps) {
   const { branches, participantCount, prizePool } = competition;
 
   return (
@@ -93,15 +101,19 @@ export function CompetitionCard({ competition, now }: { competition: Competition
             <p className="text-xs text-muted-foreground">Penyelenggara</p>
             <p className="text-sm font-semibold">{competition.organizer}</p>
           </div>
-          <span
-            aria-hidden="true"
-            className={cn(
-              buttonVariants({ variant: "pill" }),
-              "w-full px-6 font-semibold group-hover:bg-primary/85 sm:w-auto",
-            )}
-          >
-            Lihat detail
-          </span>
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            {/* z-10 agar tombol tetap bisa diklik di atas tautan selebar kartu. */}
+            {action && <div className="relative z-10">{action}</div>}
+            <span
+              aria-hidden="true"
+              className={cn(
+                buttonVariants({ variant: "pill" }),
+                "flex-1 px-6 font-semibold group-hover:bg-primary/85 sm:flex-none",
+              )}
+            >
+              Lihat detail
+            </span>
+          </div>
         </div>
       </div>
     </article>

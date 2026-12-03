@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="320" height="272" viewBox="0 0 320 272" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse id="Cahaya di belakang Eve" opacity="0.11" cx="160" cy="136" rx="160" ry="136" fill="url(#paint0_radial_0_627)"/>
+<defs>
+<radialGradient id="paint0_radial_0_627" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(160 136) scale(246.154 209.231)">
+<stop stop-color="#FFBA7D"/>
+<stop offset="1" stop-color="#FFBA7D" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>
