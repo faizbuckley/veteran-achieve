@@ -12,6 +12,9 @@ import { useAsyncData } from "@/hooks/useAsyncData";
 import { getMainRole, getMyLobbies, getOpenLobbies, type LobbyCardData } from "@/lib/lobbies";
 import { cn } from "@/lib/utils";
 
+// Selebihnya diringkas jadi "+N" menuju /cari-tim/saya.
+const MAX_LABELS = 2;
+
 const sameRole = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const unique = (list: string[]) => [...new Set(list)].sort((a, b) => a.localeCompare(b, "id"));
 
@@ -74,7 +77,7 @@ export function TeamList() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {data?.mine.map((lobby) => (
+            {data?.mine.slice(0, MAX_LABELS).map((lobby) => (
               <Link
                 key={lobby.id}
                 href={`/cari-tim/${lobby.id}`}
@@ -83,6 +86,16 @@ export function TeamList() {
                 {data.mine.length > 1 ? lobby.teamName : "Lobby Saya"}
               </Link>
             ))}
+            {data && data.mine.length > MAX_LABELS && (
+              <Link
+                href="/cari-tim/saya"
+                aria-label={`Lihat semua tim saya, ${data.mine.length - MAX_LABELS} tim lainnya`}
+                title="Lihat semua tim saya"
+                className={cn(buttonVariants({ variant: "pill-outline" }), "w-11 px-0 font-semibold")}
+              >
+                +{data.mine.length - MAX_LABELS}
+              </Link>
+            )}
             <Link href="/cari-tim/buat" className={cn(buttonVariants({ variant: "pill" }), "px-6 font-semibold")}>
               Buat Lobby
             </Link>
@@ -211,7 +224,7 @@ export function TeamList() {
   );
 }
 
-function LobbyCard({ lobby }: { lobby: LobbyCardData }) {
+export function LobbyCard({ lobby, note }: { lobby: LobbyCardData; note?: string }) {
   return (
     <article className="flex flex-col gap-4 rounded-2xl border border-brand-100 bg-card p-4 sm:flex-row sm:items-center">
       <TeamIcon id={lobby.id} />
@@ -221,6 +234,7 @@ function LobbyCard({ lobby }: { lobby: LobbyCardData }) {
           <Trophy aria-hidden="true" className="size-4 shrink-0 text-primary" />
           {lobby.kegiatan.title}
         </p>
+        {note && <p className="text-sm font-semibold text-brand-700">{note}</p>}
         {lobby.openRoles.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span>Butuh</span>
