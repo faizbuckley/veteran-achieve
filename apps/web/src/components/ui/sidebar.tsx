@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLogo } from "@/components/ui/navbar";
 import { LogoutModal } from "@/components/ui/logout-alert";
+import { AccountLink } from "@/components/ui/account-link";
 import {
   Bookmark,
   Calendar,
@@ -187,7 +188,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
         <div className="mt-3 shrink-0 border-t border-slate-100 pt-3">
           {open ? (
             <div className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5">
-              <div className="flex min-w-0 items-center gap-2.5">
+              <AccountLink className="gap-2.5 p-1">
                 {user?.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -212,7 +213,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
                     </p>
                   )}
                 </div>
-              </div>
+              </AccountLink>
 
               <button
                 type="button"
@@ -226,23 +227,21 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
-              {user?.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={user.avatarUrl}
-                  alt={displayName}
-                  title={displayName}
-                  referrerPolicy="no-referrer"
-                  className="h-8 w-8 rounded-full object-cover ring-1 ring-rose-200"
-                />
-              ) : (
-                <div
-                  title={displayName}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-[#991B22]"
-                >
-                  {initials}
-                </div>
-              )}
+              <AccountLink className="p-1">
+                {user?.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={user.avatarUrl}
+                    alt={displayName}
+                    referrerPolicy="no-referrer"
+                    className="h-8 w-8 rounded-full object-cover ring-1 ring-rose-200"
+                  />
+                ) : (
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-[#991B22]">
+                    {initials}
+                  </div>
+                )}
+              </AccountLink>
 
               <button
                 type="button"
@@ -333,7 +332,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
 
         <div className="mt-3 shrink-0 border-t border-slate-200/70 pt-3">
           <div className="flex items-center justify-between gap-2 rounded-xl bg-white/60 px-2 py-1.5">
-            <div className="flex min-w-0 items-center gap-2.5">
+            <AccountLink onClick={onClose} className="gap-2.5 p-1">
               {user?.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -358,7 +357,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
                   </p>
                 )}
               </div>
-            </div>
+            </AccountLink>
 
             <button
               type="button"
