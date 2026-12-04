@@ -66,8 +66,8 @@ Data pribadi, profil skill, bookmark, notifikasi, peran, dan pengajuan mentor di
 
 | Method | Path | Auth | FR | Catatan |
 |---|---|---|---|---|
-| GET | `/kegiatan` | - | FR-5-7, 11 | `jenis` (default `LOMBA`), `q`, `categoryId`, `tingkat`, `mode`, `region` (`JABODETABEK\|JAWA\|LUAR_JAWA`), `fee=free\|paid`, `tipePeserta`, `deadlineBefore`, `sort=deadline\|newest`. Hanya `published` dan `visibleUntil >= now`; lomba yang belum buka pendaftaran tetap tampil. Kartu memuat `registrationOpenAt`, `deadline`, `mode`, `fee`, `prizePool`, `region` |
-| GET | `/kegiatan/:id` | - | FR-8 | Kartu + `requirements`, `timeline` (selalu array), `guidebookUrl`, `announcementAt`, `teamSizeMin`, dan lobby OPEN untuk lomba tim |
+| GET | `/kegiatan` | - | FR-5-7, 11 | `jenis` (default `LOMBA`), `q`, `categoryId`, `tingkat`, `mode`, `region` (`JABODETABEK\|JAWA\|LUAR_JAWA`), `fee=free\|paid`, `tipePeserta`, `deadlineBefore`, `sort=deadline\|newest`. Hanya `published` dan `visibleUntil >= now`; lomba yang belum buka pendaftaran tetap tampil. Kartu memuat `registrationOpenAt`, `deadline`, `mode`, `fee`, `prizePool`, `region`, `teamSizeMin`, `description`, `createdAt` |
+| GET | `/kegiatan/:id` | - | FR-8 | Kartu + `requirements`, `timeline` (selalu array), `guidebookUrl`, `announcementAt`, `registerUrl`, dan lobby OPEN untuk lomba tim |
 | GET | `/categories` | - | FR-6 | |
 | POST | `/kegiatan/:id/bookmark` | U | FR-9 | `201` baru, `200` sudah ada; `{ kegiatanId, quota: { used, max } }`. Hanya lomba yang tayang |
 | DELETE | `/kegiatan/:id/bookmark` | U | FR-9 | `204`, juga bila belum di-bookmark |

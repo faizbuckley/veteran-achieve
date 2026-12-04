@@ -2,8 +2,8 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
-// Bookmark disimpan di browser selama data lomba masih dummy: API bookmark
-// (POST /kegiatan/:id/bookmark) menolak ID yang tidak ada di database.
+// Bookmark masih disimpan di browser; belum disambungkan ke API bookmark
+// (POST /kegiatan/:id/bookmark).
 
 const listeners = new Set<() => void>();
 
