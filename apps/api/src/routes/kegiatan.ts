@@ -63,12 +63,9 @@ kegiatanRouter.get("/:id", async (req, res) => {
     where: { id: req.params.id, ...publicWhere() },
     select: {
       ...listSelect,
-      description: true,
       registerUrl: true,
       speaker: true,
-      createdAt: true,
       announcementAt: true,
-      teamSizeMin: true,
       requirements: true,
       timeline: true,
       guidebookUrl: true,
