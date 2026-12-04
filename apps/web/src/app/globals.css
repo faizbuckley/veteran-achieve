@@ -184,3 +184,15 @@ h3,
 .font-display {
   font-family: var(--font-space-grotesk), "Plus Jakarta Sans", sans-serif;
 }
+
+/* Custom cursor (desktop + mouse). Aktif hanya saat CustomCursor sudah mount. */
+html.custom-cursor-active,
+html.custom-cursor-active * {
+  cursor: none !important;
+}
+
+html.custom-cursor-active input,
+html.custom-cursor-active textarea,
+html.custom-cursor-active [contenteditable="true"] {
+  cursor: text !important;
+}

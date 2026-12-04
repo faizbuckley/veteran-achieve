@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Space_Grotesk } from "next/font/google";
 import "@fontsource-variable/plus-jakarta-sans";
 import { AuthProvider } from "@/context/AuthContext";
+import CustomCursor from "@/components/CustomCursor";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -28,6 +29,7 @@ export default function RootLayout({
         className="bg-white text-[#1C1917] antialiased"
       >
         <AuthProvider>{children}</AuthProvider>
+        <CustomCursor />
       </body>
     </html>
   );
