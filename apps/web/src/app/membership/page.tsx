@@ -1,11 +1,16 @@
-import { ComingSoonModule } from "@/components/ui/coming-soon-module";
+import type { Metadata } from "next";
+import { MembershipView } from "@/components/membership/MembershipView";
+import { MembershipBackdrop } from "@/components/membership/MembershipBackdrop";
+import { AppLayout } from "@/layouts/AppLayout";
+
+export const metadata: Metadata = {
+  title: "Paket & Membership — Veteran Achieve",
+};
 
 export default function MembershipPage() {
   return (
-    <ComingSoonModule
-      title="Paket & Membership"
-      description="Detail paket membership dan fitur tambahan untuk kebutuhan lomba serta timmu sedang disiapkan."
-      badge="Coming Soon · Membership"
-    />
+    <AppLayout backdrop={<MembershipBackdrop />}>
+      <MembershipView />
+    </AppLayout>
   );
 }
