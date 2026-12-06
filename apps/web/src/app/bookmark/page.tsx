@@ -1,11 +1,16 @@
-import { ComingSoonModule } from "@/components/ui/coming-soon-module";
+import type { Metadata } from "next";
+import { BookmarkView } from "@/components/bookmark/BookmarkView";
+import { MembershipBackdrop } from "@/components/membership/MembershipBackdrop";
+import { AppLayout } from "@/layouts/AppLayout";
+
+export const metadata: Metadata = {
+  title: "Bookmark — Veteran Achieve",
+};
 
 export default function BookmarkPage() {
   return (
-    <ComingSoonModule
-      title="Bookmark"
-      description="Halaman daftar lengkap lomba favorit yang kamu simpan sedang disiapkan."
-      badge="Coming Soon · Bookmark"
-    />
+    <AppLayout backdrop={<MembershipBackdrop />}>
+      <BookmarkView />
+    </AppLayout>
   );
 }

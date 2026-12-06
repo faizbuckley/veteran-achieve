@@ -26,7 +26,7 @@ const DEADLINE_COUNT = 3;
 export function DashboardView() {
   const { user } = useAuth();
   const { state, retry } = useAsyncData(getCompetitions);
-  const { ids: savedIds, toggle } = useBookmarks(user?.id);
+  const { items: saved } = useBookmarks();
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<CompetitionFilters>({});
   const listRef = useRef<HTMLElement>(null);
@@ -44,7 +44,6 @@ export function DashboardView() {
   // Lomba yang sudah ditutup hanya muncul bila diminta lewat filter status.
   const results = filterCompetitions(filters.status ? all : joinable, query, filters, now);
   const categories = [...new Set(all.flatMap((c) => (c.category ? [c.category.name] : [])))];
-  const saved = savedIds.flatMap((id) => all.find((c) => c.id === id) ?? []);
 
   const firstName = user?.name?.trim().split(/\s+/)[0] || "Mahasiswa";
 
@@ -156,11 +155,7 @@ export function DashboardView() {
                       competition={competition}
                       now={now}
                       action={
-                        <BookmarkButton
-                          title={competition.title}
-                          saved={savedIds.includes(competition.id)}
-                          onToggle={() => toggle(competition.id)}
-                        />
+                        <BookmarkButton competitionId={competition.id} title={competition.title} />
                       }
                     />
                   </li>

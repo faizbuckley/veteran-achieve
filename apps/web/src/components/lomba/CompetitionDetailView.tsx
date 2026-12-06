@@ -3,6 +3,7 @@
 import { useCallback, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, BookOpen, Check, CircleAlert, ExternalLink, SearchX } from "lucide-react";
+import { BookmarkButton } from "@/components/lomba/BookmarkButton";
 import { CompetitionBranches } from "@/components/lomba/CompetitionBranches";
 import { CompetitionCover } from "@/components/lomba/CompetitionCover";
 import { PageBackdrop } from "@/components/lomba/PageBackdrop";
@@ -144,6 +145,7 @@ function DetailContent({ competition, now }: { competition: CompetitionDetail; n
         >
           Bagikan
         </CopyButton>
+        <BookmarkButton competitionId={competition.id} title={competition.title} variant="outline" />
       </nav>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
