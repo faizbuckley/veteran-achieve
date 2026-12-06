@@ -1,11 +1,16 @@
-import { ComingSoonModule } from "@/components/ui/coming-soon-module";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { MentorDirectoryView } from "@/components/mentor/MentorDirectoryView";
+
+export const metadata: Metadata = {
+  title: "Cari Mentor — Veteran Achieve",
+};
 
 export default function CariMentorPage() {
+  // MentorDirectoryView membaca ?tim= lewat useSearchParams(), jadi wajib di dalam Suspense.
   return (
-    <ComingSoonModule
-      title="Cari Mentor"
-      description="Direktori mentor berpengalaman untuk membantu persiapan lomba, ideasi, dan review materi sedang dalam pengembangan."
-      badge="Coming Soon · Mentor"
-    />
+    <Suspense fallback={null}>
+      <MentorDirectoryView />
+    </Suspense>
   );
 }
