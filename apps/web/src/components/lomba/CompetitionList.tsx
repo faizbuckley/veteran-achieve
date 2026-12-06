@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CircleAlert, Search, SearchX } from "lucide-react";
+import { BookmarkButton } from "@/components/lomba/BookmarkButton";
 import { CompetitionCard, CompetitionCardSkeleton } from "@/components/lomba/CompetitionCard";
 import { CompetitionFilterPanel } from "@/components/lomba/CompetitionFilterPanel";
 import { FeaturedBanner } from "@/components/lomba/FeaturedBanner";
@@ -114,7 +115,11 @@ export function CompetitionList() {
               <ul className="flex flex-col gap-3.5">
                 {results.map((competition) => (
                   <li key={competition.id}>
-                    <CompetitionCard competition={competition} now={now} />
+                    <CompetitionCard
+                      competition={competition}
+                      now={now}
+                      action={<BookmarkButton competitionId={competition.id} title={competition.title} />}
+                    />
                   </li>
                 ))}
               </ul>

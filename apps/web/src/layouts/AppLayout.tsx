@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { BookmarkHost } from "@/components/bookmark/BookmarkHost";
 import { CustomerServiceButton } from "@/components/ui/customer-service-button";
 import { Sidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
@@ -139,6 +140,7 @@ export function AppLayout({ children, backdrop }: AppLayoutProps) {
         </div>
 
         <CustomerServiceButton />
+        <BookmarkHost />
       </div>
     </ProtectedRoute>
   );
