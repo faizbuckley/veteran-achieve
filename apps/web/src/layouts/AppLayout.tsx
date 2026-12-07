@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { AdminPreviewBanner } from "@/components/admin/AdminPreviewBanner";
 import { BookmarkHost } from "@/components/bookmark/BookmarkHost";
 import { CustomerServiceButton } from "@/components/ui/customer-service-button";
 import { Sidebar } from "@/components/ui/sidebar";
@@ -108,6 +109,7 @@ export function AppLayout({ children, backdrop }: AppLayoutProps) {
         {/* Area Konten Utama */}
         <div className="relative isolate flex min-h-screen min-w-0 flex-1 flex-col">
           {backdrop}
+          <AdminPreviewBanner />
           <main className="min-w-0 flex-1 px-6 pt-18 pb-5 md:pt-5 lg:px-8">
             {children}
           </main>

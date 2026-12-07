@@ -123,6 +123,8 @@ export const listQuery = z.object({
 export const adminListQuery = z.object({
   jenis: z.enum(["LOMBA", "SEMINAR"]).optional(),
   published: z.enum(["true", "false"]).optional(),
+  // AKTIF: tayang dan belum lewat. DRAF: belum tayang dan belum lewat. SELESAI: sudah lewat.
+  status: z.enum(["AKTIF", "DRAF", "SELESAI"]).optional(),
   q: z.string().trim().max(100).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),

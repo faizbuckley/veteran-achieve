@@ -105,9 +105,21 @@ export const mentorPatchInput = z
     tier: z.enum(TIERS).optional(),
     weeklyQuota: z.coerce.number().int().min(0).max(50).optional(),
     reason: z.string().trim().max(300).optional(),
+    // Nonaktif: hilang dari direktori dan tidak bisa dibeli; sesi terkonfirmasi tetap berjalan.
+    active: z.boolean().optional(),
+    // Catatan internal saat menonaktifkan; dicatat di log server, tidak tampil publik.
+    note: z.string().trim().max(200).optional(),
   })
-  .refine((v) => v.tier !== undefined || v.weeklyQuota !== undefined || v.reason !== undefined, "Tidak ada yang diubah");
+  .refine(
+    (v) => v.tier !== undefined || v.weeklyQuota !== undefined || v.reason !== undefined || v.active !== undefined,
+    "Tidak ada yang diubah",
+  )
+  .refine((v) => v.active !== false || (v.note?.length ?? 0) >= 3, {
+    path: ["note"],
+    message: "Isi catatan minimal 3 karakter",
+  });
 
 export const applicationListQuery = pageQuery.extend({
   status: z.enum(["PENDING", "APPROVED", "REJECTED"]).optional(),
+  q: z.string().trim().max(100).optional(),
 });

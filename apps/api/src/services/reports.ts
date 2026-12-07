@@ -88,10 +88,16 @@ export async function myCompetitions(userId: string) {
 }
 
 // Admin: laporan yang menunggu atau sudah diproses.
-export async function listReports(query: { status?: "PENDING" | "APPROVED" | "REJECTED"; kind?: ReportKind; page: number; limit: number }) {
+export async function listReports(query: { status?: "PENDING" | "APPROVED" | "REJECTED"; kind?: ReportKind; q?: string; page: number; limit: number }) {
   const where: Prisma.TeamReportWhereInput = {
     ...(query.status && { status: query.status }),
     ...(query.kind && { kind: query.kind }),
+    ...(query.q && {
+      OR: [
+        { lobby: { teamName: { contains: query.q, mode: "insensitive" } } },
+        { kegiatan: { title: { contains: query.q, mode: "insensitive" } } },
+      ],
+    }),
   };
   const [total, rows] = await Promise.all([
     prisma.teamReport.count({ where }),

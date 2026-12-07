@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
+import { isAdmin } from "@/lib/admin";
 import { cn } from "@/lib/utils";
 import { NOTICES, type LoginState, type Notice } from "./state";
 
@@ -41,11 +42,11 @@ const ALERT_STYLES = {
   },
 };
 
-function getSafeReturnTo(): string {
-  if (typeof window === "undefined") return "/beranda";
-  const params = new URLSearchParams(window.location.search);
-  const raw = params.get("returnTo") || "/beranda";
-  return raw.startsWith("/") && !raw.startsWith("//") ? raw : "/beranda";
+/** Halaman asal dari ?returnTo=, atau null bila pengguna membuka login langsung. */
+function getExplicitReturnTo(): string | null {
+  if (typeof window === "undefined") return null;
+  const raw = new URLSearchParams(window.location.search).get("returnTo");
+  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : null;
 }
 
 export default function LoginPanel({ loading, notice }: LoginState) {
@@ -61,7 +62,8 @@ export default function LoginPanel({ loading, notice }: LoginState) {
   // Jika pengguna sudah memiliki sesi aktif, langsung arahkan ke tujuan.
   useEffect(() => {
     if (!authLoading && user && !loading && !redirecting) {
-      router.replace(getSafeReturnTo());
+      // Tanpa halaman asal: admin ke Panel Admin, selain itu Beranda (sama dengan homeFor di API).
+      router.replace(getExplicitReturnTo() ?? (isAdmin(user) ? "/admin" : "/beranda"));
     }
   }, [authLoading, user, loading, redirecting, router]);
 
@@ -77,10 +79,12 @@ export default function LoginPanel({ loading, notice }: LoginState) {
 
   function signIn() {
     setRedirecting(true);
-    const returnTo = encodeURIComponent(getSafeReturnTo());
+    // Tanpa returnTo, API memilih tujuan sesuai peran (Panel Admin untuk admin).
+    const returnTo = getExplicitReturnTo();
+    const query = returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "";
     // Endpoint API (bukan rute Next.js), jadi harus navigasi penuh.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign(`/api/auth/google?returnTo=${returnTo}`);
+    window.location.assign(`/api/auth/google${query}`);
   }
 
   return (

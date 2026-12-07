@@ -17,9 +17,13 @@ adminKegiatanRouter.use(requireAuth, requireRole("ADMIN"));
 
 adminKegiatanRouter.get("/", async (req, res) => {
   const q = adminListQuery.parse(req.query);
+  const now = new Date();
   const where: Prisma.KegiatanWhereInput = {
     ...(q.jenis && { jenis: q.jenis }),
     ...(q.published && { published: q.published === "true" }),
+    ...(q.status === "AKTIF" && { published: true, visibleUntil: { gte: now } }),
+    ...(q.status === "DRAF" && { published: false, visibleUntil: { gte: now } }),
+    ...(q.status === "SELESAI" && { visibleUntil: { lt: now } }),
     ...(q.q && {
       OR: [
         { title: { contains: q.q, mode: "insensitive" } },
@@ -27,7 +31,7 @@ adminKegiatanRouter.get("/", async (req, res) => {
       ],
     }),
   };
-  const [total, data] = await Promise.all([
+  const [total, data, perJenis] = await Promise.all([
     prisma.kegiatan.count({ where }),
     prisma.kegiatan.findMany({
       where,
@@ -36,10 +40,14 @@ adminKegiatanRouter.get("/", async (req, res) => {
       take: q.limit,
       include: { category: { select: { id: true, name: true } }, _count: { select: { lobbies: true } } },
     }),
+    // Jumlah per jenis untuk tab Lomba (n) dan Seminar (n) di Panel Admin.
+    prisma.kegiatan.groupBy({ by: ["jenis"], _count: { _all: true } }),
   ]);
+  const counts = { LOMBA: 0, SEMINAR: 0 };
+  for (const row of perJenis) counts[row.jenis] = row._count._all;
   res.json({
     data: data.map((item) => ({ ...item, timeline: item.timeline ?? [] })),
-    meta: { page: q.page, limit: q.limit, total, totalPages: Math.ceil(total / q.limit) },
+    meta: { page: q.page, limit: q.limit, total, totalPages: Math.ceil(total / q.limit), counts },
   });
 });
 
