@@ -1,4 +1,4 @@
-// Membership Captain dan Champion (PRD v0.11: FR-29 sampai FR-34, FR-69, FR-72).
+// Membership Contender dan Champion (PRD v0.11: FR-29 sampai FR-34, FR-69, FR-72).
 // Aktif hanya dari webhook Berhasil (FR-32); pembayaran di MVP lewat simulasi internal (FR-30, FR-31).
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
@@ -8,7 +8,7 @@ import { env } from "../lib/env.js";
 import { AppError, badRequest, conflict, notFound, unauthorized } from "../lib/errors.js";
 import { getActivePlan } from "./plan.js";
 
-// Kode di tabel Plan. Captain memakai kode PRO (lihat seed), Champion kode CHAMPION.
+// Kode di tabel Plan. Contender memakai kode PRO (lihat seed), Champion kode CHAMPION.
 const PLAN_CODE = { CAPTAIN: "PRO", CHAMPION: "CHAMPION" } as const;
 const CHAMPION_CODE = "CHAMPION";
 export const CHAMPION_COUPON_AMOUNT = 50_000;
@@ -72,9 +72,9 @@ export async function checkout(userId: string, plan: keyof typeof PLAN_CODE) {
   if (!target) throw notFound("Paket tidak tersedia");
 
   const { plan: active } = await getActivePlan(userId);
-  // Champion sudah mencakup semua fitur Captain, jadi membeli Captain lagi tidak perlu.
+  // Champion sudah mencakup semua fitur Contender, jadi membeli Contender lagi tidak perlu.
   if (active.code === CHAMPION_CODE && target.code === PLAN_CODE.CAPTAIN) {
-    throw conflict("Kamu sudah Champion, jadi tidak perlu membeli Captain");
+    throw conflict("Kamu sudah Champion, jadi tidak perlu membeli Contender");
   }
 
   const orderId = `VA-${randomUUID()}`;
@@ -195,19 +195,20 @@ export async function transactionStatus(userId: string, orderId: string) {
     where: { orderId, userId },
     select: {
       orderId: true, amount: true, status: true, paidAt: true, createdAt: true,
-      plan: { select: { name: true } },
+      plan: { select: { code: true, name: true } },
     },
   });
   if (!trx) throw notFound("Transaksi tidak ditemukan");
 
+  const plan = { code: trx.plan.code, name: trx.plan.name };
   if (trx.status === "PENDING" && Date.now() - trx.createdAt.getTime() > PENDING_TTL_MS) {
     await prisma.transaction.updateMany({
       where: { orderId, status: "PENDING" },
       data: { status: "EXPIRED" },
     });
-    return { orderId: trx.orderId, amount: trx.amount, status: "EXPIRED", paidAt: trx.paidAt, createdAt: trx.createdAt, planName: trx.plan.name };
+    return { orderId: trx.orderId, amount: trx.amount, status: "EXPIRED", paidAt: trx.paidAt, createdAt: trx.createdAt, plan, planName: plan.name };
   }
-  return { orderId: trx.orderId, amount: trx.amount, status: trx.status, paidAt: trx.paidAt, createdAt: trx.createdAt, planName: trx.plan.name };
+  return { orderId: trx.orderId, amount: trx.amount, status: trx.status, paidAt: trx.paidAt, createdAt: trx.createdAt, plan, planName: plan.name };
 }
 
 // Riwayat transaksi pengguna (FR-34, bagian membership).

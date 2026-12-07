@@ -33,13 +33,13 @@ const rupiah = new Intl.NumberFormat("id-ID", {
 const CARDS = [
   {
     code: "FREE" as const,
-    name: "Sergeant",
+    name: "Rookie",
     buy: null,
     features: ["Bookmark lomba maksimal 5", "1 lobby aktif sekaligus", "Gratis selamanya"],
   },
   {
     code: "PRO" as const,
-    name: "Captain",
+    name: "Contender",
     buy: "CAPTAIN" as const,
     features: ["Bookmark lomba tanpa batas", "5 lobby aktif sekaligus", "Berlaku 30 hari per pembayaran"],
   },
@@ -48,7 +48,7 @@ const CARDS = [
     name: "Champion",
     buy: "CHAMPION" as const,
     features: [
-      "Semua fitur Captain",
+      "Semua fitur Contender",
       "Kupon mentoring Rp50.000 setiap pembayaran",
       "Berlaku 30 hari per pembayaran",
     ],

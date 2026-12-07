@@ -138,23 +138,23 @@ async function main() {
   // Paket
   await prisma.plan.upsert({
     where: { code: "FREE" },
-    update: { maxBookmarks: FREE_MAX_BOOKMARKS },
+    update: { name: "Rookie", maxBookmarks: FREE_MAX_BOOKMARKS },
     create: {
       code: "FREE",
-      name: "Free",
+      name: "Rookie",
       price: 0,
       maxBookmarks: FREE_MAX_BOOKMARKS,
       maxActiveLobbies: 1,
       sessionsPerPeriod: 0,
     },
   });
-  // Kode PRO dipakai untuk paket Captain (PRD v0.11), supaya data yang sudah ada tetap cocok.
+  // Kode PRO dipakai untuk paket Contender (PRD v0.11), supaya data yang sudah ada tetap cocok.
   await prisma.plan.upsert({
     where: { code: "PRO" },
-    update: { name: "Captain", price: 29000, maxBookmarks: null, maxActiveLobbies: 5 },
+    update: { name: "Contender", price: 29000, maxBookmarks: null, maxActiveLobbies: 5 },
     create: {
       code: "PRO",
-      name: "Captain",
+      name: "Contender",
       price: 29000,
       durationDays: 30,
       maxBookmarks: null,
@@ -162,7 +162,7 @@ async function main() {
       sessionsPerPeriod: 1,
     },
   });
-  // Champion: Captain plus kupon mentoring Rp50.000 tiap pembayaran (FR-29, FR-72).
+  // Champion: Contender plus kupon mentoring Rp50.000 tiap pembayaran (FR-29, FR-72).
   await prisma.plan.upsert({
     where: { code: "CHAMPION" },
     update: { name: "Champion", price: 75000, maxBookmarks: null, maxActiveLobbies: 5 },
