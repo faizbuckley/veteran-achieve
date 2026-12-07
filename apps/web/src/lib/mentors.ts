@@ -83,12 +83,19 @@ export interface MentorDetail extends Omit<MentorCardData, "competitions" | "nea
   freeSlots: Slot[];
 }
 
+export type SessionStage = "IDE" | "REVIEW";
+/** State sesi di server. Sesi yang ditolak, dibatalkan mentor, atau kedaluwarsa dihapus server. */
+export type SessionState = "MENUNGGU_MENTOR" | "USULAN_WAKTU" | "TERKONFIRMASI" | "SELESAI" | "HANGUS";
+
 export interface MentoringSession {
   id: string;
-  stage: "IDE" | "REVIEW";
-  state: string;
+  stage: SessionStage;
+  state: SessionState;
   slot: { startsAt: string; endsAt: string } | null;
   respondBy: string | null;
+  /** Slot usulan mentor saat state USULAN_WAKTU. */
+  proposedSlotId?: string | null;
+  /** Hanya terisi setelah jadwal terkonfirmasi. */
   meetUrl: string | null;
   rating: number | null;
 }
@@ -104,6 +111,9 @@ export interface Mentoring {
   mentorName: string;
   sessions: MentoringSession[];
   buyerNote?: string | null;
+  buyerNoteUpdatedAt?: string | null;
+  /** Belum dikirim API; dipakai otomatis begitu backend menambahkannya. */
+  mentorId?: string;
 }
 
 interface One<T> {
@@ -122,6 +132,7 @@ async function request<T>(path: string, init?: { method: "POST" | "PUT"; body: u
     cache: "no-store",
     ...(init && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(init.body) }),
   });
+  if (response.status === 204) return null as T;
   const json = await response.json().catch(() => null);
   if (!response.ok || !json) {
     const error = json?.error;
@@ -184,6 +195,36 @@ export const setMentoringNote = async (id: string, note: string) =>
     await request<One<{ buyerNote: string }>>(`/mentorings/${encodeURIComponent(id)}/note`, {
       method: "PUT",
       body: { note },
+    })
+  ).data;
+
+const sessionPath = (id: string, action: string) => `/mentoring-sessions/${encodeURIComponent(id)}/${action}`;
+
+/** Minta sesi pada slot kosong mentor. Sesi 2 (REVIEW) baru bisa setelah sesi 1 diminta. */
+export const requestSession = async (mentoringId: string, stage: SessionStage, slotId: string) =>
+  (
+    await request<One<{ id: string; state: SessionState }>>(
+      `/mentorings/${encodeURIComponent(mentoringId)}/sessions`,
+      { method: "POST", body: { stage, slotId } },
+    )
+  ).data;
+
+/** Terima atau tolak usulan waktu mentor. Menolak menghapus permintaan, jadi slot bisa dipilih ulang. */
+export const respondProposal = async (sessionId: string, accept: boolean) =>
+  (await request<One<{ id: string; state: string }>>(sessionPath(sessionId, "proposal"), { method: "POST", body: { accept } }))
+    .data;
+
+/** Tarik permintaan yang belum terkonfirmasi. */
+export const withdrawSession = async (sessionId: string) => {
+  await request<null>(sessionPath(sessionId, "withdraw"), { method: "POST", body: {} });
+};
+
+/** Ulasan sekali per sesi yang sudah selesai. */
+export const reviewSession = async (sessionId: string, rating: number, review?: string) =>
+  (
+    await request<One<{ id: string; rating: number }>>(sessionPath(sessionId, "review"), {
+      method: "POST",
+      body: review ? { rating, review } : { rating },
     })
   ).data;
 
