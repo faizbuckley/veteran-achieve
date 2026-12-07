@@ -129,8 +129,6 @@ authRouter.get("/google", rateLimit(20), (req, res) => {
     scope: ["openid", "email", "profile"],
     state,
     prompt: "select_account",
-    // Petunjuk UI saja; verifikasi domain tetap di server.
-    hd: env.ALLOWED_EMAIL_DOMAIN,
   });
   res.redirect(url);
 });
