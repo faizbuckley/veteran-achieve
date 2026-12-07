@@ -10,20 +10,26 @@ import {
   Bell,
   Bookmark,
   Calendar,
+  Clock,
   Crown,
   FileText,
   Flag,
   GraduationCap,
+  LayoutDashboard,
   LogOut,
   Mic,
   PanelLeftClose,
   PanelLeftOpen,
   Trophy,
   Users,
+  Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useMentorDashboard } from "@/hooks/useMentorDashboard";
+import { isMentor } from "@/lib/mentor-dashboard";
+import { TIER_LABEL } from "@/lib/mentors";
 import { cn } from "@/lib/utils";
 
 // Figma: komponen "Sidebar Aplikasi" (node 341:3628). Terbuka 224px, tertutup 72px.
@@ -40,6 +46,10 @@ interface NavItem {
   icon: LucideIcon;
   /** Menu Paket: kartu emas dengan pil. */
   highlight?: boolean;
+  /** Aktif hanya bila alamatnya sama persis (Dashboard mentor). */
+  exact?: boolean;
+  /** Halaman belum dibangun: tampil tapi tidak bisa dibuka. */
+  soon?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -53,6 +63,19 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Seminar", href: "/seminar", icon: Mic },
   { label: "Notifikasi", href: "/notifikasi", icon: Bell },
   { label: "Paket", href: "/membership", icon: Crown, highlight: true },
+];
+
+/** Hanya untuk akun mentor: pintu masuk ke mode mentor dari sidebar mahasiswa. */
+const MENTOR_ENTRY: NavItem = { label: "Mode Mentor", href: "/mentor", icon: LayoutDashboard, exact: true };
+
+// Figma: "Sidebar Mentor" (instance di 15. Dashboard dan Ketersediaan Mentor).
+const MENTOR_NAV_ITEMS: NavItem[] = [
+  { label: "Dashboard", href: "/mentor", icon: Flag, exact: true },
+  { label: "Lomba Dibimbing", href: "/mentor/lomba", icon: Trophy, soon: true },
+  { label: "Permintaan Sesi", href: "/mentor#permintaan", icon: FileText },
+  { label: "Ketersediaan", href: "/mentor/ketersediaan", icon: Calendar },
+  { label: "Riwayat Sesi", href: "/mentor/riwayat", icon: Clock, soon: true },
+  { label: "Honor", href: "/mentor/honor", icon: Wallet, soon: true },
 ];
 
 const PANEL =
@@ -75,12 +98,28 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
     }
   };
 
-  const isActive = (href: string) => pathname === href || !!pathname?.startsWith(`${href}/`);
-  const onProfile = isActive("/profil");
+  const { data: mentor } = useMentorDashboard();
+  const mentorAccount = isMentor(user);
+  const mentorMode = mentorAccount && (pathname === "/mentor" || !!pathname?.startsWith("/mentor/"));
+  const items = mentorMode
+    ? MENTOR_NAV_ITEMS
+    : mentorAccount
+      ? [...NAV_ITEMS.slice(0, -1), MENTOR_ENTRY, NAV_ITEMS[NAV_ITEMS.length - 1]!]
+      : NAV_ITEMS;
+
+  const isActive = (item: Pick<NavItem, "href" | "exact">) =>
+    pathname === item.href || (!item.exact && !!pathname?.startsWith(`${item.href}/`));
+  const onProfile = isActive({ href: "/profil" });
 
   const account: AccountInfo = {
     name: user?.name || "Pengguna",
-    subtitle: user?.campus?.name ? `Mahasiswa ${user.campus.name}` : user?.email || "",
+    subtitle: mentorMode
+      ? mentor
+        ? `Mentor · ${TIER_LABEL[mentor.tier]}`
+        : "Mentor"
+      : user?.campus?.name
+        ? `Mahasiswa ${user.campus.name}`
+        : user?.email || "",
     avatarUrl: user?.avatarUrl ?? null,
   };
   const askLogout = () => setShowLogoutModal(true);
@@ -99,7 +138,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
       >
         <div className={cn("flex min-h-0 w-full flex-1 flex-col gap-8", !open && "items-center")}>
           <Logo collapsed={!open} />
-          <NavList items={NAV_ITEMS} isActive={isActive} collapsed={!open} />
+          <NavList items={items} isActive={isActive} collapsed={!open} />
         </div>
 
         <AccountCard account={account} active={onProfile} collapsed={!open} onLogout={askLogout} />
@@ -148,7 +187,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
               <X aria-hidden="true" className="size-4" strokeWidth={2} />
             </button>
           </div>
-          <NavList items={NAV_ITEMS} isActive={isActive} onNavigate={onClose} />
+          <NavList items={items} isActive={isActive} onNavigate={onClose} />
         </div>
 
         <AccountCard account={account} active={onProfile} onLogout={askLogout} onNavigate={onClose} />
@@ -188,7 +227,7 @@ function NavList({
   onNavigate,
 }: {
   items: NavItem[];
-  isActive: (href: string) => boolean;
+  isActive: (item: NavItem) => boolean;
   collapsed?: boolean;
   onNavigate?: () => void;
 }) {
@@ -198,9 +237,9 @@ function NavList({
         {items.map((item) => (
           <li key={item.href} className={collapsed ? "w-10" : "w-full"}>
             {item.highlight ? (
-              <PaketLink item={item} active={isActive(item.href)} collapsed={collapsed} onNavigate={onNavigate} />
+              <PaketLink item={item} active={isActive(item)} collapsed={collapsed} onNavigate={onNavigate} />
             ) : (
-              <MenuLink item={item} active={isActive(item.href)} collapsed={collapsed} onNavigate={onNavigate} />
+              <MenuLink item={item} active={isActive(item)} collapsed={collapsed} onNavigate={onNavigate} />
             )}
           </li>
         ))}
@@ -219,6 +258,30 @@ interface LinkProps {
 /** Figma: "Navigation / Sidebar Item". Aktif = latar putih dengan garis jingga. */
 function MenuLink({ item, active, collapsed, onNavigate }: LinkProps) {
   const Icon = item.icon;
+  if (item.soon) {
+    // Halaman belum dibangun: tetap tampil sesuai Figma, tapi tidak bisa diklik.
+    return (
+      <span
+        aria-disabled="true"
+        title={`${item.label} segera hadir`}
+        className={cn(
+          "flex h-11 cursor-not-allowed items-center rounded-lg border border-transparent text-sm leading-5 font-semibold text-[#5c4b50]/60",
+          collapsed ? "w-10 justify-center" : "w-full gap-3 px-3",
+        )}
+      >
+        <Icon aria-hidden="true" className="size-5 shrink-0 text-[#9b1b3d]/50" strokeWidth={1.8} />
+        {!collapsed && (
+          <>
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            <span className="shrink-0 rounded-full bg-white px-1.5 py-0.5 text-[10px] leading-3 font-semibold text-[#7d6a70]">
+              Segera
+            </span>
+          </>
+        )}
+        {collapsed && <span className="sr-only">{item.label}, segera hadir</span>}
+      </span>
+    );
+  }
   return (
     <Link
       href={item.href}
