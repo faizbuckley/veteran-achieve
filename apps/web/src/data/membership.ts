@@ -1,150 +1,81 @@
-// Data dummy halaman Paket & Membership (Figma node 419-6061).
-// Belum ada endpoint, database, maupun payment gateway: ganti dengan GET /plans dan
-// POST /checkout (docs/api.md) saat backend-nya sudah ada.
+// Teks tampilan halaman Paket & Membership (Figma node 419-6061). Harga, masa aktif, dan kuota
+// selalu dari server (GET /membership/plans); di sini hanya nama tampilan dan kalimatnya.
+import type { CheckoutPlan, PlanCode, ServerPlan } from "@/lib/membership";
 
 export type PlanId = "rookie" | "contender" | "champion";
 export type PaidPlanId = Exclude<PlanId, "rookie">;
 
-export interface Plan {
+export interface PlanCopy {
   id: PlanId;
+  /** Kode paket di server. */
+  code: PlanCode;
+  /** Nilai yang dikirim ke POST /membership/checkout; paket gratis tidak dibeli. */
+  checkout: CheckoutPlan | null;
   name: string;
-  price: number;
-  period: string;
   description: string;
   badge?: string;
-  features: string[];
 }
 
-export interface PaidPlan extends Plan {
-  id: PaidPlanId;
-  orderTitle: string;
-  orderRows: [label: string, value: string][];
-  paymentNote: string;
-}
+export const PLAN_COPY: PlanCopy[] = [
+  {
+    id: "rookie",
+    code: "FREE",
+    checkout: null,
+    name: "Rookie",
+    description: "Untuk mulai mencari lomba dan tim.",
+  },
+  {
+    id: "contender",
+    code: "PRO",
+    checkout: "CAPTAIN",
+    name: "Contender",
+    description: "Untuk yang ikut banyak lomba sekaligus.",
+    badge: "Populer",
+  },
+  {
+    id: "champion",
+    code: "CHAMPION",
+    checkout: "CHAMPION",
+    name: "Champion",
+    description: "Semua fitur Contender plus satu kupon Sesi Mentoring tiap pembelian.",
+    badge: "Paling lengkap",
+  },
+];
 
-const ROOKIE: Plan = {
-  id: "rookie",
-  name: "Rookie",
-  price: 0,
-  period: "selamanya",
-  description: "Untuk mulai mencari lomba dan tim.",
-  features: ["Cari lomba dan seminar", "Bookmark sampai 5 lomba", "1 lobby aktif"],
-};
+/** Nominal kupon Champion, sama dengan CHAMPION_COUPON_AMOUNT di apps/api/src/services/membership.ts. */
+export const CHAMPION_COUPON = { amount: 50_000, days: 30 };
 
-const CONTENDER: PaidPlan = {
-  id: "contender",
-  name: "Contender",
-  price: 29_000,
-  period: "/ bulan",
-  description: "Untuk yang ikut banyak lomba sekaligus.",
-  badge: "Populer",
-  features: [
-    "Semua fitur Rookie",
-    "Bookmark tanpa batas",
-    "Sampai 5 lobby aktif",
-    "Badge Contender di profil",
-    "Rekomendasi lobby & anggota",
-  ],
-  orderTitle: "Contender · bulanan",
-  orderRows: [
-    ["Periode pertama", "12 Des 2026 – 11 Jan 2027"],
-    ["Bookmark", "Tanpa batas"],
-    ["Lobby aktif", "Sampai 5"],
-    ["Perpanjangan", "Perpanjang melalui checkout saat dibutuhkan."],
-  ],
-  paymentNote:
-    "Kamu diarahkan ke halaman pembayaran Xendit. Paket aktif setelah konfirmasi pembayaran.",
-};
+export const planByCode = (code: string | undefined) => PLAN_COPY.find((p) => p.code === code);
+export const findPaidPlan = (id: string | null) =>
+  PLAN_COPY.find((p) => p.id === id && p.checkout !== null);
 
-const CHAMPION: PaidPlan = {
-  id: "champion",
-  name: "Champion",
-  price: 75_000,
-  period: "sekali beli",
-  description: "Semua fitur Contender plus satu kupon Sesi Mentoring Rp50.000 tiap bulan.",
-  badge: "Paling lengkap",
-  features: [
+export const bookmarkText = (max: number | null) =>
+  max === null ? "Bookmark tanpa batas" : `Bookmark sampai ${max} lomba`;
+export const lobbyText = (max: number | null) =>
+  max === null ? "Lobby aktif tanpa batas" : max === 1 ? "1 lobby aktif" : `Sampai ${max} lobby aktif`;
+
+/** Daftar manfaat kartu paket, angka kuotanya dari server. */
+export function planFeatures(copy: PlanCopy, plan: ServerPlan): string[] {
+  const quota = [bookmarkText(plan.maxBookmarks), lobbyText(plan.maxActiveLobbies)];
+  if (copy.id === "rookie") return ["Cari lomba dan seminar", ...quota];
+  if (copy.id === "contender") {
+    return ["Semua fitur Rookie", ...quota, `Berlaku ${plan.durationDays} hari per pembayaran`];
+  }
+  return [
     "Semua fitur Contender",
-    "Kupon Sesi Mentoring Rp50.000",
-    "Kupon berlaku 30 hari setelah terbit",
-    "Badge Champion di profil",
-  ],
-  orderTitle: "Champion · sekali beli",
-  orderRows: [
-    ["Isi paket", "Semua fitur Contender + satu kupon Rp50.000 tiap bulan"],
-    ["Periode pertama", "12 Des 2026 – 11 Jan 2027"],
-    ["Kupon Sesi Mentoring", "Satu kupon berlaku 30 hari sejak pembelian berhasil."],
-    [
-      "Perpanjangan",
-      "Diperpanjang otomatis tiap bulan. Pengingat dikirim H-3, bisa dibatalkan kapan saja.",
-    ],
-  ],
-  paymentNote: "Status aktif setelah pembayaran terkonfirmasi.",
-};
-
-export const PLANS: Plan[] = [ROOKIE, CONTENDER, CHAMPION];
-
-export function findPaidPlan(id: string | null): PaidPlan | undefined {
-  return [CONTENDER, CHAMPION].find((plan) => plan.id === id);
+    `Kupon Sesi Mentoring ${formatRupiah(CHAMPION_COUPON.amount)}`,
+    `Kupon berlaku ${CHAMPION_COUPON.days} hari setelah terbit`,
+    `Berlaku ${plan.durationDays} hari per pembayaran`,
+  ];
 }
 
-export const CURRENT_PLAN_ID: PlanId = "rookie";
-
-/** Pemakaian sengaja kosong: belum disambungkan ke bookmark maupun lobby asli. */
-export const PLAN_USAGE = [
-  { label: "Bookmark lomba", used: 0, limit: 5 },
-  { label: "Lobby aktif", used: 0, limit: 1 },
-];
-
-/** Urutan nilai: Rookie, Contender, Champion. */
-export const COMPARISON_ROWS: [benefit: string, rookie: string, contender: string, champion: string][] = [
-  ["Harga", "Gratis", "Rp29.000/bulan", "Rp75.000 / 30 hari"],
-  ["Bookmark", "5 lomba", "Tanpa batas", "Tanpa batas"],
-  ["Lobby aktif", "1 lobby", "5 lobby", "5 lobby"],
-  ["Badge profil", "—", "Badge Contender", "Badge Champion"],
-  ["Rekomendasi lobby & anggota", "—", "Ya", "Ya"],
-  ["Kupon mentoring", "—", "—", "1 × Rp50.000 · berlaku 30 hari"],
-];
+export const planPeriod = (plan: ServerPlan) =>
+  plan.price === 0 ? "selamanya" : `/ ${plan.durationDays} hari`;
 
 export const MENTOR_PRICES = [
   { name: "Mentor Buddy", price: 60_000 },
   { name: "Mentor Ace", price: 80_000 },
   { name: "Mentor Veteran", price: 110_000 },
-];
-
-export const VALLET = { balance: 30_000, maxPerOrder: 20_000 };
-
-export interface PaymentMethod {
-  id: "qris" | "va" | "ewallet";
-  name: string;
-  description: string;
-  /** Biaya admin dummy. */
-  fee: number;
-  instruction: string;
-}
-
-export const PAYMENT_METHODS: PaymentMethod[] = [
-  {
-    id: "qris",
-    name: "QRIS",
-    description: "Pindai dengan m-banking atau e-wallet apa pun.",
-    fee: 0,
-    instruction: "Pindai kode QRIS di halaman pembayaran.",
-  },
-  {
-    id: "va",
-    name: "Virtual Account",
-    description: "Transfer bank lewat nomor rekening virtual.",
-    fee: 4_000,
-    instruction: "Transfer ke nomor Virtual Account di halaman pembayaran.",
-  },
-  {
-    id: "ewallet",
-    name: "E-wallet",
-    description: "GoPay, OVO, DANA, atau ShopeePay.",
-    fee: 1_500,
-    instruction: "Setujui tagihan di aplikasi e-wallet kamu.",
-  },
 ];
 
 export function formatRupiah(amount: number): string {

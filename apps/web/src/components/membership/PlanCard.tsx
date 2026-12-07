@@ -1,7 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { LineIllustration } from "@/components/lomba/LineIllustration";
-import { formatRupiah, type Plan, type PlanId } from "@/data/membership";
+import { formatRupiah, planFeatures, planPeriod, type PlanCopy, type PlanId } from "@/data/membership";
+import type { ServerPlan } from "@/lib/membership";
 import { cn } from "@/lib/utils";
 
 const CTA =
@@ -75,8 +76,20 @@ function Decoration({ id }: { id: PlanId }) {
   );
 }
 
-export function PlanCard({ plan, current }: { plan: Plan; current: boolean }) {
+export function PlanCard({
+  copy: plan,
+  server,
+  current,
+  blocked,
+}: {
+  copy: PlanCopy;
+  server: ServerPlan;
+  current: boolean;
+  /** Alasan paket tidak bisa dibeli, mis. sudah Champion. */
+  blocked?: string;
+}) {
   const theme = THEMES[plan.id];
+  const features = planFeatures(plan, server);
 
   return (
     <article
@@ -113,15 +126,15 @@ export function PlanCard({ plan, current }: { plan: Plan; current: boolean }) {
                 theme.title,
               )}
             >
-              {formatRupiah(plan.price)}
+              {server.price === 0 ? "Gratis" : formatRupiah(server.price)}
             </span>
-            <span className={cn("text-sm leading-5 font-normal", theme.muted)}>{plan.period}</span>
+            <span className={cn("text-sm leading-5 font-normal", theme.muted)}>{planPeriod(server)}</span>
           </p>
           <p className={cn("text-sm leading-5 font-normal", theme.muted)}>{plan.description}</p>
         </div>
 
         <ul className="flex flex-col gap-3">
-          {plan.features.map((feature) => (
+          {features.map((feature) => (
             <li key={feature} className="flex items-start gap-2.5">
               <img alt="" src={theme.check} width={20} height={20} className="shrink-0" />
               <span className={cn("text-sm leading-5 font-normal", theme.muted)}>{feature}</span>
@@ -131,6 +144,12 @@ export function PlanCard({ plan, current }: { plan: Plan; current: boolean }) {
 
         {current ? (
           <p className={cn(CTA, "mt-auto", theme.cta)}>Paket kamu saat ini</p>
+        ) : !plan.checkout ? (
+          <p className={cn("mt-auto text-center text-sm leading-5", theme.muted)}>
+            Kembali ke paket ini otomatis saat masa aktif paket berbayar habis.
+          </p>
+        ) : blocked ? (
+          <p className={cn(CTA, "mt-auto opacity-70", theme.cta)}>{blocked}</p>
         ) : (
           <Link
             href={`/membership/checkout?paket=${plan.id}`}
