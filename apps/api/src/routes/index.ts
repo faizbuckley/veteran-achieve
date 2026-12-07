@@ -12,6 +12,7 @@ import {
   mentorSessionRouter, mentoringRouter, mentoringSessionRouter,
 } from "./mentoring.js";
 import { adminReportRouter, reportRouter } from "./reports.js";
+import { membershipRouter, paymentRouter } from "./membership.js";
 
 export const apiRouter = Router();
 
@@ -34,3 +35,5 @@ apiRouter.use("/mentor-sessions", mentorSessionRouter);
 apiRouter.use("/admin/mentor-payouts", adminPayoutRouter);
 apiRouter.use("/reports", reportRouter);
 apiRouter.use("/admin/team-reports", adminReportRouter);
+apiRouter.use("/membership", membershipRouter);
+apiRouter.use("/payments", paymentRouter);
