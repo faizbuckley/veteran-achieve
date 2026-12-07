@@ -1,26 +1,38 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element */
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BrandLogo } from "@/components/ui/navbar";
+import { LogoutModal } from "@/components/ui/logout-alert";
+import { AccountLink } from "@/components/ui/account-link";
 import {
+  Bell,
   Bookmark,
   Calendar,
+  Clock,
   Crown,
   FileText,
   Flag,
   GraduationCap,
+  LayoutDashboard,
   LogOut,
-  Menu,
   Mic,
   PanelLeftClose,
+  PanelLeftOpen,
   Trophy,
   Users,
+  Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useMentorDashboard } from "@/hooks/useMentorDashboard";
+import { isMentor } from "@/lib/mentor-dashboard";
+import { TIER_LABEL } from "@/lib/mentors";
 import { cn } from "@/lib/utils";
+
+// Figma: komponen "Sidebar Aplikasi" (node 341:3628). Terbuka 224px, tertutup 72px.
 
 export interface SidebarProps {
   open: boolean;
@@ -32,8 +44,12 @@ interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
-  badge?: string;
+  /** Menu Paket: kartu emas dengan pil. */
   highlight?: boolean;
+  /** Aktif hanya bila alamatnya sama persis (Dashboard mentor). */
+  exact?: boolean;
+  /** Halaman belum dibangun: tampil tapi tidak bisa dibuka. */
+  soon?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -41,35 +57,72 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Daftar Lomba", href: "/lomba", icon: Trophy },
   { label: "Cari Tim", href: "/cari-tim", icon: Users },
   { label: "Cari Mentor", href: "/cari-mentor", icon: GraduationCap },
-  { label: "Sesi Mentoring", href: "/mentoring", icon: Calendar },
+  { label: "Jadwal Sesi", href: "/mentoring", icon: Calendar },
   { label: "Lomba Saya", href: "/lomba-saya", icon: FileText },
   { label: "Bookmark", href: "/bookmark", icon: Bookmark },
   { label: "Seminar", href: "/seminar", icon: Mic },
-  {
-    label: "Paket & Membership",
-    href: "/membership",
-    icon: Crown,
-    badge: "Upgrade",
-    highlight: true,
-  },
+  { label: "Notifikasi", href: "/notifikasi", icon: Bell },
+  { label: "Paket", href: "/membership", icon: Crown, highlight: true },
 ];
+
+/** Hanya untuk akun mentor: pintu masuk ke mode mentor dari sidebar mahasiswa. */
+const MENTOR_ENTRY: NavItem = { label: "Mode Mentor", href: "/mentor", icon: LayoutDashboard, exact: true };
+
+// Figma: "Sidebar Mentor" (instance di 15. Dashboard dan Ketersediaan Mentor).
+const MENTOR_NAV_ITEMS: NavItem[] = [
+  { label: "Dashboard", href: "/mentor", icon: Flag, exact: true },
+  { label: "Lomba Dibimbing", href: "/mentor/lomba", icon: Trophy, soon: true },
+  { label: "Permintaan Sesi", href: "/mentor#permintaan", icon: FileText },
+  { label: "Ketersediaan", href: "/mentor/ketersediaan", icon: Calendar },
+  { label: "Riwayat Sesi", href: "/mentor/riwayat", icon: Clock, soon: true },
+  { label: "Honor", href: "/mentor/honor", icon: Wallet, soon: true },
+];
+
+const PANEL =
+  "flex h-screen flex-col justify-between gap-6 rounded-r-[20px] border-y border-r border-[#eadfe2] bg-[#fcf6f2] py-6 shadow-[16px_24px_24px_rgba(74,13,31,0.05),6px_8px_12px_rgba(74,13,31,0.08),1px_1px_1px_rgba(74,13,31,0.06)]";
+const FOCUS = "outline-none focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40";
 
 export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const displayName = user?.name || "Pengguna";
-  const campusOrEmail = user?.campus?.name
-    ? `Mahasiswa ${user.campus.name}`
-    : user?.email || "";
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setIsLoggingOut(false);
+      setShowLogoutModal(false);
+    }
+  };
 
-  const initials =
-    displayName
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 1)
-      .map((part) => part[0]?.toUpperCase())
-      .join("") || "U";
+  const { data: mentor } = useMentorDashboard();
+  const mentorAccount = isMentor(user);
+  const mentorMode = mentorAccount && (pathname === "/mentor" || !!pathname?.startsWith("/mentor/"));
+  const items = mentorMode
+    ? MENTOR_NAV_ITEMS
+    : mentorAccount
+      ? [...NAV_ITEMS.slice(0, -1), MENTOR_ENTRY, NAV_ITEMS[NAV_ITEMS.length - 1]!]
+      : NAV_ITEMS;
+
+  const isActive = (item: Pick<NavItem, "href" | "exact">) =>
+    pathname === item.href || (!item.exact && !!pathname?.startsWith(`${item.href}/`));
+  const onProfile = isActive({ href: "/profil" });
+
+  const account: AccountInfo = {
+    name: user?.name || "Pengguna",
+    subtitle: mentorMode
+      ? mentor
+        ? `Mentor · ${TIER_LABEL[mentor.tier]}`
+        : "Mentor"
+      : user?.campus?.name
+        ? `Mahasiswa ${user.campus.name}`
+        : user?.email || "",
+    avatarUrl: user?.avatarUrl ?? null,
+  };
+  const askLogout = () => setShowLogoutModal(true);
 
   return (
     <>
@@ -78,286 +131,295 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
         id="app-sidebar"
         aria-label="Navigasi utama"
         className={cn(
-          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-rose-100/90 bg-white py-4 text-slate-700 transition-all duration-200 md:flex",
-          open ? "w-64 px-3" : "w-16 items-center px-2",
+          PANEL,
+          "sticky top-0 z-30 hidden shrink-0 transition-[width] duration-200 md:flex",
+          open ? "w-56 px-4" : "w-18 items-center px-4",
         )}
       >
-        {/* Top Bar */}
-        <div
+        <div className={cn("flex min-h-0 w-full flex-1 flex-col gap-8", !open && "items-center")}>
+          <Logo collapsed={!open} />
+          <NavList items={items} isActive={isActive} collapsed={!open} />
+        </div>
+
+        <AccountCard account={account} active={onProfile} collapsed={!open} onLogout={askLogout} />
+
+        {/* Figma: "Tombol buka-tutup", menempel di tepi kanan sidebar. */}
+        <button
+          type="button"
+          onClick={onToggle}
+          title={open ? "Ciutkan sidebar" : "Buka sidebar"}
+          aria-label={open ? "Ciutkan sidebar" : "Buka sidebar"}
+          aria-expanded={open}
           className={cn(
-            "mb-4 flex shrink-0 items-center",
-            open ? "justify-between px-2" : "justify-center",
+            "absolute top-[39px] -right-[14px] flex size-7 items-center justify-center rounded-[14px] border border-[#eadfe2] bg-white text-[#9b1b3d] shadow-[0_1px_3px_rgba(28,18,23,0.08)] transition hover:bg-[#fdf0f3]",
+            FOCUS,
           )}
         >
-          {open && (
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 items-center justify-center rounded-lg bg-card text-sm font-bold text-white shadow-sm">
-                <BrandLogo />
-              </div>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={onToggle}
-            title={open ? "Ciutkan sidebar" : "Buka sidebar"}
-            aria-label={open ? "Ciutkan sidebar" : "Buka sidebar"}
-            aria-expanded={open}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 transition hover:bg-rose-50 hover:text-[#991B22]"
-          >
-            {open ? (
-              <PanelLeftClose className="h-4 w-4" strokeWidth={1.8} />
-            ) : (
-              <Menu className="h-5 w-5" strokeWidth={1.8} />
-            )}
-          </button>
-        </div>
-
-        {/* Daftar Menu Navigasi */}
-        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-          {NAV_ITEMS.map((item) => {
-            const IconComponent = item.icon;
-            const isActive =
-              pathname === item.href || pathname?.startsWith(`${item.href}/`);
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                title={!open ? item.label : undefined}
-                aria-label={item.label}
-                className={cn(
-                  "group relative flex items-center rounded-xl py-2.5 text-[13px] font-medium transition",
-                  open ? "justify-between gap-2 px-3" : "h-10 w-10 justify-center",
-                  item.highlight
-                    ? cn(
-                        "border border-amber-300/80 bg-gradient-to-r from-amber-100/90 via-amber-50 to-orange-100/80 font-semibold text-amber-950 shadow-[0_2px_10px_rgba(245,158,11,0.14)] hover:brightness-98",
-                        isActive && "ring-2 ring-amber-400/70",
-                      )
-                    : isActive
-                      ? "bg-rose-50 font-semibold text-[#991B22]"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex min-w-0 items-center",
-                    open ? "gap-3" : "justify-center",
-                  )}
-                >
-                  <IconComponent
-                    className={cn(
-                      "h-4 w-4 shrink-0",
-                      item.highlight
-                        ? "text-amber-700"
-                        : isActive
-                          ? "text-[#991B22]"
-                          : "text-slate-500 group-hover:text-slate-800",
-                    )}
-                    strokeWidth={1.8}
-                  />
-                  {open && <span className="truncate">{item.label}</span>}
-                </span>
-
-                {open && item.badge && (
-                  <span className="shrink-0 rounded-full bg-[#991B22] px-2 py-0.5 text-[10px] font-semibold text-white">
-                    {item.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Bawah */}
-        <div className="mt-3 shrink-0 border-t border-slate-100 pt-3">
           {open ? (
-            <div className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5">
-              <div className="flex min-w-0 items-center gap-2.5">
-                {user?.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={user.avatarUrl}
-                    alt={displayName}
-                    referrerPolicy="no-referrer"
-                    className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-rose-200"
-                  />
-                ) : (
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-[#991B22]">
-                    {initials}
-                  </div>
-                )}
-
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold text-slate-900">
-                    {displayName}
-                  </p>
-                  {campusOrEmail && (
-                    <p className="truncate text-[11px] text-slate-500">
-                      {campusOrEmail}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={logout}
-                title="Keluar akun"
-                aria-label="Keluar akun"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
-              >
-                <LogOut className="h-4 w-4" strokeWidth={1.8} />
-              </button>
-            </div>
+            <PanelLeftClose aria-hidden="true" className="size-4" strokeWidth={1.8} />
           ) : (
-            <div className="flex flex-col items-center gap-2">
-              {user?.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={user.avatarUrl}
-                  alt={displayName}
-                  title={displayName}
-                  referrerPolicy="no-referrer"
-                  className="h-8 w-8 rounded-full object-cover ring-1 ring-rose-200"
-                />
-              ) : (
-                <div
-                  title={displayName}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-[#991B22]"
-                >
-                  {initials}
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={logout}
-                title="Keluar akun"
-                aria-label="Keluar akun"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
-              >
-                <LogOut className="h-4 w-4" strokeWidth={1.8} />
-              </button>
-            </div>
+            <PanelLeftOpen aria-hidden="true" className="size-4" strokeWidth={1.8} />
           )}
-        </div>
+        </button>
       </aside>
 
-      {/* MOBILE */}
+      {/* MOBILE: isi drawer sama dengan sidebar terbuka. */}
       <aside
         aria-label="Navigasi mobile"
         className={cn(
-          "fixed top-0 left-0 z-50 flex h-screen w-64 flex-col border-r border-white/60 bg-white/85 px-3 py-5 text-slate-700 shadow-[0_20px_50px_rgba(15,23,42,0.16)] backdrop-blur-2xl transition-transform duration-300 ease-out md:hidden",
+          PANEL,
+          "fixed top-0 left-0 z-50 w-56 px-4 transition-transform duration-300 ease-out md:hidden",
           open ? "pointer-events-auto translate-x-0" : "pointer-events-none -translate-x-full",
         )}
       >
-        <div className="mb-5 flex shrink-0 items-center justify-between px-2">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 items-center justify-center rounded-lg bg-card text-sm font-bold text-white shadow-sm">
-              <BrandLogo />
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup sidebar"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
-          >
-            <X className="h-4 w-4" strokeWidth={2} />
-          </button>
-        </div>
-
-        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
-          {NAV_ITEMS.map((item) => {
-            const IconComponent = item.icon;
-            const isActive =
-              pathname === item.href || pathname?.startsWith(`${item.href}/`);
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onClose}
-                className={cn(
-                  "flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition",
-                  item.highlight
-                    ? cn(
-                        "border border-amber-300/80 bg-gradient-to-r from-amber-100/90 via-amber-50 to-orange-100/80 font-semibold text-amber-950 shadow-[0_2px_10px_rgba(245,158,11,0.14)] hover:brightness-98",
-                        isActive && "ring-2 ring-amber-400/70",
-                      )
-                    : isActive
-                      ? "bg-rose-50/90 font-semibold text-[#991B22]"
-                      : "text-slate-600 hover:bg-white/80 hover:text-slate-900",
-                )}
-              >
-                <span className="flex min-w-0 items-center gap-3">
-                  <IconComponent
-                    className={cn(
-                      "h-4 w-4 shrink-0",
-                      item.highlight
-                        ? "text-amber-700"
-                        : isActive
-                          ? "text-[#991B22]"
-                          : "text-slate-500",
-                    )}
-                    strokeWidth={1.8}
-                  />
-                  <span className="truncate">{item.label}</span>
-                </span>
-
-                {item.badge && (
-                  <span className="shrink-0 rounded-full bg-[#991B22] px-2 py-0.5 text-[10px] font-semibold text-white">
-                    {item.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="mt-3 shrink-0 border-t border-slate-200/70 pt-3">
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-white/60 px-2 py-1.5">
-            <div className="flex min-w-0 items-center gap-2.5">
-              {user?.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={user.avatarUrl}
-                  alt={displayName}
-                  referrerPolicy="no-referrer"
-                  className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-rose-200"
-                />
-              ) : (
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-[#991B22]">
-                  {initials}
-                </div>
-              )}
-
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-bold text-slate-900">
-                  {displayName}
-                </p>
-                {campusOrEmail && (
-                  <p className="truncate text-[11px] text-slate-500">
-                    {campusOrEmail}
-                  </p>
-                )}
-              </div>
-            </div>
-
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-8">
+          <div className="flex items-center justify-between gap-2">
+            <Logo />
             <button
               type="button"
-              onClick={logout}
-              title="Keluar akun"
-              aria-label="Keluar akun"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-[#991B22]"
+              onClick={onClose}
+              aria-label="Tutup sidebar"
+              className={cn(
+                "flex size-8 shrink-0 items-center justify-center rounded-full text-[#5c4b50] transition hover:bg-white hover:text-[#9b1b3d]",
+                FOCUS,
+              )}
             >
-              <LogOut className="h-4 w-4" strokeWidth={1.8} />
+              <X aria-hidden="true" className="size-4" strokeWidth={2} />
             </button>
           </div>
+          <NavList items={items} isActive={isActive} onNavigate={onClose} />
         </div>
+
+        <AccountCard account={account} active={onProfile} onLogout={askLogout} onNavigate={onClose} />
       </aside>
+
+      <LogoutModal
+        isOpen={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        onConfirm={handleConfirmLogout}
+        isLoading={isLoggingOut}
+      />
     </>
+  );
+}
+
+/** Figma: "Logo/VAchieve" 150px. Saat tertutup hanya tanda centang V dari wordmark yang sama. */
+function Logo({ collapsed = false }: { collapsed?: boolean }) {
+  return (
+    <Link
+      href="/"
+      aria-label="Veteran Achieve, ke halaman utama"
+      className={cn("flex h-[58px] shrink-0 items-center justify-center rounded-lg", FOCUS, !collapsed && "px-[1.3px]")}
+    >
+      {collapsed ? (
+        <img src="/img/sidebar/mark-vachieve.svg" alt="" width={28} height={34.2225} className="block" />
+      ) : (
+        <img src="/img/sidebar/wordmark-vachieve.svg" alt="" width={147.42} height={34.2225} className="block" />
+      )}
+    </Link>
+  );
+}
+
+function NavList({
+  items,
+  isActive,
+  collapsed = false,
+  onNavigate,
+}: {
+  items: NavItem[];
+  isActive: (item: NavItem) => boolean;
+  collapsed?: boolean;
+  onNavigate?: () => void;
+}) {
+  return (
+    <nav className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1">
+      <ul className={cn("flex flex-col gap-1.5", collapsed && "items-center")}>
+        {items.map((item) => (
+          <li key={item.href} className={collapsed ? "w-10" : "w-full"}>
+            {item.highlight ? (
+              <PaketLink item={item} active={isActive(item)} collapsed={collapsed} onNavigate={onNavigate} />
+            ) : (
+              <MenuLink item={item} active={isActive(item)} collapsed={collapsed} onNavigate={onNavigate} />
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+interface LinkProps {
+  item: NavItem;
+  active: boolean;
+  collapsed: boolean;
+  onNavigate?: () => void;
+}
+
+/** Figma: "Navigation / Sidebar Item". Aktif = latar putih dengan garis jingga. */
+function MenuLink({ item, active, collapsed, onNavigate }: LinkProps) {
+  const Icon = item.icon;
+  if (item.soon) {
+    // Halaman belum dibangun: tetap tampil sesuai Figma, tapi tidak bisa diklik.
+    return (
+      <span
+        aria-disabled="true"
+        title={`${item.label} segera hadir`}
+        className={cn(
+          "flex h-11 cursor-not-allowed items-center rounded-lg border border-transparent text-sm leading-5 font-semibold text-[#5c4b50]/60",
+          collapsed ? "w-10 justify-center" : "w-full gap-3 px-3",
+        )}
+      >
+        <Icon aria-hidden="true" className="size-5 shrink-0 text-[#9b1b3d]/50" strokeWidth={1.8} />
+        {!collapsed && (
+          <>
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            <span className="shrink-0 rounded-full bg-white px-1.5 py-0.5 text-[10px] leading-3 font-semibold text-[#7d6a70]">
+              Segera
+            </span>
+          </>
+        )}
+        {collapsed && <span className="sr-only">{item.label}, segera hadir</span>}
+      </span>
+    );
+  }
+  return (
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      title={collapsed ? item.label : undefined}
+      aria-label={collapsed ? item.label : undefined}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex h-11 items-center rounded-lg border text-sm leading-5 font-semibold transition-colors",
+        FOCUS,
+        collapsed ? "w-10 justify-center" : "w-full gap-3 px-3",
+        active
+          ? "border-[rgba(234,145,93,0.7)] bg-white text-[#7a1530]"
+          : "border-transparent text-[#5c4b50] hover:bg-white/70 hover:text-[#7a1530]",
+      )}
+    >
+      <Icon aria-hidden="true" className="size-5 shrink-0 text-[#9b1b3d]" strokeWidth={1.8} />
+      {!collapsed && <span className="truncate">{item.label}</span>}
+    </Link>
+  );
+}
+
+/** Figma: "Menu Paket Sorotan". Default berpil "Upgrade", aktif berpil "Aktif". */
+function PaketLink({ item, active, collapsed, onNavigate }: LinkProps) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      title={collapsed ? item.label : undefined}
+      aria-label={collapsed ? item.label : undefined}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex h-11 items-center rounded-xl bg-linear-to-r text-[#4a0e1e] transition",
+        FOCUS,
+        collapsed ? "w-10 justify-center" : "w-[190px] max-w-full gap-2.5 pr-2.5 pl-3",
+        active
+          ? "border-2 border-[#9b1b3d] from-[#ffc857] to-[#f8d3b8] shadow-[0_4px_4px_rgba(255,200,87,0.28)]"
+          : "border border-[#ffc857] from-[rgba(255,200,87,0.55)] to-[rgba(248,211,184,0.55)] shadow-[0_1px_4px_rgba(255,200,87,0.28)] hover:from-[rgba(255,200,87,0.75)] hover:to-[rgba(248,211,184,0.75)]",
+      )}
+    >
+      <Icon aria-hidden="true" className="size-5 shrink-0" strokeWidth={1.8} />
+      {!collapsed && (
+        <>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{item.label}</span>
+          <span className="shrink-0 rounded-full bg-[#9b1b3d] px-[7px] py-0.5 text-[10px] font-bold text-white">
+            {active ? "Aktif" : "Upgrade"}
+          </span>
+        </>
+      )}
+    </Link>
+  );
+}
+
+interface AccountInfo {
+  name: string;
+  subtitle: string;
+  avatarUrl: string | null;
+}
+
+/** Figma: "Kartu akun". Kartu menuju profil; tombol keluar tetap tersedia. */
+function AccountCard({
+  account,
+  active,
+  collapsed = false,
+  onLogout,
+  onNavigate,
+}: {
+  account: AccountInfo;
+  active: boolean;
+  collapsed?: boolean;
+  onLogout: () => void;
+  onNavigate?: () => void;
+}) {
+  const initial = account.name.trim()[0]?.toUpperCase() || "U";
+  const avatar = account.avatarUrl ? (
+    <img
+      src={account.avatarUrl}
+      alt=""
+      referrerPolicy="no-referrer"
+      className="size-[38px] shrink-0 rounded-full border border-[#fbdde4] object-cover"
+    />
+  ) : (
+    <span className="flex size-[38px] shrink-0 items-center justify-center rounded-full border border-[#fbdde4] bg-white text-base leading-6 font-semibold text-[#7a1530]">
+      {initial}
+    </span>
+  );
+
+  const logoutButton = (
+    <button
+      type="button"
+      onClick={onLogout}
+      title="Keluar akun"
+      aria-label="Keluar akun"
+      className={cn(
+        "flex size-8 shrink-0 items-center justify-center rounded-lg text-[#5c4b50] transition hover:bg-white hover:text-[#9b1b3d]",
+        FOCUS,
+      )}
+    >
+      <LogOut aria-hidden="true" className="size-4" strokeWidth={1.8} />
+    </button>
+  );
+
+  const card = cn(
+    "rounded-2xl border border-[#9b1b3d] transition-colors",
+    active ? "bg-[rgba(155,27,61,0.12)]" : "bg-[rgba(155,27,61,0.05)]",
+  );
+
+  if (collapsed) {
+    return (
+      <div className="flex shrink-0 flex-col items-center gap-2">
+        {/* Tertutup: cukup foto profil, tanpa kartu bergaris. */}
+        <AccountLink
+          onClick={onNavigate}
+          className={cn(
+            "justify-center rounded-full bg-transparent hover:bg-transparent",
+            active && "ring-2 ring-[#9b1b3d] ring-offset-2 ring-offset-[#fcf6f2]",
+          )}
+        >
+          {avatar}
+        </AccountLink>
+        {logoutButton}
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn(card, "flex w-full shrink-0 items-center gap-1 py-3 pr-1.5 pl-2.5")}>
+      <AccountLink onClick={onNavigate} className="flex-1 gap-2.5 rounded-xl bg-transparent hover:bg-transparent">
+        {avatar}
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="truncate text-sm leading-5 font-semibold text-[#1c1316]">{account.name}</span>
+          {account.subtitle && (
+            <span className="truncate text-xs leading-4 font-medium text-[#5c4b50]">{account.subtitle}</span>
+          )}
+        </span>
+      </AccountLink>
+      {logoutButton}
+    </div>
   );
 }

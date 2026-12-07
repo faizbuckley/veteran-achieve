@@ -4,9 +4,8 @@ import { cn } from "@/lib/utils";
 
 type BrandLogoProps = {
   onClick?: () => void;
-  /** Ukuran logo; default setinggi 32px. */
   className?: string;
-  /** false untuk logo dekoratif (mis. di dalam ilustrasi) yang tidak boleh bisa diklik. */
+  /** false untuk logo dekoratif */
   linked?: boolean;
 };
 
@@ -20,7 +19,7 @@ export default function BrandLogo({
       src="/img/logo-vachive.png"
       alt="Logo Veteran Achieve"
       className={cn(
-        "h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-105",
+        "h-8 w-auto object-contain transition-transform duration-200",
         className,
       )}
     />

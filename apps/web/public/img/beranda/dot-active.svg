@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="28" viewBox="0 0 24 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Button / Carousel Dot">
+<mask id="stroke0_0_502" fill="white">
+<path d="M0 12C0 5.37258 5.37258 0 12 0V0C18.6274 0 24 5.37258 24 12V16C24 22.6274 18.6274 28 12 28V28C5.37258 28 0 22.6274 0 16V12Z"/>
+</mask>
+<path id="Latar indikator" d="M12 28V28C18.6274 28 24 22.6274 24 16V12C24 5.37258 18.6274 0 12 0V0C5.37258 0 0 5.37258 0 12V16C0 22.6274 5.37258 28 12 28Z" stroke-width="2" stroke="white" mask="url(#stroke0_0_502)"/>
+<circle id="Titik" cx="12" cy="14" r="4" fill="white"/>
+</g>
+</svg>
