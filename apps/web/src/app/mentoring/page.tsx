@@ -1,11 +1,16 @@
-import { ComingSoonModule } from "@/components/ui/coming-soon-module";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { JadwalSesiView } from "@/components/mentoring/JadwalSesiView";
 
-export default function MentoringPage() {
+export const metadata: Metadata = {
+  title: "Jadwal Sesi — Veteran Achieve",
+};
+
+export default function JadwalSesiPage() {
+  // JadwalSesiView membaca ?id= lewat useSearchParams(), jadi wajib di dalam Suspense.
   return (
-    <ComingSoonModule
-      title="Sesi Mentoring"
-      description="Penjadwalan dan riwayat sesi mentoring bersama mentor sedang disiapkan untuk mendukung persiapan kompetisi timmu."
-      badge="Coming Soon · Mentoring"
-    />
+    <Suspense fallback={null}>
+      <JadwalSesiView />
+    </Suspense>
   );
 }

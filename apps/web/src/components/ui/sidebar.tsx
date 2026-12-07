@@ -209,10 +209,12 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
 
 /** Figma: "Logo/VAchieve" 150px. Saat tertutup hanya tanda centang V dari wordmark yang sama. */
 export function Logo({ collapsed = false }: { collapsed?: boolean }) {
+  // Sudah login: logo kembali ke Beranda, bukan landing page.
+  const { user } = useAuth();
   return (
     <Link
-      href="/"
-      aria-label="Veteran Achieve, ke halaman utama"
+      href={user ? "/beranda" : "/"}
+      aria-label={user ? "Veteran Achieve, ke Beranda" : "Veteran Achieve, ke halaman utama"}
       className={cn("flex h-[58px] shrink-0 items-center justify-center rounded-lg", FOCUS, !collapsed && "px-[1.3px]")}
     >
       {collapsed ? (
