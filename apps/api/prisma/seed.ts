@@ -148,17 +148,32 @@ async function main() {
       sessionsPerPeriod: 0,
     },
   });
+  // Kode PRO dipakai untuk paket Captain (PRD v0.11), supaya data yang sudah ada tetap cocok.
   await prisma.plan.upsert({
     where: { code: "PRO" },
-    update: {},
+    update: { name: "Captain", price: 29000, maxBookmarks: null, maxActiveLobbies: 5 },
     create: {
       code: "PRO",
-      name: "Pro",
+      name: "Captain",
       price: 29000,
       durationDays: 30,
       maxBookmarks: null,
       maxActiveLobbies: 5,
       sessionsPerPeriod: 1,
+    },
+  });
+  // Champion: Captain plus kupon mentoring Rp50.000 tiap pembayaran (FR-29, FR-72).
+  await prisma.plan.upsert({
+    where: { code: "CHAMPION" },
+    update: { name: "Champion", price: 75000, maxBookmarks: null, maxActiveLobbies: 5 },
+    create: {
+      code: "CHAMPION",
+      name: "Champion",
+      price: 75000,
+      durationDays: 30,
+      maxBookmarks: null,
+      maxActiveLobbies: 5,
+      sessionsPerPeriod: 0,
     },
   });
 

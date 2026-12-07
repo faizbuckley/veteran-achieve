@@ -24,6 +24,8 @@ const schema = z.object({
         .filter(Boolean),
     ),
   MIDTRANS_SERVER_KEY: z.string().default(""),
+  // Secret penanda tangan webhook pembayaran simulasi (FR-31, NFR-2). Kosong = webhook menolak semua.
+  PAYMENT_WEBHOOK_SECRET: z.string().default(""),
 });
 
 const parsed = schema.safeParse(process.env);

@@ -221,6 +221,7 @@ model User {
   kegiatanParticipations KegiatanParticipant[]
   subscriptions      Subscription[]
   transactions       Transaction[]
+  mentoringCoupons   MentoringCoupon[]
   bookedSessions     MentoringSession[]
   mentoringsCreated  Mentoring[] @relation("MentoringCreatedBy")
   lobbyMessages      LobbyMessage[] @relation("LobbyMessageAuthor")
@@ -599,6 +600,7 @@ model Transaction {
   createdAt  DateTime      @default(now())
 
   subscription  Subscription?
+  coupon        MentoringCoupon?
   webhookEvents WebhookEvent[]
 
   @@index([userId, createdAt])
@@ -615,6 +617,21 @@ model WebhookEvent {
   payload        Json
   processedAt    DateTime?
   receivedAt     DateTime     @default(now())
+}
+
+// Kupon mentoring dari membership Champion (FR-72). Hanya milik pemilik, satu kupon per pembelian.
+model MentoringCoupon {
+  id                  String      @id @default(cuid())
+  userId              String
+  user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount              Int // Rp, 50.000 untuk Champion
+  sourceTransactionId String      @unique
+  sourceTransaction   Transaction @relation(fields: [sourceTransactionId], references: [id])
+  expiresAt           DateTime
+  usedAt              DateTime?
+  createdAt           DateTime    @default(now())
+
+  @@index([userId, expiresAt])
 }
 
 // ───────────────────────── Notifikasi dalam aplikasi ─────────────────────────
