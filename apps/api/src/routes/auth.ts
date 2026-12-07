@@ -39,6 +39,15 @@ class LoginError extends Error {
   }
 }
 
+// Tujuan setelah login bila tidak ada halaman asal: admin ke Panel Admin, selain itu Beranda.
+export async function homeFor(userId: string) {
+  const admin = await prisma.userRole.findUnique({
+    where: { userId_role: { userId, role: Role.ADMIN } },
+    select: { userId: true },
+  });
+  return admin ? "/admin" : "/beranda";
+}
+
 function loginFailed(code: string) {
   return `${env.WEB_ORIGIN}/login?error=${encodeURIComponent(code)}`;
 }
@@ -160,7 +169,7 @@ authRouter.get("/google/callback", rateLimit(20), async (req, res) => {
 
     const user = await resolveUser(payload);
     setSessionCookie(res, signToken(user.id));
-    res.redirect(`${env.WEB_ORIGIN}${returnTo}`);
+    res.redirect(`${env.WEB_ORIGIN}${returnTo === "/" ? await homeFor(user.id) : returnTo}`);
   } catch (err) {
     if (err instanceof LoginError) return res.redirect(loginFailed(err.code));
     console.error("Login Google gagal:", err);

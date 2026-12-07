@@ -20,6 +20,7 @@ import {
   Mic,
   PanelLeftClose,
   PanelLeftOpen,
+  ShieldCheck,
   Trophy,
   Users,
   Wallet,
@@ -28,6 +29,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useMentorDashboard } from "@/hooks/useMentorDashboard";
+import { isAdmin } from "@/lib/admin";
 import { isMentor } from "@/lib/mentor-dashboard";
 import { TIER_LABEL } from "@/lib/mentors";
 import { cn } from "@/lib/utils";
@@ -40,7 +42,7 @@ export interface SidebarProps {
   onClose: () => void;
 }
 
-interface NavItem {
+export interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
@@ -65,6 +67,9 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Paket", href: "/membership", icon: Crown, highlight: true },
 ];
 
+/** Hanya untuk akun admin: pintu masuk ke Panel Admin. */
+const ADMIN_ENTRY: NavItem = { label: "Panel Admin", href: "/admin", icon: ShieldCheck };
+
 /** Hanya untuk akun mentor: pintu masuk ke mode mentor dari sidebar mahasiswa. */
 const MENTOR_ENTRY: NavItem = { label: "Mode Mentor", href: "/mentor", icon: LayoutDashboard, exact: true };
 
@@ -78,9 +83,9 @@ const MENTOR_NAV_ITEMS: NavItem[] = [
   { label: "Honor", href: "/mentor/honor", icon: Wallet, soon: true },
 ];
 
-const PANEL =
+export const PANEL =
   "flex h-screen flex-col justify-between gap-6 rounded-r-[20px] border-y border-r border-[#eadfe2] bg-[#fcf6f2] py-6 shadow-[16px_24px_24px_rgba(74,13,31,0.05),6px_8px_12px_rgba(74,13,31,0.08),1px_1px_1px_rgba(74,13,31,0.06)]";
-const FOCUS = "outline-none focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40";
+export const FOCUS = "outline-none focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40";
 
 export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
   const pathname = usePathname();
@@ -101,11 +106,10 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
   const { data: mentor } = useMentorDashboard();
   const mentorAccount = isMentor(user);
   const mentorMode = mentorAccount && (pathname === "/mentor" || !!pathname?.startsWith("/mentor/"));
+  const entries = [...(mentorAccount ? [MENTOR_ENTRY] : []), ...(isAdmin(user) ? [ADMIN_ENTRY] : [])];
   const items = mentorMode
     ? MENTOR_NAV_ITEMS
-    : mentorAccount
-      ? [...NAV_ITEMS.slice(0, -1), MENTOR_ENTRY, NAV_ITEMS[NAV_ITEMS.length - 1]!]
-      : NAV_ITEMS;
+    : [...NAV_ITEMS.slice(0, -1), ...entries, NAV_ITEMS[NAV_ITEMS.length - 1]!];
 
   const isActive = (item: Pick<NavItem, "href" | "exact">) =>
     pathname === item.href || (!item.exact && !!pathname?.startsWith(`${item.href}/`));
@@ -204,7 +208,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
 }
 
 /** Figma: "Logo/VAchieve" 150px. Saat tertutup hanya tanda centang V dari wordmark yang sama. */
-function Logo({ collapsed = false }: { collapsed?: boolean }) {
+export function Logo({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <Link
       href="/"
@@ -220,7 +224,7 @@ function Logo({ collapsed = false }: { collapsed?: boolean }) {
   );
 }
 
-function NavList({
+export function NavList({
   items,
   isActive,
   collapsed = false,
@@ -336,14 +340,14 @@ function PaketLink({ item, active, collapsed, onNavigate }: LinkProps) {
   );
 }
 
-interface AccountInfo {
+export interface AccountInfo {
   name: string;
   subtitle: string;
   avatarUrl: string | null;
 }
 
 /** Figma: "Kartu akun". Kartu menuju profil; tombol keluar tetap tersedia. */
-function AccountCard({
+export function AccountCard({
   account,
   active,
   collapsed = false,

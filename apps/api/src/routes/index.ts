@@ -13,6 +13,7 @@ import {
 } from "./mentoring.js";
 import { adminReportRouter, reportRouter } from "./reports.js";
 import { membershipRouter, paymentRouter } from "./membership.js";
+import { adminRouter } from "./admin.js";
 
 export const apiRouter = Router();
 
@@ -37,3 +38,5 @@ apiRouter.use("/reports", reportRouter);
 apiRouter.use("/admin/team-reports", adminReportRouter);
 apiRouter.use("/membership", membershipRouter);
 apiRouter.use("/payments", paymentRouter);
+// Didaftarkan terakhir supaya route /admin/* yang lebih spesifik di atas dicek lebih dulu.
+apiRouter.use("/admin", adminRouter);

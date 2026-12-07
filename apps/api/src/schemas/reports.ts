@@ -26,6 +26,7 @@ export const rejectReportInput = z.object({
 
 export const reportListQuery = pageQuery.extend({
   status: z.enum(["PENDING", "APPROVED", "REJECTED"]).optional(),
+  q: z.string().trim().max(100).optional(),
   kind: z.enum(["REGISTERED", "STAGE", "RESULT"]).optional(),
 });
 

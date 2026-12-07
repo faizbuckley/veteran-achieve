@@ -223,15 +223,23 @@ Pembelian dibuka untuk semua pengguna. Satu pengguna hanya punya satu Sesi Mento
 
 | Method | Path | Auth | FR | Catatan |
 |---|---|---|---|---|
-| GET | `/admin/mentor-applications` | A | FR-36 | Berhalaman, filter `status` (`PENDING`, `APPROVED`, `REJECTED`). `files` menandai berkas yang ada |
+| GET | `/admin/overview` | A | FR-36, 37 | Ringkasan Panel Admin: jumlah pengajuan mentor dan hasil lomba yang menunggu, transaksi gagal 24 jam, lomba aktif, daftar "Perlu tindakan", dan pembayaran berhasil bulan ini per paket |
+| GET | `/admin/mentor-applications` | A | FR-36 | Berhalaman, filter `status` (`PENDING`, `APPROVED`, `REJECTED`) dan `q` (nama atau email). `files` menandai berkas yang ada |
 | GET | `/admin/mentor-applications/:id` | A | FR-36 | Detail pengajuan |
 | GET | `/admin/mentor-applications/:id/files/:kind` | A | FR-36 | Unduh berkas: `photo`, `cv`, atau `proof`. Berkas tidak pernah dilayani publik |
-| PATCH | `/admin/mentors/:id` | A | FR-70, 71 | `{ tier?, weeklyQuota?, reason? }`. Harga tetap per tier (Buddy 60.000, Ace 80.000, Veteran 110.000); tidak ada field harga |
+| GET | `/admin/mentors` | A | FR-70 | Berhalaman, filter `tier`, `active` (`true`/`false`), dan `q` (nama atau email). Memuat `price` per tier |
+| PATCH | `/admin/mentors/:id` | A | FR-70, 71 | `{ tier?, weeklyQuota?, reason?, active?, note? }`. Harga tetap per tier (Buddy 60.000, Ace 80.000, Veteran 110.000); tidak ada field harga. `active: false` wajib `note` (3-200 karakter, dicatat di log server); mentor nonaktif hilang dari direktori |
 | POST | `/admin/mentor-applications/:id/approve` | A | FR-36, 70 | `{ tier, weeklyQuota }` wajib. Pengajuan yang sudah diproses dijawab `409`. Bila akun dengan email yang sama sudah ada, peran MENTOR dan `Mentor` dibuat sekarang; akun luar kampus menjadi mentor saat pertama kali login |
 | POST | `/admin/mentor-applications/:id/reject` | A | FR-36 | `{ reason }` wajib, 3-200 karakter. Disimpan sebagai `reviewNote` |
-| GET | `/admin/team-reports` | A | FR-64 | Laporan tim. Filter `status` dan `kind` |
+| GET | `/admin/team-reports` | A | FR-64 | Laporan tim. Filter `status`, `kind`, dan `q` (nama tim atau lomba) |
 | POST | `/admin/team-reports/:id/approve` | A | FR-64 | Hanya hasil akhir yang menunggu. Peserta tim diberi tahu. Prestasi tampil di profil |
 | POST | `/admin/team-reports/:id/reject` | A | FR-64 | `{ reason }` wajib. Tim boleh melapor ulang |
+| GET | `/admin/users` | A | RBAC | Berhalaman, filter `role` dan `q`. Memuat peran, tier mentor, tim yang di-host, dan paket aktif. Akun terhapus tidak ikut |
+| PUT | `/admin/users/:id/admin` | A | RBAC | `{ admin: boolean }`. Memberi atau mencabut peran ADMIN; tidak bisa untuk akun sendiri |
+| GET | `/admin/transactions` | A | FR-37 | Hanya baca. Berhalaman, filter `status` dan `q` (no. transaksi, nama, email). Pending lebih dari 24 jam ditandai Kedaluwarsa lebih dulu. Memuat `lastWebhookAt` |
+| GET | `/admin/transactions/:orderId` | A | FR-37 | Detail transaksi, kupon Champion bila ada, dan semua webhook yang diterima |
+
+`GET /admin/kegiatan` juga menerima `status` (`AKTIF`, `DRAF`, `SELESAI`) dan mengirim `meta.counts` (jumlah per jenis). `GET /admin/mentor-payouts` memuat `mentorTier` dan `sessionCount`.
 
 ### Formulir pendaftaran mentor
 
@@ -257,7 +265,6 @@ Nama field sama dengan form FE (`apply-mentor/validation.ts`). Field berulang (`
 | `consent` | Harus `true` |
 
 Jenis berkas dicek dari isinya (tanda awal PDF, PNG, atau JPEG), bukan dari nama atau tipe yang dikirim klien. Berkas disimpan di Postgres (tabel `MentorFile`, kolom BYTEA), jadi tetap ada setelah deploy ulang. Berkas tidak pernah dilayani publik; hanya admin yang bisa mengunduh lewat route admin.
-| GET | `/admin/transactions` | A | FR-37 | Hanya baca, filter `status` |
 
 ## Catatan implementasi
 

@@ -74,5 +74,5 @@ adminMentorRouter.use(requireAuth, requireRole("ADMIN"));
 // FR-70: tier dan kuota mentor bisa diubah admin kapan saja.
 adminMentorRouter.patch("/:id", async (req, res) => {
   const patch = mentorPatchInput.parse(req.body ?? {});
-  res.json({ data: await updateMentor(String(req.params.id), patch) });
+  res.json({ data: await updateMentor(String(req.params.id), patch, req.user!.id) });
 });

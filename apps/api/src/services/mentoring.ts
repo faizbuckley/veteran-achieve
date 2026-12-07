@@ -733,10 +733,17 @@ export async function listPayouts(status?: "BELUM_DIBAYAR" | "SUDAH_DIBAYAR") {
     orderBy: [{ periodStart: "desc" }, { id: "asc" }],
     select: {
       id: true, periodStart: true, periodEnd: true, gross: true, platformFee: true, honorTotal: true, status: true, paidAt: true,
-      mentor: { select: { id: true, user: { select: { name: true } } } },
+      mentor: { select: { id: true, tier: true, user: { select: { name: true } } } },
+      _count: { select: { sessions: true } },
     },
   });
-  return rows.map(({ mentor, ...r }) => ({ ...r, mentorId: mentor.id, mentorName: mentor.user.name }));
+  return rows.map(({ mentor, _count, ...r }) => ({
+    ...r,
+    mentorId: mentor.id,
+    mentorName: mentor.user.name,
+    mentorTier: mentor.tier,
+    sessionCount: _count.sessions,
+  }));
 }
 
 export async function markPayoutPaid(id: string) {

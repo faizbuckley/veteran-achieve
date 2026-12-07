@@ -115,7 +115,15 @@ const summarySelect = {
 } satisfies Prisma.MentorApplicationSelect;
 
 export async function listApplications(query: z.infer<typeof applicationListQuery>) {
-  const where: Prisma.MentorApplicationWhereInput = query.status ? { status: query.status } : {};
+  const where: Prisma.MentorApplicationWhereInput = {
+    ...(query.status && { status: query.status }),
+    ...(query.q && {
+      OR: [
+        { fullName: { contains: query.q, mode: "insensitive" } },
+        { email: { contains: query.q, mode: "insensitive" } },
+      ],
+    }),
+  };
   const [total, rows] = await Promise.all([
     prisma.mentorApplication.count({ where }),
     prisma.mentorApplication.findMany({
@@ -135,7 +143,7 @@ export async function listApplications(query: z.infer<typeof applicationListQuer
 export async function getApplication(id: string) {
   const row = await prisma.mentorApplication.findUnique({
     where: { id },
-    select: { ...summarySelect, motivation: true, achievements: true, availability: true, meetUrl: true, portfolioUrl: true, nim: true, campusEmail: true, semester: true, gender: true },
+    select: { ...summarySelect, motivation: true, achievements: true, availability: true, meetUrl: true, portfolioUrl: true, nim: true, campusEmail: true, semester: true, gender: true, reason: true },
   });
   if (!row) throw notFound("Pengajuan tidak ditemukan");
   return withFileFlags(row);
@@ -223,13 +231,22 @@ export async function rejectApplication(id: string, reason: string) {
   return { id, status: "REJECTED" as const };
 }
 
-// FR-70: admin mengubah tier dan kuota; hanya berlaku untuk pembelian baru.
-export async function updateMentor(id: string, patch: { tier?: ApproveInput["tier"]; weeklyQuota?: number; reason?: string }) {
+// FR-70: admin mengubah tier dan kuota; hanya berlaku untuk pembelian baru. Admin juga bisa
+// menonaktifkan mentor: listedWhere di services/mentoring.ts menyaring mentor yang tidak aktif.
+export async function updateMentor(
+  id: string,
+  patch: { tier?: ApproveInput["tier"]; weeklyQuota?: number; reason?: string; active?: boolean; note?: string },
+  actorId?: string,
+) {
   const mentor = await prisma.mentor.findUnique({ where: { id }, select: { id: true } });
   if (!mentor) throw notFound("Mentor tidak ditemukan");
+  const { note, ...data } = patch;
+  if (data.active !== undefined) {
+    console.info(`[admin] ${actorId ?? "?"} ${data.active ? "mengaktifkan" : "menonaktifkan"} mentor ${id}${note ? `: ${note}` : ""}`);
+  }
   return prisma.mentor.update({
     where: { id },
-    data: patch,
+    data,
     select: { id: true, userId: true, tier: true, weeklyQuota: true, reason: true, active: true },
   });
 }
