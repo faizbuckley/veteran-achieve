@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Circle } from "lucide-react";
-import { useState } from "react";
+import { Check, Circle, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { getCompetitions } from "@/lib/competitions";
 import { showToast, Toaster } from "@/components/profile/Toast";
 import { reloadMentor, useNow } from "@/hooks/useMentorDashboard";
 import {
@@ -15,6 +16,7 @@ import {
   jakarta,
   removeSlot,
   setAvailability,
+  setMentorCompetitions,
   setTopics,
   slotTime,
   weekStart,
@@ -112,6 +114,7 @@ function Availability({ data }: { data: OwnMentor }) {
 
       <AcceptanceToggle paused={data.paused} />
       <TopicsCard data={data} />
+      <CompetitionsCard data={data} />
       <CapacityCard data={data} />
 
       <div className="flex items-center justify-between gap-2">
@@ -146,7 +149,7 @@ function Availability({ data }: { data: OwnMentor }) {
 /** Syarat agar mentor muncul di Cari Mentor. */
 function Checklist({ checklist }: { checklist: MentorChecklist }) {
   const hint: Partial<Record<keyof MentorChecklist, string>> = {
-    competitions: "Diatur lewat menu Lomba Dibimbing (segera hadir).",
+    competitions: "Pilih di bagian Lomba yang kamu bimbing di bawah.",
     meetUrl: "Diambil dari formulir pendaftaran mentor.",
   };
   return (
@@ -258,6 +261,142 @@ function TopicsCard({ data }: { data: OwnMentor }) {
           <div>
             <button type="button" onClick={() => setEditing(true)} className={BUTTON_SM.secondary}>
               Ubah topik
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Lomba yang dibimbing mentor. Tim hanya menemukan mentor lewat lomba ini. */
+function CompetitionsCard({ data }: { data: OwnMentor }) {
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [selected, setSelected] = useState<string[]>(() => data.competitions.map((c) => c.id));
+  const [options, setOptions] = useState<{ id: string; title: string }[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    if (!editing || options) return;
+    getCompetitions()
+      .then((list) => setOptions(list.map((c) => ({ id: c.id, title: c.title }))))
+      .catch(() => setLoadError(true));
+  }, [editing, options]);
+
+  // Lomba yang sudah tertaut tetap muncul walau sudah tidak tayang, supaya bisa dilepas.
+  const list = useMemo(() => {
+    const merged = new Map((options ?? []).map((c) => [c.id, c]));
+    for (const c of data.competitions) if (!merged.has(c.id)) merged.set(c.id, c);
+    const q = query.trim().toLowerCase();
+    return [...merged.values()].filter((c) => !q || c.title.toLowerCase().includes(q));
+  }, [options, data.competitions, query]);
+
+  function toggle(id: string) {
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= 50 ? s : [...s, id]));
+  }
+
+  function startEdit() {
+    setSelected(data.competitions.map((c) => c.id));
+    setQuery("");
+    setEditing(true);
+  }
+
+  async function save() {
+    setSaving(true);
+    try {
+      await setMentorCompetitions(selected);
+      await reloadMentor();
+      showToast(selected.length ? "Lomba yang kamu bimbing tersimpan." : "Semua lomba dilepas.");
+      setEditing(false);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Daftar lomba belum bisa disimpan.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="judul-lomba-mentor" className={cn(CARD, "flex flex-col gap-2 p-4")}>
+      <h2 id="judul-lomba-mentor" className={H4}>
+        Lomba yang kamu bimbing
+      </h2>
+      <p className="text-sm leading-5 text-[#5c4b50]">
+        Pilih minimal satu lomba. Profilmu muncul di Cari Mentor untuk tim yang ikut lomba tersebut.
+      </p>
+
+      {editing ? (
+        <div className="flex flex-col gap-3">
+          <label className="relative">
+            <span className="sr-only">Cari lomba</span>
+            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#7d6a70]" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cari judul lomba"
+              className="min-h-11 w-full rounded-xl border border-[#eadfe2] bg-white pr-3 pl-9 text-sm outline-none focus-visible:border-[#9b1b3d] focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/20"
+            />
+          </label>
+
+          {loadError ? (
+            <p className="text-sm text-[#b42318]">Daftar lomba gagal dimuat. Tutup lalu coba lagi.</p>
+          ) : !options ? (
+            <p className="text-sm text-[#5c4b50]">Memuat daftar lomba…</p>
+          ) : list.length === 0 ? (
+            <p className="text-sm text-[#5c4b50]">{query ? "Tidak ada lomba yang cocok." : "Belum ada lomba yang tayang."}</p>
+          ) : (
+            <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto rounded-xl border border-[#eadfe2] p-1">
+              {list.map((c) => {
+                const checked = selected.includes(c.id);
+                return (
+                  <li key={c.id}>
+                    <label
+                      className={cn(
+                        "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm leading-5 transition hover:bg-[#fdf0f3]",
+                        checked && "bg-[#fdf0f3] font-semibold text-[#7a1530]",
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggle(c.id)}
+                        className="size-4 shrink-0 accent-[#9b1b3d]"
+                      />
+                      {c.title}
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <p className="text-xs leading-4 font-medium text-[#7d6a70]">{selected.length} lomba dipilih · maksimal 50</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setEditing(false)} className={BUTTON_SM.secondary}>
+              Batal
+            </button>
+            <button type="button" disabled={saving} onClick={() => void save()} className={BUTTON_SM.primary}>
+              {saving ? "Menyimpan…" : "Simpan lomba"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {data.competitions.length === 0 ? (
+            <p className="text-base leading-6 font-semibold text-[#1c1316]">Belum ada lomba yang dipilih.</p>
+          ) : (
+            <ul className="flex flex-wrap gap-2">
+              {data.competitions.map((c) => (
+                <li key={c.id} className="rounded-full bg-[#fdf0f3] px-3 py-1 text-sm leading-5 font-semibold text-[#7a1530]">
+                  {c.title}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div>
+            <button type="button" onClick={startEdit} className={BUTTON_SM.secondary}>
+              {data.competitions.length ? "Ubah lomba" : "Pilih lomba"}
             </button>
           </div>
         </>

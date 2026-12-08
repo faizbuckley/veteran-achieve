@@ -116,6 +116,10 @@ export const setAvailability = (patch: { weeklyQuota?: number; paused?: boolean 
 export const setTopics = (topic1: { key: TopicKey; note?: string }, topic2: { key: TopicKey; note?: string }) =>
   request("/mentors/me/topics", { method: "PUT", body: { topic1, topic2 } });
 
+/** Daftar baru menggantikan daftar lama seluruhnya (maksimal 50 lomba). */
+export const setMentorCompetitions = (kegiatanIds: string[]) =>
+  request("/mentors/me/competitions", { method: "PUT", body: { kegiatanIds } });
+
 export const addSlot = (startsAt: Date) =>
   request("/mentors/me/slots", { method: "POST", body: { startsAt: startsAt.toISOString() } });
 

@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -13,6 +14,9 @@ import {
 } from "lucide-react";
 import { BrandLogo, Navbar } from "@/components/ui/navbar";
 import { HeroVideo } from "@/components/landing/HeroVideo";
+import { RevealBoot, RevealOnScroll } from "@/components/landing/Reveal";
+
+const delay = (ms: number) => ({ "--reveal-delay": `${ms}ms` }) as CSSProperties;
 
 const PAIN_POINTS = [
   {
@@ -508,7 +512,8 @@ function MentorCardIllustration() {
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-white text-slate-900 selection:bg-[#FCE7EC] selection:text-[#8B1E3F]">
-      {/* Floating Navbar */}
+      <RevealBoot />
+      <RevealOnScroll />
       <Navbar />
 
       {/* Hero Section */}
@@ -533,11 +538,11 @@ export default function LandingPage() {
         </div>
 
         <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 pt-8 text-center sm:px-6 lg:pt-[148px]">
-          <span className="inline-flex items-center rounded-full border border-[#f5b8c6] bg-white py-1.5 pr-3.5 pl-3 text-sm leading-5 font-semibold text-[#7a1530]">
+          <span data-reveal className="inline-flex items-center rounded-full border border-[#f5b8c6] bg-white py-1.5 pr-3.5 pl-3 text-sm leading-5 font-semibold text-[#7a1530]">
             Khusus mahasiswa UPN &ldquo;Veteran&rdquo; Jakarta
           </span>
 
-          <h1 className="font-display text-[40px] leading-[1.1] font-bold tracking-[-0.02em] text-[#1c1316] sm:text-[56px] lg:text-[68px]">
+          <h1 data-reveal style={delay(90)} className="font-display text-[40px] leading-[1.1] font-bold tracking-[-0.02em] text-[#1c1316] sm:text-[56px] lg:text-[68px]">
             Cari Lomba dan Bentuk Tim
             <br />
             Bareng{" "}
@@ -546,12 +551,12 @@ export default function LandingPage() {
             </span>
           </h1>
 
-          <p className="max-w-[640px] text-base leading-7 text-[#5c4b50] sm:text-lg">
+          <p data-reveal style={delay(180)} className="max-w-[640px] text-base leading-7 text-[#5c4b50] sm:text-lg">
             Temukan lomba yang sesuai, bentuk tim yang saling melengkapi, dan
             dapatkan bimbingan mentor berpengalaman sampai siap berlomba.
           </p>
 
-          <div className="flex flex-col items-center gap-3 pt-2">
+          <div data-reveal style={delay(270)} className="flex flex-col items-center gap-3 pt-2">
             <Link
               href="/login"
               className="inline-flex h-12 items-center gap-2 rounded-full bg-[#9b1b3d] px-6 text-base font-semibold text-white shadow-[0_10px_24px_rgba(139,30,63,0.22)] transition hover:-translate-y-0.5 hover:bg-[#7a1530]"
@@ -565,7 +570,7 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <div className="relative z-10 mx-auto mt-20 max-w-[1104px] px-6 sm:mt-24 sm:px-12 lg:mt-[160px]">
+        <div data-reveal="scale" style={delay(360)} className="relative z-10 mx-auto mt-20 max-w-[1104px] px-6 sm:mt-24 sm:px-12 lg:mt-[160px]">
           <HeroVideo />
         </div>
       </section>
@@ -573,7 +578,7 @@ export default function LandingPage() {
       {/* Masalah / Pain Points Section */}
       <section id="tentang" className="scroll-mt-24 bg-white py-16 sm:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="max-w-2xl space-y-2.5">
+          <div data-reveal className="max-w-2xl space-y-2.5">
             <p className="text-[11px] font-semibold tracking-wider text-[#991B22] uppercase">
               Kenapa sering tertunda
             </p>
@@ -588,9 +593,11 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-9 grid grid-cols-1 gap-5 md:grid-cols-3">
-            {PAIN_POINTS.map((item) => (
+            {PAIN_POINTS.map((item, i) => (
               <article
                 key={item.title}
+                data-reveal
+                style={delay(i * 110)}
                 className="rounded-2xl border border-slate-200/85 bg-white p-6 shadow-2xs transition hover:border-rose-200"
               >
                 <p className="text-3xl font-extrabold tracking-tight text-[#991B22]">
@@ -606,7 +613,7 @@ export default function LandingPage() {
             ))}
           </div>
 
-          <p className="mt-6 text-[11px] text-slate-400">
+          <p data-reveal style={delay(200)} className="mt-6 text-[11px] text-slate-400">
             *Berdasarkan survei kecil terhadap mahasiswa aktif yang berminat
             mengikuti kompetisi tingkat nasional.
           </p>
@@ -620,7 +627,7 @@ export default function LandingPage() {
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="flex items-center justify-between gap-4">
-            <div className="max-w-xl space-y-2">
+            <div data-reveal className="max-w-xl space-y-2">
               <p className="text-[11px] font-semibold tracking-wider text-[#991B22] uppercase">
                 Cara Kerja
               </p>
@@ -639,11 +646,13 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {WORKFLOW_STEPS.map((item) => {
+            {WORKFLOW_STEPS.map((item, i) => {
               const IconComp = item.icon;
               return (
                 <article
                   key={item.step}
+                  data-reveal
+                  style={delay(i * 110)}
                   className="rounded-2xl border border-rose-100 bg-white p-5 shadow-2xs transition hover:border-rose-200"
                 >
                   <div className="flex items-center justify-between">
@@ -671,7 +680,7 @@ export default function LandingPage() {
       {/* Paket / Pricing Section */}
       <section id="paket" className="scroll-mt-24 bg-white py-16 sm:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="mx-auto max-w-xl space-y-2 text-center">
+          <div data-reveal className="mx-auto max-w-xl space-y-2 text-center">
             <p className="text-[11px] font-semibold tracking-wider text-[#991B22] uppercase">
               Paket
             </p>
@@ -686,13 +695,15 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {PRICING_PLANS.map((plan) => {
+            {PRICING_PLANS.map((plan, i) => {
               const isVeteran = plan.id === "veteran";
               const isContender = plan.id === "contender";
 
               return (
                 <article
                   key={plan.id}
+                  data-reveal
+                  style={delay(i * 120)}
                   className={
                     isVeteran
                       ? "relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#7D151B] bg-gradient-to-br from-[#A61B38] via-[#88132B] to-[#5E0A1B] p-6 text-white shadow-[0_16px_36px_rgba(139,30,63,0.22)]"
@@ -813,7 +824,7 @@ export default function LandingPage() {
             })}
           </div>
 
-          <p className="mt-6 text-center text-[11px] text-slate-500">
+          <p data-reveal style={delay(200)} className="mt-6 text-center text-[11px] text-slate-500">
             Sesi Mentoring (opsional, sekali bayar per pembeli, 2 sesi): Mentor
             Buddy Rp50.000, Ace Rp75.000, dan Veteran Rp110.000–120.000.
           </p>
@@ -828,7 +839,7 @@ export default function LandingPage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             {/* CTA Kiri (Merah Marun + Daftar dengan Google + Maskot Melambai) */}
-            <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#A61B38] via-[#88132B] to-[#5E0A1B] p-7 text-white shadow-[0_14px_32px_rgba(139,30,63,0.22)] sm:p-8 lg:col-span-7">
+            <div data-reveal="left" className="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#A61B38] via-[#88132B] to-[#5E0A1B] p-7 text-white shadow-[0_14px_32px_rgba(139,30,63,0.22)] sm:p-8 lg:col-span-7">
               <CtaBannerWatermark />
 
               <div className="relative z-10 max-w-md space-y-3.5">
@@ -889,7 +900,7 @@ export default function LandingPage() {
             </div>
 
             {/* CTA Kanan (Apply as Mentor sesuai desain) */}
-            <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-rose-200/80 bg-gradient-to-b from-white via-[#FFF7F9] to-[#FDECEF] p-7 pb-0 shadow-2xs sm:p-8 sm:pb-0 lg:col-span-5">
+            <div data-reveal="right" style={delay(120)} className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-rose-200/80 bg-gradient-to-b from-white via-[#FFF7F9] to-[#FDECEF] p-7 pb-0 shadow-2xs sm:p-8 sm:pb-0 lg:col-span-5">
               {/* Ikon Bintang Kuning di Pojok Kanan Atas */}
               <Star
                 className="absolute top-6 right-6 h-4 w-4 fill-amber-300 text-amber-500"
@@ -931,7 +942,7 @@ export default function LandingPage() {
           </div>
 
           {/* Footer */}
-          <footer className="mt-14 border-t border-rose-200/70 pt-8">
+          <footer data-reveal className="mt-14 border-t border-rose-200/70 pt-8">
             <div className="grid grid-cols-1 gap-8 sm:grid-cols-12">
               <div className="space-y-2.5 sm:col-span-6">
                 <BrandLogo />
