@@ -21,6 +21,7 @@ const cardSelect = {
   createdAt: true,
   expiredSinceResponse: true,
   kegiatan: { select: { id: true, title: true, deadline: true } },
+  track: { select: { id: true, name: true } },
   host: { select: person },
   _count: { select: { members: { where: { status: "ACCEPTED" } } } },
 } satisfies Prisma.LobbySelect;
@@ -46,6 +47,7 @@ export async function browseLobbies(q: BrowseQuery) {
       ],
     }),
     ...(q.kegiatanId && { kegiatanId: q.kegiatanId }),
+    ...(q.trackId && { trackId: q.trackId }),
     ...(q.role && { openRoles: { has: q.role } }),
     // FR-48: fakultas dan prodi mengacu pada host.
     ...((q.facultyId || q.studyProgramId) && {
@@ -119,6 +121,7 @@ export async function lobbyDetail(lobbyId: string, viewerId: string) {
       createdAt: true,
       updatedAt: true,
       kegiatan: { select: { id: true, title: true, deadline: true } },
+      track: { select: { id: true, name: true, minMembers: true, maxMembers: true } },
       members: {
         orderBy: [{ joinedAt: "asc" }, { createdAt: "asc" }],
         select: {

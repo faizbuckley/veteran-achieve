@@ -10,6 +10,8 @@ export const createLobbyInput = z.strictObject({
   slots: z.number().int().min(2, "Minimal 2 slot").max(20),
   rolesNeeded: z.array(role).max(19),
   description: z.string().trim().max(500, "Maksimal 500 karakter").default(""),
+  // Cabang lomba (FR-79). Wajib bila lomba punya lebih dari satu cabang.
+  trackId: z.string().min(1).optional(),
 });
 export type CreateLobbyInput = z.infer<typeof createLobbyInput>;
 
@@ -52,6 +54,7 @@ export const browseQuery = pageQuery.extend({
   // Cari nama tim atau judul lomba, tidak peka huruf besar-kecil.
   q: z.string().trim().max(100).optional(),
   kegiatanId: z.string().optional(),
+  trackId: z.string().min(1).optional(),
   role: z.string().trim().max(50).optional(),
   facultyId: id.optional(),
   studyProgramId: id.optional(),

@@ -10,6 +10,16 @@ import {
   publishInput,
   toDbData,
 } from "../schemas/kegiatan.js";
+import {
+  createTrack,
+  defaultTrackCreate,
+  deleteTrack,
+  listTracks,
+  syncSoleTrack,
+  trackInput,
+  trackPatchInput,
+  updateTrack,
+} from "../services/tracks.js";
 
 export const adminKegiatanRouter = Router();
 
@@ -77,7 +87,13 @@ adminKegiatanRouter.post("/", async (req, res) => {
   await assertCategoryExists(data.categoryId);
 
   const created = await prisma.kegiatan.create({
-    data: { ...data, published: false, createdById: req.user!.id },
+    data: {
+      ...data,
+      published: false,
+      createdById: req.user!.id,
+      // Lomba langsung punya satu cabang default (FR-79), sama seperti hasil migrasi.
+      ...(data.jenis === "LOMBA" && { tracks: { create: [defaultTrackCreate(data)] } }),
+    },
   });
   res.status(201).json({ data: created });
 });
@@ -96,8 +112,35 @@ adminKegiatanRouter.patch("/:id", async (req, res) => {
   const data = toDbData(input);
   await assertCategoryExists(data.categoryId);
 
-  const updated = await prisma.kegiatan.update({ where: { id: existing.id }, data });
+  const updated = await prisma.$transaction(async (tx) => {
+    const row = await tx.kegiatan.update({ where: { id: existing.id }, data });
+    // Lomba yang hanya punya satu cabang ikut batas anggota dan biaya dari lomba.
+    await syncSoleTrack(tx, row.id, row);
+    return row;
+  });
   res.json({ data: updated });
+});
+
+// Cabang lomba tim (FR-45, FR-79). Lomba individu dan seminar tidak punya cabang.
+adminKegiatanRouter.get("/:id/tracks", async (req, res) => {
+  res.json({ data: await listTracks(req.params.id) });
+});
+
+adminKegiatanRouter.post("/:id/tracks", async (req, res) => {
+  const input = trackInput.parse(req.body);
+  const track = await createTrack(req.params.id, input);
+  res.status(201).json({ data: track });
+});
+
+adminKegiatanRouter.patch("/:id/tracks/:trackId", async (req, res) => {
+  const patch = trackPatchInput.parse(req.body);
+  const track = await updateTrack(req.params.id, req.params.trackId, patch);
+  res.json({ data: track });
+});
+
+adminKegiatanRouter.delete("/:id/tracks/:trackId", async (req, res) => {
+  await deleteTrack(req.params.id, req.params.trackId);
+  res.status(204).end();
 });
 
 adminKegiatanRouter.post("/:id/publish", async (req, res) => {

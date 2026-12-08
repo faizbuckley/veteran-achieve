@@ -8,6 +8,7 @@ import { clearParticipation, listParticipants, setParticipation } from "../servi
 import { requireAuth } from "../middleware/auth.js";
 import { listSelect, publicWhere } from "../services/kegiatan.js";
 import { addBookmark, removeBookmark } from "../services/bookmark.js";
+import { getPublicPoster } from "../services/submission.js";
 
 export const kegiatanRouter = Router();
 export const categoryRouter = Router();
@@ -69,6 +70,14 @@ kegiatanRouter.get("/:id", async (req, res) => {
       requirements: true,
       timeline: true,
       guidebookUrl: true,
+      // Cabang lomba tim (FR-45) untuk memilih cabang sebelum membuat atau bergabung ke lobby.
+      tracks: {
+        orderBy: { createdAt: "asc" },
+        select: {
+          id: true, name: true, category: true, description: true, minMembers: true, maxMembers: true,
+          slotTim: true, fee: true, prizePool: true, guidebookUrl: true,
+        },
+      },
     },
   });
   if (!item) throw notFound("Kegiatan tidak ditemukan");
@@ -87,6 +96,7 @@ kegiatanRouter.get("/:id", async (req, res) => {
               slots: true,
               rolesNeeded: true,
               openRoles: true,
+              track: { select: { id: true, name: true } },
               host: { select: { id: true, name: true, avatarUrl: true } },
               _count: { select: { members: { where: { status: "ACCEPTED" } } } },
             },
@@ -98,6 +108,14 @@ kegiatanRouter.get("/:id", async (req, res) => {
 
   // Lomba lama belum punya timeline (NULL); FE selalu menerima daftar.
   res.json({ data: { ...item, timeline: item.timeline ?? [], lobbies } });
+});
+
+// Poster lomba hasil pengajuan publik (FR-78). Hanya yang sudah tayang.
+kegiatanRouter.get("/:id/poster", async (req, res) => {
+  const file = await getPublicPoster(String(req.params.id));
+  res.setHeader("content-type", file.mime);
+  res.setHeader("cache-control", "public, max-age=3600");
+  res.send(Buffer.from(file.data));
 });
 
 kegiatanRouter.post("/:id/bookmark", requireAuth, async (req, res) => {

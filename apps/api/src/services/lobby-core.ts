@@ -10,9 +10,8 @@ type Tx = Prisma.TransactionClient;
 
 export const ACTIVE: LobbyStatus[] = ["OPEN", "READY", "FULL"];
 
-// Minimal anggota dari lomba (FR-18). Lomba lama tanpa nilai memakai 2.
-export const minTeam = (lobby: { kegiatan: { teamSizeMin: number | null } }) =>
-  lobby.kegiatan.teamSizeMin ?? 2;
+// Minimal anggota dari cabang lobby (FR-18, FR-45). Setiap cabang punya batas sendiri.
+export const minTeam = (lobby: { track: { minMembers: number } }) => lobby.track.minMembers;
 
 // Terisi = slot dikurangi role yang masih kosong; host menempati satu slot tanpa role di openRoles.
 export const filledOf = (slots: number, openRoles: string[]) => slots - openRoles.length;
@@ -33,7 +32,11 @@ export async function lockLobby(tx: Tx, lobbyId: string) {
   await tx.$queryRaw`SELECT id FROM "Lobby" WHERE id = ${lobbyId} FOR UPDATE`;
   const lobby = await tx.lobby.findUnique({
     where: { id: lobbyId },
-    include: { members: true, kegiatan: { select: { published: true, teamSizeMin: true, deadline: true } } },
+    include: {
+      members: true,
+      kegiatan: { select: { published: true, deadline: true } },
+      track: { select: { minMembers: true, maxMembers: true } },
+    },
   });
   if (!lobby) throw notFound("Lobby tidak ditemukan");
   return lobby;
