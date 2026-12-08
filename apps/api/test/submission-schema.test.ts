@@ -43,8 +43,8 @@ describe("pengajuan lomba: email (FR-78)", () => {
     assert.equal(result.workEmail, "budi@kantor.co.id");
   });
 
-  test("email pribadi ditolak", () => {
-    assert.ok(issuesOf(body({ workEmail: "budi@gmail.com" })).includes("workEmail"));
+  test("email pribadi diterima (aturan domain dilepas untuk UAS)", () => {
+    assert.ok(!issuesOf(body({ workEmail: "budi@gmail.com" })).includes("workEmail"));
   });
 
   test("email tidak valid ditolak", () => {

@@ -236,7 +236,7 @@ export function SubmitForm({
             type="email"
             inputMode="email"
             required
-            hint="Pakai email kerja. Email pribadi (gmail, yahoo, hotmail, outlook, icloud) tidak diterima."
+            hint="Pakai email yang aktif. Konfirmasi dan keputusan dikirim ke alamat ini."
             {...text("workEmail")}
           />
           <Field

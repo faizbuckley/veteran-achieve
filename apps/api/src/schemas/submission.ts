@@ -2,8 +2,6 @@
 import { z } from "zod";
 import { pageQuery } from "./pagination.js";
 
-export const FREE_EMAIL_DOMAINS = ["gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "icloud.com"] as const;
-
 // Email disimpan dan dibandingkan dalam huruf kecil tanpa spasi.
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -12,11 +10,7 @@ export function normalizeEmail(email: string): string {
 const workEmail = z
   .string({ error: "Wajib diisi" })
   .transform(normalizeEmail)
-  .pipe(z.email({ error: "Email tidak valid" }).max(200))
-  .refine(
-    (email) => !FREE_EMAIL_DOMAINS.some((domain) => email.endsWith(`@${domain}`)),
-    "Pakai email kerja, bukan email pribadi",
-  );
+  .pipe(z.email({ error: "Email tidak valid" }).max(200));
 
 // Nomor Indonesia; spasi dan tanda hubung dibuang dulu.
 const phone = z
