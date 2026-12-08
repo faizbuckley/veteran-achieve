@@ -35,7 +35,6 @@ import {
   MentorHeading,
 } from "./parts";
 
-// Figma: "Mentor / Desktop · Ketersediaan" (621:35279).
 
 const DAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 /** Jam baris grid: rentang waktu formulir mentor (pagi, siang, sore, malam) ditambah jam slot yang ada. */
@@ -144,7 +143,7 @@ function Availability({ data }: { data: OwnMentor }) {
   );
 }
 
-/** Syarat tampil di Cari Mentor (FR-84). */
+/** Syarat agar mentor muncul di Cari Mentor. */
 function Checklist({ checklist }: { checklist: MentorChecklist }) {
   const hint: Partial<Record<keyof MentorChecklist, string>> = {
     competitions: "Diatur lewat menu Lomba Dibimbing (segera hadir).",
@@ -176,7 +175,7 @@ function Checklist({ checklist }: { checklist: MentorChecklist }) {
 
 const TOPIC_KEYS = Object.keys(TOPIC_LABEL) as TopicKey[];
 
-/** Figma: "Topik yang ditawarkan" (PUT /mentors/me/topics). */
+/** Topik yang ditawarkan mentor. */
 function TopicsCard({ data }: { data: OwnMentor }) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -267,7 +266,7 @@ function TopicsCard({ data }: { data: OwnMentor }) {
   );
 }
 
-/** Figma: "Kapasitas sesi mingguan" (PUT /mentors/me/availability { weeklyQuota }). */
+/** Batas jumlah sesi per minggu. */
 function CapacityCard({ data }: { data: OwnMentor }) {
   const [saving, setSaving] = useState<number | null>(null);
   const { used, capacity } = data.cards.sessionsThisWeek;
@@ -336,7 +335,7 @@ interface Cell {
   slot: MentorSlot | null;
 }
 
-/** Figma: "Grid ketersediaan". Klik kosong membuka slot, klik "Tersedia" menutupnya. */
+/** Klik sel kosong untuk membuka slot, klik "Tersedia" untuk menutupnya. */
 function SlotGrid({ data, week, now }: { data: OwnMentor; week: number; now: number }) {
   const [busy, setBusy] = useState<number | null>(null);
   const [closing, setClosing] = useState<MentorSlot | null>(null);

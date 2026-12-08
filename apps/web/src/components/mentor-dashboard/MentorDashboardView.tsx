@@ -39,9 +39,6 @@ import {
   StatCard,
 } from "./parts";
 
-// Figma: "Mentor / Desktop · Dashboard" (621:35130), "· Jeda" (621:35199),
-// "· Belum ada permintaan" (621:35239), dan dialog Terima / Usulkan / Tolak.
-
 export function MentorDashboardView() {
   return (
     <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
@@ -163,7 +160,7 @@ function Dashboard({ data }: { data: OwnMentor }) {
 
 type Action = "terima" | "usul" | "tolak" | null;
 
-/** Figma: "Permintaan · Tim …". */
+/** Satu permintaan sesi dari tim. */
 function RequestCard({ item, data }: { item: MentorRequest; data: OwnMentor }) {
   const [dialog, setDialog] = useState<Action>(null);
   const waiting = item.state === "MENUNGGU_MENTOR";
@@ -253,7 +250,7 @@ const isMeetLink = (value: string) => {
   }
 };
 
-/** Figma: "Terima & link meeting" (621:35482). */
+/** Terima permintaan sambil mengisi link meeting. */
 function AcceptDialog({ item, hasDefaultLink, onClose }: { item: MentorRequest; hasDefaultLink: boolean; onClose: () => void }) {
   const { busy, error, run } = useAction(onClose);
   const [link, setLink] = useState("");
@@ -308,7 +305,7 @@ function AcceptDialog({ item, hasDefaultLink, onClose }: { item: MentorRequest; 
   );
 }
 
-/** Figma: "Usulkan waktu lain" (621:35401). Pilihan dari slot kosongmu sendiri. */
+/** Usulkan waktu lain dari slot kosong milik mentor. */
 function ProposeDialog({ item, data, onClose }: { item: MentorRequest; data: OwnMentor; onClose: () => void }) {
   const { busy, error, run } = useAction(onClose);
   const now = useNow();
@@ -373,7 +370,7 @@ function ProposeDialog({ item, data, onClose }: { item: MentorRequest; data: Own
   );
 }
 
-/** Figma: "Tolak permintaan" (621:35632). */
+/** Tolak permintaan dengan alasan. */
 function RejectDialog({ item, onClose }: { item: MentorRequest; onClose: () => void }) {
   const { busy, error, run } = useAction(onClose);
   return (
@@ -402,7 +399,7 @@ function RejectDialog({ item, onClose }: { item: MentorRequest; onClose: () => v
   );
 }
 
-/** Figma: "Sesi mendatang". */
+/** Sesi terdekat yang sudah terkonfirmasi. */
 function UpcomingSessions({ schedule }: { schedule: MentorScheduleItem[] }) {
   const [all, setAll] = useState(false);
   const shown = all ? schedule : schedule.slice(0, 3);
@@ -437,7 +434,7 @@ function UpcomingSessions({ schedule }: { schedule: MentorScheduleItem[] }) {
   );
 }
 
-/** Figma: "Jadwal sesi minggu ini". Tandai selesai hanya setelah jadwal lewat (FR-32). */
+/** Jadwal sesi minggu ini. Sesi baru bisa ditandai selesai setelah waktunya lewat. */
 function WeekSchedule({ schedule }: { schedule: MentorScheduleItem[] }) {
   const now = useNow();
   const start = weekStart(now);

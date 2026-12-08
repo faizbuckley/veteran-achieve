@@ -5,7 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { isAdmin } from "@/lib/admin";
 
 /**
- * Figma: "Pratinjau mahasiswa" (1222:53). Admin yang membuka halaman mahasiswa melihat pita ini
+ * Admin yang membuka halaman mahasiswa melihat pita ini
  * supaya tahu sedang melihat tampilan mahasiswa, dan bisa kembali ke Panel Admin.
  */
 export function AdminPreviewBanner() {

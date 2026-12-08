@@ -1,5 +1,5 @@
 // Menentukan tampilan kartu Login dari query URL.
-// ?error=<kode> dikirim backend saat login gagal (docs/api.md).
+// Backend mengirim ?error=<kode> kalau login gagal.
 // ?state=<nama> hanya untuk meninjau UI di browser.
 
 export type Notice = {

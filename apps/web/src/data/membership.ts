@@ -1,4 +1,4 @@
-// Teks tampilan halaman Paket & Membership (Figma node 419-6061). Harga, masa aktif, dan kuota
+// Teks tampilan halaman Paket & Membership. Harga, masa aktif, dan kuota
 // selalu dari server (GET /membership/plans); di sini hanya nama tampilan dan kalimatnya.
 import type { CheckoutPlan, PlanCode, ServerPlan } from "@/lib/membership";
 

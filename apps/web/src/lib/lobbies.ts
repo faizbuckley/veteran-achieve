@@ -1,4 +1,4 @@
-// Satu-satunya pintu data lobby untuk UI, langsung dari API (docs/api.md, bagian Lobby).
+// Semua data lobby diambil lewat file ini.
 
 import type { ResultRank } from "@/lib/profile";
 
@@ -39,7 +39,7 @@ export function myLobbyStatusLabel(lobby: MyLobby): string {
   return STATUS_LABEL[lobby.status];
 }
 
-// Lomba Saya (FR-60 to 62): bentuk data mengikuti myCompetitions di apps/api/src/services/reports.ts.
+// Lomba Saya: bentuk datanya mengikuti myCompetitions di apps/api/src/services/reports.ts.
 export type ReportKind = "REGISTERED" | "STAGE" | "RESULT";
 
 export interface TeamReport {

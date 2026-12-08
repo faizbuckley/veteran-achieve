@@ -1,4 +1,4 @@
-// Pilihan dan teks mengikuti desain Figma "Apply Mentor" (node 67:722, 67:900, 67:1045).
+// Pilihan dan teks untuk form Jadi Mentor.
 // Jadwal & link meeting sengaja tidak diisi di sini: mentor mengaturnya setelah disetujui.
 
 export const STEP_TITLES = [

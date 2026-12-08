@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 export { BUTTON, CARD };
 
-/** Figma Button SM: Primary dan Secondary. */
+/** Tombol kecil, versi isi dan bergaris. */
 const SM = "inline-flex min-h-10 items-center justify-center rounded-full px-4 text-sm font-semibold outline-none transition duration-200 hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transform-none";
 export const BUTTON_SM = {
   primary: `${SM} bg-[#9b1b3d] text-white hover:bg-[#7a1530]`,
@@ -33,7 +33,7 @@ export function Badge({ tone = "brand", children }: { tone?: "brand" | "warn" | 
   );
 }
 
-/** Judul halaman mentor (Figma: "Judul halaman"). */
+/** Judul halaman mentor. */
 export function MentorHeading({ title, description, aside }: { title: string; description: string; aside?: ReactNode }) {
   return (
     <header className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -101,7 +101,7 @@ export function MentorGate({ children }: { children: (data: OwnMentor) => ReactN
   return <>{children(data)}</>;
 }
 
-/** Figma: "Toggle / Penerimaan". Jeda menutup permintaan baru (PUT /mentors/me/availability). */
+/** Saat dijeda, mentor tidak menerima permintaan baru. */
 export function AcceptanceToggle({ paused }: { paused: boolean }) {
   const [saving, setSaving] = useState(false);
   const active = !paused;
@@ -159,7 +159,7 @@ export function AcceptanceToggle({ paused }: { paused: boolean }) {
   );
 }
 
-/** Figma: kartu "Ringkasan mentor · FR-84". */
+/** Kartu ringkasan mentor. */
 export function StatCard({ title, value, hint }: { title: string; value: string; hint: string }) {
   return (
     <div className={cn(CARD, "flex min-w-0 flex-col gap-2 p-4")}>
@@ -170,7 +170,7 @@ export function StatCard({ title, value, hint }: { title: string; value: string;
   );
 }
 
-/** Dialog mentor (Figma: "Usulkan waktu lain", "Terima permintaan", "Tolak permintaan"). */
+/** Dialog untuk terima, tolak, dan usulkan waktu lain. */
 export function MentorDialog({
   title,
   description,
@@ -210,7 +210,7 @@ export function MentorDialog({
   );
 }
 
-/** Figma: "Mentoring / Catatan sticky · Baca". */
+/** Catatan dari tim, hanya bisa dibaca mentor. */
 export function BuyerNote({ note, updatedAt }: { note: string | null; updatedAt: string | null }) {
   return (
     <div className="flex flex-col gap-2 rounded-2xl bg-[#fdf4ec] p-4">
@@ -225,7 +225,7 @@ export function BuyerNote({ note, updatedAt }: { note: string | null; updatedAt:
   );
 }
 
-/** Ilustrasi kosong dengan maskot (Figma: "Belum ada permintaan baru"). */
+/** Keadaan kosong dengan maskot. */
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
     <div className={cn(CARD, "flex flex-col items-center gap-3 px-5 py-8 text-center")}>

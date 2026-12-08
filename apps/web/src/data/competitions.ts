@@ -1,4 +1,4 @@
-// Bentuk data lomba. Nama kolom mengikuti respons API (docs/api.md, GET /kegiatan).
+// Bentuk data lomba. Nama kolomnya sama dengan respons GET /kegiatan.
 
 export type CompetitionMode = "ONLINE" | "OFFLINE" | "HYBRID";
 export type CompetitionLevel = "KAMPUS" | "REGIONAL" | "NASIONAL" | "INTERNASIONAL";

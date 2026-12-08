@@ -1,4 +1,4 @@
-// Satu-satunya pintu data lomba untuk UI, langsung dari API (docs/api.md, bagian Kegiatan).
+// Semua data lomba diambil lewat file ini.
 // API hanya mengirim lomba yang sudah dipublikasikan dan belum lewat deadline.
 import type { Competition, CompetitionBranch, CompetitionDetail, CompetitionMode, CompetitionRegion } from "@/data/competitions";
 

@@ -448,12 +448,15 @@ export const RANK_LABEL: Record<ResultRank, string> = {
 export interface AdminTransaction {
   orderId: string;
   amount: number;
+  discount: number;
+  mentoringId: string | null;
+  jenis: "SERGEANT" | "CAPTAIN" | "CHAMPION" | "SESI_MENTORING";
   status: TransactionStatus;
   createdAt: string;
   paidAt: string | null;
   gatewayRef: string | null;
   user: { id: string; name: string; email: string };
-  plan: { code: string; name: string };
+  plan: { code: string; name: string } | null;
   lastWebhookAt: string | null;
 }
 

@@ -11,7 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ApiError, getLobby, lobbyAction, type LobbyDetail } from "@/lib/lobbies";
 import { cn } from "@/lib/utils";
 
-// docs/api.md: polling detail tiap 3-5 detik.
+// Detail lobby diperbarui tiap beberapa detik.
 const POLL_MS = 5000;
 
 export type RunAction = (action: string, body?: unknown) => Promise<boolean>;

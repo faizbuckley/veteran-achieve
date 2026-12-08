@@ -52,7 +52,7 @@ const inputClass =
   "w-full rounded-[12px] border border-[#eadfe2] bg-white pr-3 pl-4 text-base leading-6 text-[#1c1316] outline-none transition-[border-color,box-shadow] placeholder:text-[#7d6a70] focus-visible:border-[#cf2a56] focus-visible:ring-3 focus-visible:ring-[#cf2a56]/20 aria-invalid:border-[1.5px] aria-invalid:border-[#9b1c1c] aria-invalid:focus-visible:ring-[#9b1c1c]/20 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function Icon({ name }: { name: string }) {
-  // Ukuran mengikuti atribut width/height bawaan SVG dari Figma.
+  // Ukuran mengikuti atribut width/height bawaan SVG-nya.
   return <img src={`/img/mentor/${name}.svg`} alt="" className="shrink-0" />;
 }
 

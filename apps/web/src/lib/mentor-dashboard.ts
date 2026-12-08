@@ -1,4 +1,4 @@
-// Data dashboard mentor (FR-84) untuk UI, langsung dari API (docs/api.md, bagian Mentoring).
+// Data dashboard dan ketersediaan mentor.
 // Bentuk data mengikuti ownMentor() di apps/api/src/services/mentoring.ts.
 import type { AuthUser } from "@/context/AuthContext";
 import { ApiError } from "@/lib/lobbies";
@@ -135,7 +135,7 @@ export const cancelSession = (sessionId: string) =>
 export const completeSession = (sessionId: string, attended: boolean) =>
   request(`/mentor-sessions/${encodeURIComponent(sessionId)}/complete`, { method: "POST", body: { attended } });
 
-// ---------- Waktu Jakarta (minggu kapasitas Senin sampai Minggu, FR-73) ----------
+// ---------- Waktu Jakarta (minggu kapasitas dihitung Senin sampai Minggu) ----------
 
 export const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;

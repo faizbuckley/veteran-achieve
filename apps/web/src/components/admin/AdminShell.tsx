@@ -12,7 +12,7 @@ import { CustomerServiceButton } from "@/components/ui/customer-service-button";
 import { useAuth } from "@/context/AuthContext";
 import { isAdmin } from "@/lib/admin";
 
-// Sidebar terbuka secara default di desktop, seperti Figma. Disimpan di luar komponen
+// Di desktop sidebar terbuka secara default. Disimpan di luar komponen
 // supaya pilihan buka/tutup bertahan saat pindah halaman admin.
 let sidebarOpen = true;
 const listeners = new Set<() => void>();
