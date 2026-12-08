@@ -45,6 +45,11 @@ const isOptionalUrl = (value: string) => {
   }
 };
 
+const isObjectPayload = (payload: { value: unknown }) =>
+  typeof payload.value === "object" && payload.value !== null;
+const needsSlots = (value: { availability?: unknown }) =>
+  typeof value.availability !== "string" || value.availability.trim() === "";
+
 export const mentorApplicationInput = z
   .object({
     status: z.enum(["upnvj", "other", "working"], { error: "Pilih status" }),
@@ -65,10 +70,16 @@ export const mentorApplicationInput = z
     proofLink: text(300)
       .default("")
       .refine(isOptionalUrl, "Tautan belum benar. Contoh: https://linkedin.com/in/nama"),
-    days: list(z.enum(DAYS, { error: "Pilih hari" })).pipe(z.array(z.enum(DAYS)).min(1, "Pilih minimal satu hari")),
-    timeSlot: z.enum(Object.keys(TIME_SLOTS) as [keyof typeof TIME_SLOTS, ...(keyof typeof TIME_SLOTS)[]], {
-      error: "Pilih rentang waktu",
-    }),
+    // Jadwal: teks bebas dari form (mis. "Sen–Rab 19.00–21.00 WIB"), atau hari + rentang waktu.
+    availability: text(120)
+      .default("")
+      .refine((value) => value === "" || value.length >= 5, "Tulis hari dan jam yang biasanya tersedia"),
+    days: list(z.enum(DAYS, { error: "Pilih hari" })),
+    timeSlot: z
+      .enum(Object.keys(TIME_SLOTS) as [keyof typeof TIME_SLOTS, ...(keyof typeof TIME_SLOTS)[]], {
+        error: "Pilih rentang waktu",
+      })
+      .optional(),
     meetUrl: text(300).refine(isMeetLink, "Isi tautan Google Meet atau Zoom"),
     consent: z.string().refine((value) => value === "true", "Centang persetujuan untuk mengirim pengajuan"),
   })
@@ -86,6 +97,18 @@ export const mentorApplicationInput = z
       if (value.company.length < 2) issue("company", "Isi nama perusahaan atau instansi.");
       if (value.jobRole.length < 2) issue("jobRole", "Isi peran atau jabatanmu.");
     }
+  })
+  // Hari dan rentang waktu wajib kalau jadwal tidak ditulis bebas. Dicek walau isian lain
+  // salah, supaya semua kesalahan tampil sekaligus.
+  .refine((value) => !needsSlots(value) || (Array.isArray(value.days) && value.days.length > 0), {
+    path: ["days"],
+    message: "Pilih minimal satu hari",
+    when: isObjectPayload,
+  })
+  .refine((value) => !needsSlots(value) || value.timeSlot !== undefined, {
+    path: ["timeSlot"],
+    message: "Pilih rentang waktu",
+    when: isObjectPayload,
   });
 export type MentorApplicationInput = z.infer<typeof mentorApplicationInput>;
 

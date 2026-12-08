@@ -57,7 +57,9 @@ export async function createApplication(
       fields: input.fields,
       motivation: input.motivation,
       achievements: [{ title: input.achievements, evidenceUrl: input.proofLink || null }],
-      availability: `${input.days.join(", ")} · ${TIME_SLOTS[input.timeSlot]}`,
+      availability:
+        input.availability ||
+        `${input.days.join(", ")} · ${input.timeSlot ? TIME_SLOTS[input.timeSlot] : ""}`,
       meetUrl: input.meetUrl,
       portfolioUrl: input.proofLink || null,
       consent: true,

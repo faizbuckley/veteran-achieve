@@ -120,6 +120,27 @@ describe("pengajuan dari luar (FR-23)", () => {
     }
   });
 
+  test("jadwal boleh ditulis bebas sebagai pengganti hari dan rentang waktu", async () => {
+    const { days: _days, timeSlot: _slot, ...rest } = fields({ availability: "Sen–Rab 19.00–21.00 WIB" });
+    const res = await requestForm("POST", "/mentor-applications", {
+      fields: rest, files: { cv: named(PDF(), "cv.pdf") },
+    });
+
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const row = await prisma.mentorApplication.findUniqueOrThrow({ where: { id: res.body.data.id } });
+    assert.equal(row.availability, "Sen–Rab 19.00–21.00 WIB");
+  });
+
+  test("jadwal bebas yang terlalu pendek ditolak", async () => {
+    const { days: _days, timeSlot: _slot, ...rest } = fields({ availability: "Sen" });
+    const res = await requestForm("POST", "/mentor-applications", {
+      fields: rest, files: { cv: named(PDF(), "cv.pdf") },
+    });
+
+    assert.equal(res.status, 400);
+    assert.ok(res.body.error.fields.availability);
+  });
+
   test("tautan meeting harus Google Meet atau Zoom", async () => {
     const res = await apply({ meetUrl: "https://example.com/rapat" });
 
