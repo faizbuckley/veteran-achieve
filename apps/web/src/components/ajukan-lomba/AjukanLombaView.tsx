@@ -5,8 +5,8 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ChevronDown, Info, Trash2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { LEVEL_LABEL, MODE_LABEL } from "@/lib/competition-format";
-import type { CompetitionLevel, CompetitionMode } from "@/data/competitions";
+import { LEVEL_LABEL, MODE_LABEL, REGION_LABEL } from "@/lib/competition-format";
+import type { CompetitionLevel, CompetitionMode, CompetitionRegion } from "@/data/competitions";
 import {
   FOCUS_RING,
   GHOST_BUTTON,
@@ -14,6 +14,9 @@ import {
   OUTLINE_BUTTON,
   PRIMARY_BUTTON,
 } from "@/components/admin/parts";
+import { toPayload, type SubmissionDraft } from "@/components/submit/draft";
+import { TurnstileField } from "@/components/submit/TurnstileField";
+import { createSubmission, SubmissionApiError } from "@/lib/submissions";
 
 const CARD = "flex w-full flex-col gap-4 rounded-2xl border border-[#eadfe2] bg-white p-5";
 const H3 = "font-display text-2xl leading-8 font-bold tracking-[-0.12px] text-[#1c1316]";
@@ -54,12 +57,87 @@ type Branch = {
   maxMembers: string;
   quota: string;
   mode: CompetitionMode | "";
-  region: string;
+  region: CompetitionRegion | "";
   deadline: string;
   link: string;
 };
 
 type Errors = Record<string, string>;
+
+/** Kolom identitas di server dan nama di form ini tidak sama; dipakai untuk memetakan error server. */
+const SERVER_FIELD: Record<string, string> = {
+  company: "institution",
+  workEmail: "email",
+  organization: "organization",
+  phone: "phone",
+  firstName: "firstName",
+  lastName: "lastName",
+  title: "title",
+  organizer: "organizer",
+  tingkat: "level",
+  description: "description",
+  registrationOpenAt: "openAt",
+  announcementAt: "announcementAt",
+  instagramUrl: "instagram",
+};
+const TRACK_SERVER_FIELD: Record<string, string> = {
+  category: "categoryId",
+  prizePool: "prize",
+  registerUrl: "link",
+};
+const IDENTITY_FORM_KEYS = ["firstName", "lastName", "institution", "organization", "email", "phone"];
+
+/** Bentuk draf untuk API publik. Kategori dikirim sebagai namanya; admin memilih ulang saat menyetujui. */
+function toSubmissionDraft(identity: Identity, event: EventData, branches: Branch[], categoryNames: Map<string, string>): SubmissionDraft {
+  return {
+    firstName: identity.firstName,
+    lastName: identity.lastName,
+    company: identity.institution,
+    organization: identity.organization,
+    workEmail: identity.email,
+    phone: identity.phone,
+    title: event.title,
+    organizer: event.organizer,
+    tingkat: event.level,
+    description: event.description,
+    registrationOpenAt: event.openAt,
+    announcementAt: event.announcementAt,
+    timeline: [],
+    instagramUrl: event.instagram,
+    tracks: branches.map((b) => ({
+      name: b.name,
+      category: categoryNames.get(b.categoryId) ?? "",
+      description: b.description,
+      requirements: b.requirements,
+      minMembers: b.minMembers,
+      maxMembers: b.maxMembers,
+      fee: b.fee,
+      prizePool: b.prize,
+      mode: b.mode,
+      // Wilayah hanya untuk offline dan hybrid, sesuai aturan server.
+      region: b.mode === "ONLINE" ? "" : b.region,
+      // Tanggal tutup cabang kosong berarti sama dengan tanggal tutup acara.
+      deadline: b.deadline || event.deadline,
+      registerUrl: b.link,
+      guidebookUrl: "",
+    })),
+  };
+}
+
+/** Error server `tracks.N.field` jadi `branchN.field` supaya tampil di kartu cabang yang benar. */
+function mapServerErrors(fields: Record<string, string>): Errors {
+  const out: Errors = {};
+  for (const [key, message] of Object.entries(fields)) {
+    const track = /^tracks\.(\d+)\.(\w+)$/.exec(key);
+    if (track) {
+      const field = TRACK_SERVER_FIELD[track[2]] ?? track[2];
+      out[`branch${track[1]}.${field}`] = message;
+    } else {
+      out[SERVER_FIELD[key] ?? key] = message;
+    }
+  }
+  return out;
+}
 
 const EMPTY_IDENTITY: Identity = {
   firstName: "",
@@ -138,6 +216,7 @@ function checkEvent(v: EventData, branches: Branch[], poster: File | null): Erro
     else if (b.minMembers && Number(b.maxMembers) < Number(b.minMembers)) e[k("maxMembers")] = "Tidak boleh kurang dari minimal.";
     if (b.quota && !/^\d+$/.test(b.quota.trim())) e[k("quota")] = "Isi angka saja.";
     if (!b.mode) e[k("mode")] = "Pilih format.";
+    else if (b.mode !== "ONLINE" && !b.region) e[k("region")] = "Pilih wilayah untuk lomba offline atau hybrid.";
     if (!URL_RE.test(b.link.trim())) e[k("link")] = "Masukkan tautan yang diawali https://";
   });
   return e;
@@ -160,7 +239,10 @@ export function AjukanLombaView() {
   const [branches, setBranches] = useState<Branch[]>([emptyBranch(0)]);
   const [poster, setPoster] = useState<File | null>(null);
   const [agreed, setAgreed] = useState(false);
-  const [human, setHuman] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
+  const [sending, setSending] = useState(false);
+  const [sentId, setSentId] = useState<string | null>(null);
   const [showTerms, setShowTerms] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [notice, setNotice] = useState<string | null>(null);
@@ -226,19 +308,68 @@ export function AjukanLombaView() {
     );
   };
 
-  const submit = () => {
+  const submit = async () => {
     const found = checkEvent(event, branches, poster);
     if (!agreed) found.agreed = "Setujui syarat dan ketentuan dulu.";
-    if (!human) found.human = "Centang konfirmasi ini dulu.";
+    if (!captchaToken) found.captcha = "Selesaikan captcha dulu.";
     setErrors(found);
-    if (Object.keys(found).length > 0) {
-      setNotice(null);
-      return;
+    setNotice(null);
+    if (Object.keys(found).length > 0 || !poster || !captchaToken) return;
+
+    const categoryNames = new Map((categories ?? []).map((c) => [String(c.id), c.name]));
+    const form = new FormData();
+    form.append("data", JSON.stringify(toPayload(toSubmissionDraft(identity, event, branches, categoryNames))));
+    form.append("captchaToken", captchaToken);
+    form.append("poster", poster);
+
+    setSending(true);
+    try {
+      const created = await createSubmission(form);
+      setSentId(created.id);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      // Captcha sekali pakai: setelah kiriman gagal, widget dimuat ulang dan token lama dibuang.
+      setCaptchaToken(null);
+      setCaptchaKey((k) => k + 1);
+      if (err instanceof SubmissionApiError && Object.keys(err.fields).length > 0) {
+        const mapped = mapServerErrors(err.fields);
+        setErrors(mapped);
+        if (Object.keys(mapped).some((k) => IDENTITY_FORM_KEYS.includes(k))) setStep(1);
+        setNotice("Ada isian yang perlu diperbaiki. Cek tanda merah di form.");
+      } else {
+        setNotice(err instanceof Error ? err.message : "Pengajuan belum terkirim. Coba lagi.");
+      }
+    } finally {
+      setSending(false);
     }
-    setNotice(
-      "Data pengajuan sudah lengkap, tapi pengiriman ke server belum tersedia. Simpan data ini dulu dan coba lagi nanti.",
-    );
   };
+
+  if (sentId) {
+    return (
+      <div className="min-h-dvh bg-[#fbf7f7]">
+        <header className="sticky top-0 z-20 flex h-18 items-center justify-between bg-white px-6 lg:px-32">
+          <Link href="/" aria-label="Beranda Veteran Achieve" className={cn("rounded-lg", FOCUS_RING)}>
+            <img src="/img/sidebar/wordmark-vachieve.svg" alt="Veteran Achieve" width={121} height={28} className="block h-7 w-[121px]" />
+          </Link>
+          <Link href="/" className={SMALL_GHOST}>
+            Kembali ke landing
+          </Link>
+        </header>
+        <main className="flex flex-col gap-4 px-6 pt-6 pb-12 lg:px-32">
+          <section className={cn(CARD, "max-w-[640px]")} aria-live="polite">
+            <h1 className={H3}>Pengajuan terkirim</h1>
+            <p className="text-sm leading-6 text-[#5c4b50]">
+              Kami sudah mengirim tautan konfirmasi ke {identity.email}. Klik tautan itu dalam 24 jam. Setelah email
+              dikonfirmasi, pengajuanmu masuk antrean admin dan keputusannya dikirim ke email yang sama.
+            </p>
+            <Link href="/" className={cn(PRIMARY_BUTTON, "self-start")}>
+              Kembali ke beranda
+            </Link>
+          </section>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-dvh bg-[#fbf7f7]">
@@ -370,12 +501,15 @@ export function AjukanLombaView() {
                         <SelectField label="Format" required placeholder="Online, Offline, atau Hybrid" value={branch.mode} onChange={setBranch(index, "mode")} error={err("mode")} options={Object.entries(MODE_LABEL)} />
                       </Pair>
                       <Pair>
-                        <TextField
+                        <SelectField
                           label="Wilayah (Offline atau Hybrid)"
-                          placeholder="Kota atau wilayah kegiatan"
+                          required={branch.mode !== "ONLINE"}
+                          placeholder={branch.mode === "ONLINE" ? "Tidak berlaku untuk Online" : "Pilih wilayah"}
                           value={branch.region}
                           onChange={setBranch(index, "region")}
+                          error={err("region")}
                           disabled={branch.mode === "ONLINE"}
+                          options={Object.entries(REGION_LABEL)}
                         />
                         <TextField label="Deadline cabang (opsional)" type="date" value={branch.deadline} onChange={setBranch(index, "deadline")} hint="Kosongkan jika sama dengan acara" />
                       </Pair>
@@ -411,9 +545,10 @@ export function AjukanLombaView() {
                   <CheckPill checked={agreed} onChange={setAgreed} error={errors.agreed}>
                     Setuju dengan syarat dan ketentuan
                   </CheckPill>
-                  <CheckPill checked={human} onChange={setHuman} error={errors.human}>
-                    Saya bukan robot
-                  </CheckPill>
+                  <div className="flex flex-col gap-2">
+                    <TurnstileField onToken={setCaptchaToken} resetKey={captchaKey} />
+                    {errors.captcha && <p className="text-sm leading-5 text-[#b42318]">{errors.captcha}</p>}
+                  </div>
 
                   {notice && (
                     <p role="status" className="flex items-start gap-2 rounded-xl border border-[#f5b8c6] bg-[#fdf0f3] p-3 text-sm leading-5 text-[#7a1530]">
@@ -423,8 +558,8 @@ export function AjukanLombaView() {
                   )}
 
                   <div className="flex flex-wrap items-center gap-3">
-                    <button type="button" onClick={submit} className={PRIMARY_BUTTON}>
-                      Kirim pengajuan
+                    <button type="button" onClick={submit} disabled={sending} className={PRIMARY_BUTTON}>
+                      {sending ? "Mengirim..." : "Kirim pengajuan"}
                     </button>
                     <button type="button" onClick={goBack} className={SMALL_GHOST}>
                       Kembali
