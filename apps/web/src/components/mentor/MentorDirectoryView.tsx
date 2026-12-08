@@ -32,7 +32,6 @@ const SORT_LABEL: Record<Sort, string> = {
 };
 
 const TIERS: MentorTier[] = ["BUDDY", "ACE", "VETERAN"];
-// Harga per tier ditetapkan platform, mentor tidak bisa mengubahnya.
 const PRICES = MENTOR_PRICES.map((p) => p.price);
 
 const fieldClass =
@@ -58,7 +57,6 @@ function Directory({ teamId }: { teamId: string | null }) {
   const lobby = team.status === "success" ? team.data : null;
   const kegiatanId = forCompetition ? lobby?.kegiatan.id : undefined;
 
-  // Tier dan lomba disaring server; sisanya disaring di browser.
   const loader = useCallback(
     () => getMentors({ tier: tier || undefined, kegiatanId }),
     [tier, kegiatanId],
@@ -281,7 +279,7 @@ function TeamContext({ state, lobby }: { state: string; lobby: LobbyDetail | nul
 function EmptyState({ filtered, onReset }: { filtered: boolean; onReset: () => void }) {
   return (
     <div className={`${CARD} flex flex-col items-center gap-3 px-6 py-10 text-center`}>
-      <img alt="" src="/img/mentor/mascot-confused.png" width={111} height={102} />
+      <img alt="" src="/img/mentor/eve-berpikir.png" width={104} height={104} className="size-26 object-contain" />
       <h3 className="font-display text-xl leading-7 font-medium text-[#1c1316]">
         {filtered ? "Belum ada mentor yang cocok" : "Belum ada mentor yang tampil"}
       </h3>
@@ -339,7 +337,6 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   );
 }
 
-/** Empat keahlian terbanyak dari mentor yang termuat; pilihan aktif tetap tampil. */
 function topSkills(mentors: MentorCardData[], selected: string | null) {
   const count = new Map<string, number>();
   for (const m of mentors) for (const e of m.expertise) count.set(e, (count.get(e) ?? 0) + 1);

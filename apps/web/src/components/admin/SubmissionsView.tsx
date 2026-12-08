@@ -45,7 +45,6 @@ export function SubmissionStatusBadge({ status }: { status: SubmissionStatus }) 
   return <Badge tone="success">Disetujui</Badge>;
 }
 
-/** Antrean pengajuan lomba (FR-36, FR-78). Hanya pengajuan yang sudah dikonfirmasi email. */
 export function SubmissionsView() {
   const [status, setStatus] = useState<SubmissionStatus>("MENUNGGU");
   const [search, setSearch] = useState("");

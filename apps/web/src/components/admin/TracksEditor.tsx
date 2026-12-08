@@ -25,8 +25,6 @@ import {
   PRIMARY_BUTTON,
 } from "./parts";
 
-// Cabang lomba tim (FR-45, FR-79). Format, wilayah, dan deadline per cabang belum ada di form ini;
-// tetap mengikuti lomba induk sampai frontend cabang selesai.
 
 type Draft = { name: string; minMembers: string; maxMembers: string; fee: string; prizePool: string };
 
@@ -57,7 +55,6 @@ function TracksBody({
   tracks: AdminTrack[];
   onChanged: () => void;
 }) {
-  // `null` berarti form tertutup; `editingId` null berarti membuat cabang baru.
   const [draft, setDraft] = useState<Draft | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

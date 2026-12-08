@@ -33,7 +33,6 @@ export function TransactionDetailView({ orderId }: { orderId: string }) {
     ["Referensi gateway", t.gatewayRef ?? "—"],
   ];
 
-  // Log audit: pembuatan transaksi dan setiap webhook yang diterima, terbaru di atas.
   const log = [
     ...t.webhooks.map((w) => ({
       at: w.receivedAt,

@@ -18,7 +18,6 @@ import {
 } from "@/lib/mentors";
 import { BUTTON, CARD } from "./parts";
 
-// Selama menunggu pembayaran, status dibaca ulang berkala supaya halaman ikut berubah setelah dibayar.
 const POLL_MS = 30_000;
 
 type State = { status: "loading" } | { status: "error" } | { status: "ready"; data: Mentoring | null };
@@ -58,12 +57,10 @@ export function MentoringPaymentView({ id }: { id: string }) {
   const [checking, setChecking] = useState(false);
   const previous = useRef<MentoringStatus | null>(null);
 
-  // State hanya diubah di callback promise, setelah respons server tiba.
   const load = useCallback(
     () =>
       getMentoring(id).then(
         (data) => {
-          // Toast hanya saat status berubah dari menunggu ke aktif selagi halaman terbuka.
           if (previous.current === "PENDING_PAYMENT" && data?.status === "ACTIVE") {
             showToast("Sesi Mentoring aktif. Jadwalkan sesi pertamamu.");
           }
@@ -72,7 +69,6 @@ export function MentoringPaymentView({ id }: { id: string }) {
           return data;
         },
         () => {
-          // Gagal saat polling: tetap tampilkan status terakhir.
           setState((current) => (current.status === "ready" ? current : { status: "error" }));
           return null;
         },
@@ -86,8 +82,6 @@ export function MentoringPaymentView({ id }: { id: string }) {
 
   const pending = state.status === "ready" && state.data?.status === "PENDING_PAYMENT";
 
-  // Satu akun hanya bisa punya satu pesanan Sesi Mentoring yang belum dibayar, jadi transaksi
-  // Sesi Mentoring yang masih menunggu adalah milik pesanan ini.
   const [pendingOrder, setPendingOrder] = useState<string | null>(null);
   useEffect(() => {
     if (!pending) return;
@@ -228,7 +222,6 @@ function StatusCard({
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
 
-  // Isi kartu berganti tanpa pindah route, jadi fokus dipindah ke judul baru.
   useEffect(() => {
     heading.current?.focus();
   }, [title]);

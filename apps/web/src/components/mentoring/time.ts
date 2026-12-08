@@ -1,7 +1,5 @@
-// Semua waktu sesi tampil dalam WIB (Asia/Jakarta), apa pun zona waktu perangkat.
 const TZ = "Asia/Jakarta";
 
-/** Kunci hari "2026-12-12" dalam WIB, untuk mengelompokkan slot per tanggal. */
 export const dayKey = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ });
 
 /** "Kam, 12 Des" */
@@ -31,6 +29,5 @@ export const startLabel = (iso: string) => `${dateLabel(iso)} · ${timeLabel(iso
 export const rangeLabel = (slot: { startsAt: string; endsAt: string }) =>
   `${dateLabel(slot.startsAt)} · ${timeLabel(slot.startsAt)}–${timeLabel(slot.endsAt)} WIB`;
 
-/** "12 Des 2026, 19.00 WIB" untuk batas waktu. */
 export const deadlineLabel = (iso: string) =>
   `${new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: TZ })}, ${timeLabel(iso)} WIB`;

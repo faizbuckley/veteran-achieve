@@ -1,6 +1,3 @@
-// Menentukan tampilan kartu Login dari query URL.
-// Backend mengirim ?error=<kode> kalau login gagal.
-// ?state=<nama> hanya untuk meninjau UI di browser.
 
 export type Notice = {
   tone: "error" | "warning";
@@ -63,7 +60,6 @@ export function resolveLoginState({
   state?: string | string[];
   error?: string | string[];
 }): LoginState {
-  // Object.hasOwn: nilai seperti "constructor" tidak boleh lolos sebagai kunci.
   if (typeof state === "string" && Object.hasOwn(PREVIEW_STATES, state)) {
     return PREVIEW_STATES[state];
   }

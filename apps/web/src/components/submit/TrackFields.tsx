@@ -17,7 +17,6 @@ const REGION_OPTIONS: [string, string][] = [
   ["LUAR_JAWA", "Luar Jawa"],
 ];
 
-/** Satu cabang (FR-79). `errors` memakai kunci server, misalnya `tracks.0.name`. */
 export function TrackFields({
   index,
   track,

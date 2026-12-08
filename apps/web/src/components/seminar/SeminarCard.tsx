@@ -34,7 +34,6 @@ export function SeminarCard({ seminar }: { seminar: Seminar }) {
       <Link
         href={`/seminar/${seminar.id}`}
         aria-label={`Lihat seminar ${seminar.title}`}
-        // mt-auto: tombol sejajar walau judul kartu tidak sama panjang.
         className={cn(buttonVariants({ variant: "pill", size: "xl" }), "mt-auto px-6 text-base font-semibold")}
       >
         Lihat seminar

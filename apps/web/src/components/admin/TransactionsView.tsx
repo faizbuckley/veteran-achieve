@@ -138,7 +138,6 @@ export function TransactionsView() {
         </DataTable>
       )}
 
-      {/* Vallet belum dibangun: bagian ini sengaja kosong. */}
       <Card>
         <CardTitle>Penarikan Vallet</CardTitle>
         <p className="text-sm text-[#5c4b50]">Daftar hanya baca. Tidak ada dana yang ditransfer.</p>

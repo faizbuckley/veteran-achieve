@@ -18,7 +18,6 @@ export function ProfileEditView() {
       {state.status === "loading" && <ProfileSkeleton />}
       {state.status === "error" && <ProfileLoadError onRetry={retry} />}
       {state.status === "success" && (
-        // key: form disetel ulang saat data dimuat ulang (kembali ke halaman ini).
         <ProfileForm key={state.loadedAt} me={state.data[0]} faculties={state.data[1]} />
       )}
     </ProfileShell>

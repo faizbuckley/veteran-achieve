@@ -1,8 +1,3 @@
-// Pintu data halaman profil. Tipenya mengikuti backend; kalau salah satu berubah, ubah juga di sini:
-//   apps/api/src/services/profile.ts  (bentuk respons getMe dan getPublicProfile)
-//   apps/api/src/schemas/profile.ts   (body PATCH /me/profile dan batas isiannya)
-//   apps/api/src/routes/me.ts         (daftar endpoint /me)
-// Tidak diimpor langsung karena apps/web tidak memasang Prisma maupun zod.
 
 export interface ProfileEntry {
   title: string;
@@ -67,7 +62,6 @@ export interface Faculty {
   programs: { id: number; name: string; level: string }[];
 }
 
-/** Body PATCH /me/profile: kirim hanya kolom yang diubah. */
 export interface ProfileInput {
   facultyId?: number | null;
   studyProgramId?: number | null;
@@ -139,7 +133,6 @@ export async function getPublicProfile(id: string): Promise<PublicProfile | null
   }
 }
 
-/** Jumlah laporan hasil akhir yang belum diverifikasi admin (dari GET /me/competitions). */
 async function getPendingResultCount(): Promise<number> {
   const rows = await request<{ reports: { kind: string; status: string }[] }[]>("/me/competitions");
   return rows
@@ -149,12 +142,10 @@ async function getPendingResultCount(): Promise<number> {
 
 export interface MyProfile {
   me: Me;
-  /** `null` bila daftar prestasi gagal dimuat; halaman tetap tampil. */
   achievements: Achievement[] | null;
   pendingResults: number;
 }
 
-// GET /me tidak memuat prestasi, jadi diambil dari profil publik milik sendiri.
 export async function getMyProfile(): Promise<MyProfile> {
   const me = await getMe();
   const [achievements, pendingResults] = await Promise.all([

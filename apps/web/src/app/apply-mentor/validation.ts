@@ -1,5 +1,3 @@
-// Pilihan dan teks untuk form Jadi Mentor.
-// Aturan sama dengan apps/api/src/schemas/mentor.ts; server memvalidasi ulang.
 
 export const STEP_TITLES = [
   "Data diri",
@@ -36,7 +34,6 @@ export const FIELD_OPTIONS = [
   "Debat",
 ];
 
-/** Batas server: maksimal 7 bidang, tiap nama 2–40 karakter. */
 export const MAX_FIELDS = 7;
 export const FIELD_NAME_LENGTH = { min: 2, max: 40 } as const;
 
@@ -79,7 +76,6 @@ export type MentorApplication = {
   gender: string;
   photo: File | null;
   fields: string[];
-  /** Bidang tambahan dari "Tambah bidang", supaya chip-nya tetap ada saat pindah langkah. */
   customFields: string[];
   motivation: string;
   achievements: string;
@@ -91,7 +87,6 @@ export type MentorApplication = {
   consent: boolean;
 };
 
-/** Kunci error sama dengan `id` elemen input, supaya bisa langsung difokuskan. */
 export type FormErrors = Record<string, string>;
 
 export function createEmptyApplication(): MentorApplication {
@@ -131,7 +126,6 @@ export function isDirty(data: MentorApplication) {
   });
 }
 
-/** Menerima tautan dengan atau tanpa "https://". Skema selain http(s) ditolak. */
 export function parseLink(value: string): URL | null {
   const text = value.trim();
   if (!text || /\s/.test(text)) return null;
@@ -140,14 +134,12 @@ export function parseLink(value: string): URL | null {
   try {
     const url = new URL(hasScheme ? text : `https://${text}`);
     if (url.username || url.password) return null;
-    // Wajib punya domain lengkap, misalnya "nama.com".
     return /[^.]\.[^.]/.test(url.hostname) ? url : null;
   } catch {
     return null;
   }
 }
 
-/** Link video call: Google Meet atau Zoom, lewat https. */
 export function parseMeetLink(value: string): URL | null {
   const url = parseLink(value);
   if (!url || url.protocol !== "https:" || url.pathname.length <= 1) return null;
@@ -158,7 +150,6 @@ export function parseMeetLink(value: string): URL | null {
 
 function isWhatsAppNumber(value: string) {
   const digits = value.replace(/[\s().-]/g, "");
-  // Nomor Indonesia (08…, 628…, +628…) atau nomor internasional berawalan +.
   return /^(\+62|62|0)8\d{7,11}$/.test(digits) || /^\+(?!62)\d{8,15}$/.test(digits);
 }
 
@@ -169,7 +160,6 @@ export function checkFile(
   kind: FileKind,
 ): string | null {
   const rule = FILE_RULES[kind];
-  // Sebagian browser tidak mengisi `type`, jadi cek ekstensinya.
   const typeOk = file.type
     ? rule.types.includes(file.type)
     : rule.extension.test(file.name);
@@ -184,7 +174,6 @@ export function formatFileSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toLocaleString("id-ID", { maximumFractionDigits: 1 })} MB`;
 }
 
-// Urutan pengecekan mengikuti urutan tampilan: error pertama = kolom yang difokuskan.
 export function validateStep(step: Step, data: MentorApplication): FormErrors {
   const errors: FormErrors = {};
   const require = (key: keyof MentorApplication, ok: boolean, message: string) => {
@@ -261,7 +250,6 @@ export function validateStep(step: Step, data: MentorApplication): FormErrors {
       Boolean(parseMeetLink(data.meetUrl)),
       "Isi tautan Google Meet atau Zoom. Contoh: https://meet.google.com/abc-defg-hij",
     );
-    // Tautan portofolio di langkah 2 boleh menggantikan file CV.
     require(
       "cv",
       Boolean(data.cv || parseLink(data.proofLink)),
@@ -273,7 +261,6 @@ export function validateStep(step: Step, data: MentorApplication): FormErrors {
   return errors;
 }
 
-// Langkah tempat tiap isian berada, untuk membuka langkah yang punya error dari server.
 const STEP_OF: Record<string, Step> = {
   status: 1, nim: 1, campusEmail: 1, campusName: 1, semester: 1, company: 1,
   jobRole: 1, fullName: 1, email: 1, whatsapp: 1, gender: 1, photo: 1,
@@ -281,16 +268,13 @@ const STEP_OF: Record<string, Step> = {
   availability: 3, meetUrl: 3, days: 3, timeSlot: 3, cv: 3, consent: 3,
 };
 
-/** Isian pertama (urutan tampilan) yang punya error, beserta langkahnya. */
 export function firstFieldWithError(
   errors: FormErrors,
 ): { step: Step; key: string } | null {
-  // Urutan kunci STEP_OF = urutan tampilan, jadi yang pertama ketemu adalah yang paling atas.
   const key = Object.keys(STEP_OF).find((name) => errors[name]);
   return key ? { step: STEP_OF[key], key } : null;
 }
 
-/** Isian yang relevan dengan status saja yang dikirim, mengikuti kontrak multipart API. */
 export function toFormData(data: MentorApplication): FormData {
   const body = new FormData();
   const put = (key: string, value: string) => body.append(key, value.trim());
@@ -314,7 +298,6 @@ export function toFormData(data: MentorApplication): FormData {
   for (const field of data.fields) put("fields", field);
   put("motivation", data.motivation);
   put("achievements", data.achievements);
-  // Server butuh tautan lengkap; "linkedin.com/in/nama" dilengkapi jadi https://.
   const proofLink = parseLink(data.proofLink);
   if (proofLink) put("proofLink", proofLink.href);
 

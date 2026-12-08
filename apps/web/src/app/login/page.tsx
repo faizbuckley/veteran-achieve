@@ -25,15 +25,12 @@ export default function LoginPage({
       <Background />
       <Navbar />
 
-      {/* Navbar melayang (fixed), jadi main diberi jarak atas setinggi navbar + jeda. */}
       <main className="flex-1 px-5 pt-27 pb-12 lg:px-8 lg:pt-40 lg:pb-24">
-        {/* Mobile: kartu dulu, baru pesan produk. Desktop: dua kolom. */}
         <div className="mx-auto flex w-full max-w-[464px] flex-col gap-6 lg:max-w-[1200px] lg:flex-row lg:items-center lg:gap-8 xl:gap-16">
           <div className="order-2 lg:order-1 lg:min-w-0 lg:flex-1">
             <HeroBrand />
           </div>
           <div className="order-1 lg:order-2 lg:w-[464px] lg:shrink-0">
-            {/* Query URL baru ada saat request; sisanya tetap dirender statis. */}
             <Suspense fallback={<LoginPanel {...DEFAULT_LOGIN_STATE} />}>
               <LoginPanelFromQuery searchParams={searchParams} />
             </Suspense>

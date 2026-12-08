@@ -21,7 +21,6 @@ export function NotificationList() {
   const [error, setError] = useState<string | null>(null);
 
   const first = state.status === "success" ? state.data : null;
-  // Notifikasi baru bisa menggeser halaman, jadi item kembar dibuang.
   const items = [...new Map([...(first?.data ?? []), ...more].map((n) => [n.id, n])).values()];
 
   async function open(id: string) {
@@ -107,7 +106,6 @@ export function NotificationList() {
             {items.map((item, index) => {
               const unread = !item.readAt && !read.has(item.id);
               const action = actionFor(item.type);
-              // Yang terbaru ditonjolkan sebagai kartu, sesuai desain.
               const featured = index === 0;
               return (
                 <li

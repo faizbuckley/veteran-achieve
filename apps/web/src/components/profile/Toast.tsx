@@ -5,8 +5,6 @@ import { useEffect, useSyncExternalStore } from "react";
 
 const VISIBLE_MS = 4000;
 
-// Disimpan di luar komponen supaya pesan tetap ada saat pindah halaman,
-// mis. dari form edit kembali ke halaman profil.
 let current: string | null = null;
 const listeners = new Set<() => void>();
 
@@ -36,7 +34,6 @@ export function Toaster() {
     return () => clearTimeout(timer);
   }, [message]);
 
-  // Wadahnya selalu ada supaya pembaca layar menangkap perubahan isinya.
   return (
     <div role="status" className="pointer-events-none fixed inset-x-4 top-18 z-50 flex justify-end md:top-6 md:right-8">
       {message && (

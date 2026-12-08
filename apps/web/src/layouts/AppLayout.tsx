@@ -9,8 +9,6 @@ import { CustomerServiceButton } from "@/components/ui/customer-service-button";
 import { Sidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
-// Disimpan di luar komponen: tiap route memasang AppLayout sendiri, jadi useState akan
-// kembali tertutup setiap pindah halaman.
 let isSidebarOpen = false;
 const listeners = new Set<() => void>();
 
@@ -30,7 +28,6 @@ const toggleSidebar = () => setSidebarOpen(!isSidebarOpen);
 
 interface AppLayoutProps {
   children: ReactNode;
-  /** Latar khusus halaman yang membentang sampai footer; footer jadi transparan. */
   backdrop?: ReactNode;
 }
 
@@ -42,7 +39,6 @@ export function AppLayout({ children, backdrop }: AppLayoutProps) {
   );
   const pathname = usePathname();
 
-  // Di mobile sidebar menutupi halaman, jadi tetap ditutup saat pindah. Di desktop dibiarkan.
   useEffect(() => {
     if (window.matchMedia("(max-width: 767px)").matches) {
       setSidebarOpen(false);
@@ -61,7 +57,6 @@ export function AppLayout({ children, backdrop }: AppLayoutProps) {
   return (
     <ProtectedRoute>
       <div className="relative flex min-h-screen items-start bg-[#FAF8F8] text-slate-900">
-        {/* Mobile (< md): Tombol Burger Melayang Lingkaran Liquid Glass di Kiri Atas */}
         <button
           type="button"
           onClick={toggleSidebar}
@@ -90,7 +85,6 @@ export function AppLayout({ children, backdrop }: AppLayoutProps) {
           </span>
         </button>
 
-        {/* Backdrop Gelap Transparan (Mobile selalu saat terbuka; Desktop hanya saat mode expanded) */}
         {sidebarOpen && (
           <div
             onClick={() => setSidebarOpen(false)}
@@ -99,7 +93,6 @@ export function AppLayout({ children, backdrop }: AppLayoutProps) {
           />
         )}
 
-        {/* Sidebar: Icon Rail di Desktop saat tertutup, Drawer penuh saat dibuka */}
         <Sidebar
           open={sidebarOpen}
           onToggle={toggleSidebar}

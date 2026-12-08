@@ -12,7 +12,6 @@ import { useAsyncData } from "@/hooks/useAsyncData";
 import { getMainRole, getMyLobbies, getOpenLobbies, type LobbyCardData } from "@/lib/lobbies";
 import { cn } from "@/lib/utils";
 
-// Selebihnya diringkas jadi "+N" menuju /cari-tim/saya.
 const MAX_LABELS = 2;
 
 const sameRole = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -20,7 +19,6 @@ const unique = (list: string[]) => [...new Set(list)].sort((a, b) => a.localeCom
 
 export function TeamList() {
   const loader = useCallback(async () => {
-    // Data pelengkap boleh gagal tanpa menggagalkan daftar.
     const [lobbies, mainRole, mine] = await Promise.all([
       getOpenLobbies(),
       getMainRole().catch(() => null),
@@ -115,7 +113,6 @@ export function TeamList() {
               <Button
                 variant="pill"
                 className="bg-white px-6 font-semibold text-primary hover:bg-brand-50"
-                // Tulisan role mengikuti lobby supaya tombol filter ikut tersorot.
                 onClick={() => setRole(matching[0].openRoles.find((r) => sameRole(r, mainRole))!)}
               >
                 Lihat lobby

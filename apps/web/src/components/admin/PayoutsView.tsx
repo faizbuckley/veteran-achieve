@@ -59,7 +59,6 @@ export function PayoutsView() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Rekap tidak berhalaman, jadi pencarian cukup di browser.
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return state.data?.filter((p) => !q || p.mentorName.toLowerCase().includes(q));

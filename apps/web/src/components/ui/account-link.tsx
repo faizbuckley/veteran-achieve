@@ -12,7 +12,6 @@ interface AccountLinkProps {
   onClick?: () => void;
 }
 
-/** Kotak profil di sidebar: sekali klik langsung ke halaman profil. */
 export function AccountLink({ children, className, onClick }: AccountLinkProps) {
   const pathname = usePathname();
   const onProfile = pathname === "/profil" || pathname?.startsWith("/profil/");

@@ -46,10 +46,6 @@ export function MentorHeading({ title, description, aside }: { title: string; de
   );
 }
 
-/**
- * Halaman mentor hanya untuk akun berperan MENTOR. Menangani memuat, bukan mentor,
- * dan gagal memuat, lalu memberi data GET /mentors/me ke isi halaman.
- */
 export function MentorGate({ children }: { children: (data: OwnMentor) => ReactNode }) {
   const { status, data, error, authLoading, isMentor } = useMentorDashboard();
 
@@ -101,7 +97,6 @@ export function MentorGate({ children }: { children: (data: OwnMentor) => ReactN
   return <>{children(data)}</>;
 }
 
-/** Saat dijeda, mentor tidak menerima permintaan baru. */
 export function AcceptanceToggle({ paused }: { paused: boolean }) {
   const [saving, setSaving] = useState(false);
   const active = !paused;
@@ -170,7 +165,6 @@ export function StatCard({ title, value, hint }: { title: string; value: string;
   );
 }
 
-/** Dialog untuk terima, tolak, dan usulkan waktu lain. */
 export function MentorDialog({
   title,
   description,
@@ -210,7 +204,6 @@ export function MentorDialog({
   );
 }
 
-/** Catatan dari tim, hanya bisa dibaca mentor. */
 export function BuyerNote({ note, updatedAt }: { note: string | null; updatedAt: string | null }) {
   return (
     <div className="flex flex-col gap-2 rounded-2xl bg-[#fdf4ec] p-4">

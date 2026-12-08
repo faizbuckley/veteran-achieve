@@ -29,12 +29,10 @@ export function academicLine({ studyProgram, faculty, angkatan }: ProfileBase): 
     .join(" · ");
 }
 
-/** Kolom Json di database, jadi bentuknya diperiksa sebelum dipakai. */
 export function entryList(value: ProfileEntry[] | null | undefined): ProfileEntry[] {
   return Array.isArray(value) ? value.filter((entry) => typeof entry?.title === "string") : [];
 }
 
-/** Hanya tautan http(s) yang boleh dibuka; selain itu `null`. */
 export function safeUrl(url: string | null | undefined): string | null {
   return url && /^https?:\/\//i.test(url) ? url : null;
 }
@@ -43,7 +41,6 @@ export function displayUrl(url: string): string {
   return url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
 }
 
-// API tidak mengirim persentase kelengkapan, jadi dihitung dari kolom yang terisi.
 export function profileCompleteness(profile: ProfileBase): { percent: number; missing: string[] } {
   const skill = profile.skillProfile;
   const parts = [

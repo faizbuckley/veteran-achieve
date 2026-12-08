@@ -126,7 +126,6 @@ function Heading({ mentor, description }: { mentor: MentorDetail | null; descrip
   );
 }
 
-/** Ditampilkan kalau akun masih punya pembelian Sesi Mentoring yang berjalan. */
 function AlreadyOwned({ mentoring }: { mentoring: Mentoring }) {
   return (
     <section className={`${CARD} relative flex flex-col gap-3 overflow-hidden p-6`}>
@@ -163,7 +162,6 @@ function CheckoutForm({
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Nominal kupon Champion yang akan dipakai server; null selama belum terbaca.
   const [coupon, setCoupon] = useState<number | null>(null);
 
   useEffect(() => {
@@ -176,10 +174,8 @@ function CheckoutForm({
       cancelled = true;
     };
   }, []);
-  // Server membatasi potongan supaya harga tidak pernah nol.
   const discount = coupon ? Math.max(0, Math.min(coupon, mentor.price - 1)) : 0;
 
-  // Daftar tim dimuat saat pembeli memilih konteks lomba (atau datang dari ?tim=).
   useEffect(() => {
     if (!pickingTeam) return;
     let cancelled = false;
@@ -251,7 +247,6 @@ function CheckoutForm({
           <h2 id="kupon" className="text-xl leading-7 font-medium text-[#1c1316]">
             Kupon
           </h2>
-          {/* Kupon Champion ikut modul Membership yang belum dibangun di backend. */}
           <EmptyNote>Belum ada kupon yang bisa dipakai.</EmptyNote>
         </section>
 

@@ -1,4 +1,3 @@
-// Fungsi murni untuk status, label, pencarian, dan filter lomba.
 import type {
   Competition,
   CompetitionLevel,
@@ -8,7 +7,6 @@ import type {
 } from "@/data/competitions";
 
 const DAY_MS = 86_400_000;
-/** Sisa hari sampai deadline yang dianggap "Segera ditutup". */
 const CLOSING_SOON_DAYS = 7;
 
 export type CompetitionStatus = "upcoming" | "open" | "closing" | "closed";
@@ -70,7 +68,6 @@ export function formatDeadline(iso: string): string {
   return `${formatLongDate(iso)} · ${time} WIB`;
 }
 
-/** "1–14 Des 2026" atau "28 Nov–16 Des 2026". */
 export function formatPeriod(start: string | null, end: string): string {
   const full: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
   const endLabel = formatDate(end, full);
@@ -88,7 +85,6 @@ export const formatRupiah = (value: number) => `Rp${value.toLocaleString("id-ID"
 
 export const formatFee = (fee: number) => (fee <= 0 ? "Gratis" : formatRupiah(fee));
 
-/** "Hadiah Rp8 juta" untuk kartu; nilai di bawah sejuta ditulis penuh. */
 export function formatPrizeShort(prize: number): string {
   if (prize < 1_000_000) return `Hadiah ${formatRupiah(prize)}`;
   return `Hadiah Rp${(prize / 1_000_000).toLocaleString("id-ID")} juta`;
@@ -152,7 +148,6 @@ export function filterCompetitions(
   if (filters.sort === "newest") {
     return matches.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
   }
-  // Deadline terdekat; lomba yang sudah ditutup selalu di bawah.
   return matches.sort((a, b) => {
     const aClosed = getStatus(a, now) === "closed";
     const bClosed = getStatus(b, now) === "closed";

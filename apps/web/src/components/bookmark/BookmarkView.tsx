@@ -84,7 +84,6 @@ export function BookmarkView() {
   );
 }
 
-/** Kuota bookmark dari paket akun di server. */
 function QuotaBar({ used, max, planName }: { used: number; max: number | null; planName: string | null }) {
   const account = planName ? `Akun ${planName}` : "Akunmu";
   if (max === null) {

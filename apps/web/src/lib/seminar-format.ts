@@ -20,7 +20,6 @@ export const formatDayDate = (iso: string) =>
 export const formatCardDate = (iso: string) =>
   format(iso, { day: "numeric", month: "short", year: "numeric" });
 
-/** "2026-12", dipakai sebagai nilai filter bulan. */
 export const monthKey = (iso: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit" })
     .format(new Date(iso))

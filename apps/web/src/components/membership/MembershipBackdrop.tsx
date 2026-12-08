@@ -1,13 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
 
-// Semua lapisan latar footer dicerminkan vertikal.
 const BLOOMS = [
   { name: "cream", box: "top-[420px] left-[46.11%] right-[11.13%] h-[300px]", image: "-53.33% -27.35%" },
   { name: "peach", box: "top-[380px] left-[-2.05%] right-[55.99%] h-[400px]", image: "-40% -25.4%" },
   { name: "brand", box: "top-[340px] left-[68.35%] right-[-19.33%] h-[420px]", image: "-38.1% -22.94%" },
 ];
 
-/** Latar halaman membership: gradasi bingkai plus hiasan bawah yang tembus ke footer. */
 export function MembershipBackdrop() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
@@ -20,7 +18,6 @@ export function MembershipBackdrop() {
             </div>
           </div>
         ))}
-        {/* Dipudarkan ke atas supaya tepi grid dan ornamen tidak terlihat memotong. */}
         <div className="absolute inset-0 overflow-hidden mask-t-from-50%">
           <img
             alt=""

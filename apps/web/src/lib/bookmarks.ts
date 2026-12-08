@@ -1,12 +1,8 @@
-// Semua data bookmark diambil lewat file ini.
-// Kuota dibaca dari paket akun di server: Free dibatasi Plan.maxBookmarks (5), paket berbayar
-// `max: null` berarti tanpa batas. Batas selalu ditegakkan server (403 QUOTA_EXCEEDED).
 import type { Competition } from "@/data/competitions";
 import { ApiError } from "@/lib/lobbies";
 
 export interface BookmarkItem extends Competition {
   bookmarkedAt: string;
-  /** Lomba sudah lewat waktu tayang; tetap memakan kuota sampai dihapus. */
   expired: boolean;
 }
 
@@ -43,7 +39,6 @@ async function request<T>(path: string, method: "GET" | "POST" | "DELETE" = "GET
   return json as T;
 }
 
-/** Semua bookmark akun ini (API membatasi 50 per halaman), terbaru dulu. */
 export async function getBookmarks(): Promise<{ items: BookmarkItem[]; quota: BookmarkQuota }> {
   const page = async (n: number) => (await request<ListPage>(`/me/bookmarks?limit=50&page=${n}`))!;
   const first = await page(1);

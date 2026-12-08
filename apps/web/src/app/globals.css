@@ -185,7 +185,6 @@ h3,
   font-family: var(--font-space-grotesk), "Plus Jakarta Sans", sans-serif;
 }
 
-/* Custom cursor (desktop + mouse). Aktif hanya saat CustomCursor sudah mount. */
 html.custom-cursor-active,
 html.custom-cursor-active * {
   cursor: none !important;
@@ -196,7 +195,6 @@ html.custom-cursor-active textarea,
 html.custom-cursor-active [contenteditable="true"] {
   cursor: text !important;
 }
-/* Animasi masuk landing page (lihat components/landing/Reveal.tsx). */
 html[data-reveal-on] [data-reveal] {
   transition:
     opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),

@@ -9,7 +9,6 @@ interface CompetitionCoverProps {
   className?: string;
 }
 
-/** Poster lomba; tanpa posterUrl tampil placeholder berisi nama kategori. */
 export function CompetitionCover({ competition, alt = "", className }: CompetitionCoverProps) {
   if (competition.posterUrl) {
     return <img src={competition.posterUrl} alt={alt} className={cn("object-cover", className)} />;

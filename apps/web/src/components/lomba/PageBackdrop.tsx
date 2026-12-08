@@ -7,10 +7,6 @@ const BLOOMS = [
   { name: "peach", box: "top-[-200px] left-[57.24%] right-[-8.22%] h-[420px]", image: "-38.1% -25.81%" },
 ];
 
-/**
- * Latar header halaman lomba. Margin negatifnya mengikuti padding <main> di AppLayout.
- * Pembungkus halaman harus `relative isolate`.
- */
 export function PageBackdrop() {
   return (
     <div

@@ -39,7 +39,6 @@ import {
 
 
 const DAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
-/** Jam baris grid: rentang waktu formulir mentor (pagi, siang, sore, malam) ditambah jam slot yang ada. */
 const BASE_HOURS = [8, 9, 10, 13, 14, 15, 16, 17, 19, 20, 21];
 const CAPACITY_CHOICES = [2, 4, 6];
 
@@ -61,7 +60,6 @@ function Availability({ data }: { data: OwnMentor }) {
   const [checklistOpen, setChecklistOpen] = useState(incomplete);
   const week = weekStart(now) + offset * 7 * DAY;
 
-  /** Salin slot minggu sebelumnya ke minggu yang sedang dilihat (hanya jam yang masih akan datang). */
   async function copyPreviousWeek() {
     const from = week - 7 * DAY;
     const existing = new Set(data.slots.map((s) => new Date(s.startsAt).getTime()));
@@ -146,7 +144,6 @@ function Availability({ data }: { data: OwnMentor }) {
   );
 }
 
-/** Syarat agar mentor muncul di Cari Mentor. */
 function Checklist({ checklist }: { checklist: MentorChecklist }) {
   const hint: Partial<Record<keyof MentorChecklist, string>> = {
     competitions: "Pilih di bagian Lomba yang kamu bimbing di bawah.",
@@ -269,7 +266,6 @@ function TopicsCard({ data }: { data: OwnMentor }) {
   );
 }
 
-/** Lomba yang dibimbing mentor. Tim hanya menemukan mentor lewat lomba ini. */
 function CompetitionsCard({ data }: { data: OwnMentor }) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -285,7 +281,6 @@ function CompetitionsCard({ data }: { data: OwnMentor }) {
       .catch(() => setLoadError(true));
   }, [editing, options]);
 
-  // Lomba yang sudah tertaut tetap muncul walau sudah tidak tayang, supaya bisa dilepas.
   const list = useMemo(() => {
     const merged = new Map((options ?? []).map((c) => [c.id, c]));
     for (const c of data.competitions) if (!merged.has(c.id)) merged.set(c.id, c);
@@ -474,7 +469,6 @@ interface Cell {
   slot: MentorSlot | null;
 }
 
-/** Klik sel kosong untuk membuka slot, klik "Tersedia" untuk menutupnya. */
 function SlotGrid({ data, week, now }: { data: OwnMentor; week: number; now: number }) {
   const [busy, setBusy] = useState<number | null>(null);
   const [closing, setClosing] = useState<MentorSlot | null>(null);
@@ -620,7 +614,6 @@ function CloseSlotDialog({ slot, onClose }: { slot: MentorSlot; onClose: () => v
   );
 }
 
-/** Tanggal (YYYY-MM-DD) WIB untuk input date. */
 function isoDate(at: number) {
   const j = jakarta(at);
   return `${j.year}-${String(j.month + 1).padStart(2, "0")}-${String(j.date).padStart(2, "0")}`;

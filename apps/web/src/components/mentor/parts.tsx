@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 
 export { BUTTON, CARD } from "@/components/membership/parts";
 
-/** Bayangan lembut untuk kartu dan elemen yang melayang. */
 export const SHADOW_SOFT =
   "shadow-[0_28px_56px_-12px_rgba(176,18,63,0.1),0_10px_24px_-4px_rgba(176,18,63,0.08),0_1px_2px_0_rgba(42,10,20,0.05)]";
 export const SHADOW_FLOAT =
@@ -60,7 +59,6 @@ export function MentorAvatar({
   );
 }
 
-/** Jejak halaman: item terakhir adalah halaman ini. */
 export function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
   return (
     <nav aria-label="Jejak halaman" className="text-sm leading-5">
@@ -91,7 +89,6 @@ export function Breadcrumb({ items }: { items: { label: string; href?: string }[
   );
 }
 
-/** Kartu bagian profil, misalnya Tentang dan Portofolio. */
 export function Section({
   title,
   children,
@@ -109,12 +106,10 @@ export function Section({
   );
 }
 
-/** Teks pengganti saat data belum dikirim backend. */
 export function EmptyNote({ children }: { children: ReactNode }) {
   return <p className="text-sm leading-5 font-normal text-[#7d6a70]">{children}</p>;
 }
 
-/** Banner dengan garis di kiri, misalnya "Mentor sedang jeda". */
 export function Notice({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="relative overflow-hidden rounded-2xl border border-[#eadfe2] bg-white py-3 pr-4 pl-5">

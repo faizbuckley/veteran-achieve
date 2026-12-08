@@ -16,7 +16,6 @@ const ICONS = [
   { Icon: Trophy, tone: "bg-amber-50" },
 ];
 
-/** Tim belum punya gambar sendiri; ikon dipilih tetap berdasarkan id. */
 export function TeamIcon({ id }: { id: string }) {
   const hash = [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   const { Icon, tone } = ICONS[hash % ICONS.length];

@@ -213,7 +213,6 @@ function RequestCard({ item, data }: { item: MentorRequest; data: OwnMentor }) {
   );
 }
 
-/** Jalankan aksi, muat ulang dashboard, lalu tutup dialog. */
 function useAction(onClose: () => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -250,7 +249,6 @@ const isMeetLink = (value: string) => {
   }
 };
 
-/** Terima permintaan sambil mengisi link meeting. */
 function AcceptDialog({ item, hasDefaultLink, onClose }: { item: MentorRequest; hasDefaultLink: boolean; onClose: () => void }) {
   const { busy, error, run } = useAction(onClose);
   const [link, setLink] = useState("");
@@ -305,7 +303,6 @@ function AcceptDialog({ item, hasDefaultLink, onClose }: { item: MentorRequest; 
   );
 }
 
-/** Usulkan waktu lain dari slot kosong milik mentor. */
 function ProposeDialog({ item, data, onClose }: { item: MentorRequest; data: OwnMentor; onClose: () => void }) {
   const { busy, error, run } = useAction(onClose);
   const now = useNow();
@@ -434,7 +431,6 @@ function UpcomingSessions({ schedule }: { schedule: MentorScheduleItem[] }) {
   );
 }
 
-/** Jadwal sesi minggu ini. Sesi baru bisa ditandai selesai setelah waktunya lewat. */
 function WeekSchedule({ schedule }: { schedule: MentorScheduleItem[] }) {
   const now = useNow();
   const start = weekStart(now);

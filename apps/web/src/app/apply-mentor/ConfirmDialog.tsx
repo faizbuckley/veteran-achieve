@@ -5,10 +5,6 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { pillClass } from "./buttons";
 
-/**
- * Dialog konfirmasi halaman Jadi Mentor. Desktop: dialog di tengah. Mobile: sheet dari bawah.
- * Escape dan klik latar sama dengan tombol `keepLabel` (pilihan aman).
- */
 export default function ConfirmDialog({
   open,
   title,
@@ -24,7 +20,6 @@ export default function ConfirmDialog({
   description: ReactNode;
   keepLabel: string;
   confirmLabel: string;
-  /** Tombol mana yang tampil sebagai tombol utama. */
   emphasis?: "keep" | "confirm";
   onKeep: () => void;
   onConfirm: () => void;
@@ -38,7 +33,6 @@ export default function ConfirmDialog({
     if (!dialog) return;
     if (open && !dialog.open) {
       dialog.showModal();
-      // Fokus awal selalu di pilihan aman, agar Enter tidak langsung menjalankan aksi.
       keepRef.current?.focus();
     }
     if (!open && dialog.open) dialog.close();
@@ -103,7 +97,6 @@ export default function ConfirmDialog({
         <p id={`${id}-description`} className="text-[15px] leading-[normal] break-words text-[#5c4b50]">
           {description}
         </p>
-        {/* Tombol utama di urutan pertama: kanan di desktop, atas di mobile. */}
         <div className="flex flex-col gap-3 md:flex-row-reverse">
           {emphasis === "keep" ? [keep, confirm] : [confirm, keep]}
         </div>

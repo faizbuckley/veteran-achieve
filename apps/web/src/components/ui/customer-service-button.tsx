@@ -2,11 +2,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-/**
- * Tombol bantuan yang mengambang di kanan bawah.
- * Sudah dipasang di AppLayout; pasang manual hanya di halaman tanpa AppLayout:
- * <CustomerServiceButton />
- */
 export function CustomerServiceButton({ className }: { className?: string }) {
   return (
     <Link

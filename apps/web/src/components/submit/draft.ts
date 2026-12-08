@@ -1,5 +1,3 @@
-// Isian form pengajuan lomba dalam bentuk teks, dan konversinya ke bentuk yang dikirim API.
-// Aturan isi ada di server (apps/api/src/schemas/submission.ts); di sini hanya bentuk datanya.
 import type { ResubmitDraft, SubmissionMode, SubmissionRegion, SubmissionTingkat } from "@/lib/submissions";
 
 export interface TrackDraft {
@@ -13,7 +11,6 @@ export interface TrackDraft {
   prizePool: string;
   mode: SubmissionMode | "";
   region: SubmissionRegion | "";
-  /** YYYY-MM-DD, waktu Jakarta. Dikirim sebagai 23.59 WIB. */
   deadline: string;
   registerUrl: string;
   guidebookUrl: string;
@@ -39,7 +36,6 @@ export interface SubmissionDraft {
   tracks: TrackDraft[];
 }
 
-/** Kolom identitas, dipakai untuk memilih langkah saat server menolak isian. */
 export const IDENTITY_KEYS = ["firstName", "lastName", "company", "organization", "workEmail", "phone"] as const;
 
 export const emptyTrack = (): TrackDraft => ({
@@ -78,7 +74,6 @@ export const emptyDraft = (): SubmissionDraft => ({
 
 const digits = (value: string) => value.replace(/\D/g, "");
 const orNull = (value: string) => (value.trim() === "" ? null : value.trim());
-/** Kosong dikirim sebagai undefined supaya server menjawab "Wajib diisi", bukan 0. */
 const int = (value: string) => (value.trim() === "" ? undefined : Number(digits(value)));
 const wib = (date: string, time: string) => (date ? `${date}T${time}:00+07:00` : "");
 
@@ -123,10 +118,8 @@ export function toPayload(draft: SubmissionDraft) {
   };
 }
 
-/** ISO dari server -> YYYY-MM-DD waktu Jakarta, sama dengan form admin. */
 const toDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 
-/** Data lama untuk form ajukan ulang. Poster tidak ikut dan harus diunggah lagi bila ingin diganti. */
 export function fromResubmit(draft: ResubmitDraft): SubmissionDraft {
   return {
     firstName: draft.firstName,

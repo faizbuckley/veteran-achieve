@@ -9,13 +9,8 @@ type State<T> =
   | { status: "error"; message: string; data?: T }
   | { status: "success"; data: T };
 
-/**
- * Muat data admin dan ulangi saat `loader` berubah (bungkus dengan useCallback).
- * Data lama tetap tampil selama memuat ulang supaya tabel tidak berkedip.
- */
 export function useAdminData<T>(loader: () => Promise<T>) {
   const [attempt, setAttempt] = useState(0);
-  // Hasil disimpan bersama loader dan percobaan asalnya; hasil untuk permintaan lain berarti sedang memuat.
   const [settled, setSettled] = useState<{ loader: () => Promise<T>; attempt: number; result: Result<T> } | null>(null);
   const [lastData, setLastData] = useState<T | undefined>(undefined);
 

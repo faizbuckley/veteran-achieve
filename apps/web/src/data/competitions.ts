@@ -1,4 +1,3 @@
-// Bentuk data lomba. Nama kolomnya sama dengan respons GET /kegiatan.
 
 export type CompetitionMode = "ONLINE" | "OFFLINE" | "HYBRID";
 export type CompetitionLevel = "KAMPUS" | "REGIONAL" | "NASIONAL" | "INTERNASIONAL";
@@ -10,7 +9,6 @@ export interface CompetitionCategory {
   name: string;
 }
 
-/** Cabang lomba (FR-79), dari `tracks` di respons API. Kolom kosong diisi dari lomba induk. */
 export interface CompetitionBranch {
   id: string;
   name: string;
@@ -25,7 +23,6 @@ export interface CompetitionBranch {
 
 export interface Competition {
   id: string;
-  /** Dipakai di URL. Backend belum punya slug, jadi isinya sama dengan `id`. */
   slug: string;
   title: string;
   organizer: string;

@@ -193,8 +193,6 @@ function Content({ plans, membership, bookmarks, lobbies }: Loaded) {
         </section>
       )}
 
-      {/* Kolom mengikuti lebar konten (bukan layar) karena sidebar bisa dibuka. Di bawah
-          ~330px per kartu, maskot menimpa harga. */}
       <div className="@container">
         <div className="grid gap-5 @min-[700px]:grid-cols-2 @min-[1040px]:grid-cols-3">
           {cards.map(({ copy, server }) => (

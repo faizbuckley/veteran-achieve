@@ -2,7 +2,6 @@
 
 import ConfirmDialog from "./ConfirmDialog";
 
-/** Konfirmasi keluar dari form saat isian belum terkirim. */
 export default function CancelDialog({
   open,
   onKeep,

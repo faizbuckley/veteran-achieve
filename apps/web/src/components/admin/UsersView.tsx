@@ -43,7 +43,6 @@ const COLUMNS = [
   { label: "Aksi", className: "w-[80px] shrink-0" },
 ];
 
-/** "Peserta + Mentor Ace", "Peserta · host Tim Arus Kota", "Admin". */
 export function roleText(user: AdminUser) {
   const parts: string[] = [];
   if (user.roles.includes("PARTICIPANT")) parts.push("Peserta");

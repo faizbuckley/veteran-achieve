@@ -27,8 +27,6 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-// Path relatif: request /api/* diteruskan Next.js ke API (lihat rewrites di next.config.ts),
-// sehingga browser melihatnya sebagai satu origin dan cookie sesi ikut terkirim.
 export const API_BASE = "";
 
 function normalizeUser(raw: unknown): AuthUser | null {

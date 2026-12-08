@@ -7,7 +7,6 @@ export const metadata: Metadata = {
 };
 
 export default function CariMentorPage() {
-  // MentorDirectoryView membaca ?tim= lewat useSearchParams(), jadi wajib di dalam Suspense.
   return (
     <Suspense fallback={null}>
       <MentorDirectoryView />

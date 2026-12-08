@@ -35,7 +35,6 @@ import {
 
 const NETWORK_ERROR = "Pengajuan gagal terkirim. Periksa koneksimu lalu coba lagi.";
 
-// Pesan untuk pengguna dari error API; 400 per-isian ditangani terpisah.
 function failureMessage(error: unknown) {
   if (!(error instanceof ApiError)) return NETWORK_ERROR;
   if (error.status === 400) return "Ada isian yang perlu diperbaiki. Periksa kolom yang ditandai.";
@@ -62,7 +61,6 @@ export default function ApplyMentorFlow() {
   const [attempted, setAttempted] = useState<Partial<Record<Step, boolean>>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [confirmingCancel, setConfirmingCancel] = useState(false);
-  // Error per isian dari server (400), hilang begitu isiannya diubah.
   const [serverErrors, setServerErrors] = useState<FormErrors>({});
   const [failure, setFailure] = useState<string | null>(null);
   const pendingFocus = useRef<string | null>(null);
@@ -90,7 +88,6 @@ export default function ApplyMentorFlow() {
         });
       }
     },
-    // Kolom kosong baru ditegur saat menekan Lanjut, bukan saat sekadar dilewati.
     markTouched: (key, value) => {
       if (value.trim()) setTouched((prev) => ({ ...prev, [key]: true }));
     },
@@ -108,7 +105,6 @@ export default function ApplyMentorFlow() {
   useEffect(() => {
     if (shownStep.current === step) return;
     shownStep.current = step;
-    // Kembali ke langkah yang ditolak server: langsung ke kolom yang salah.
     if (pendingFocus.current) {
       focusField(pendingFocus.current);
       pendingFocus.current = null;
@@ -118,8 +114,6 @@ export default function ApplyMentorFlow() {
     formRef.current?.querySelector("h2")?.focus({ preventScroll: true });
   }, [step]);
 
-  // Next.js menyimpan state halaman setelah pindah rute. Kalau pengguna
-  // membatalkan atau sudah selesai, form harus kosong saat dibuka lagi.
   useLayoutEffect(
     () => () => {
       if (!resetOnLeave.current) return;
@@ -136,14 +130,11 @@ export default function ApplyMentorFlow() {
     [],
   );
 
-  // Di mobile, tombol sticky bisa menutupi kolom yang baru difokuskan.
   function revealFocused(event: FocusEvent<HTMLFormElement>) {
     const bar = actionsRef.current;
     if (!bar || bar.contains(event.target)) return;
-    // Fokus di dalam dialog konfirmasi tidak boleh menggulir form di belakangnya.
     if (event.target.closest("dialog")) return;
     if (getComputedStyle(bar).position !== "sticky") return;
-    // Radio, chip, dan file disembunyikan; yang terlihat adalah label-nya.
     const visible = event.target.closest("label") ?? event.target;
     if (visible.getBoundingClientRect().bottom > bar.getBoundingClientRect().top)
       visible.scrollIntoView({ block: "center" });
@@ -188,7 +179,6 @@ export default function ApplyMentorFlow() {
       setFailure(failureMessage(error));
       const fields = error instanceof ApiError ? error.fields : {};
       setServerErrors(fields);
-      // Buka langkah pertama yang punya error lalu fokus ke kolomnya.
       const first = firstFieldWithError(fields);
       if (!first) return;
       if (first.step === step) {
@@ -296,7 +286,6 @@ export default function ApplyMentorFlow() {
                 : ""}
             </p>
 
-            {/* Aksi: menempel di bawah layar pada mobile */}
             <div ref={actionsRef} className="flex flex-col-reverse gap-2 border-[#eadfe2] max-md:sticky max-md:bottom-0 max-md:-mx-5 max-md:-mb-6 max-md:rounded-b-[20px] max-md:bg-white max-md:px-5 max-md:pt-3 max-md:pb-6 max-md:before:pointer-events-none max-md:before:absolute max-md:before:inset-x-0 max-md:before:bottom-full max-md:before:h-4 max-md:before:bg-linear-to-t max-md:before:from-white md:flex-row md:items-center md:justify-between md:border-t md:pt-6">
               {step === 1 ? (
                 <Button

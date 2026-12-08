@@ -1,4 +1,3 @@
-// Data Cari Mentor dan Sesi Mentoring. Bentuk datanya mengikuti apps/api/src/services/mentoring.ts.
 import { ApiError } from "@/lib/lobbies";
 
 export type MentorTier = "BUDDY" | "ACE" | "VETERAN";
@@ -65,13 +64,11 @@ export interface MentorCardData {
   bio: string;
   ratingAvg: number;
   ratingCount: number;
-  /** Alasan tier dari admin; tampil sebagai alasan singkat di kartu. */
   reason: string | null;
   competitions: Named[];
   teamsGuided: number;
   freeThisWeek: number;
   availability: MentorAvailability;
-  /** Belum dikirim API; tampil otomatis begitu backend menambahkannya. */
   nearestSlot?: Pick<Slot, "startsAt"> | null;
 }
 
@@ -84,7 +81,6 @@ export interface MentorDetail extends Omit<MentorCardData, "competitions" | "nea
 }
 
 export type SessionStage = "IDE" | "REVIEW";
-/** State sesi di server. Sesi yang ditolak, dibatalkan mentor, atau kedaluwarsa dihapus server. */
 export type SessionState = "MENUNGGU_MENTOR" | "USULAN_WAKTU" | "TERKONFIRMASI" | "SELESAI" | "HANGUS";
 
 export interface MentoringSession {
@@ -93,14 +89,11 @@ export interface MentoringSession {
   state: SessionState;
   slot: { startsAt: string; endsAt: string } | null;
   respondBy: string | null;
-  /** Slot usulan mentor saat state USULAN_WAKTU. */
   proposedSlotId?: string | null;
-  /** Hanya terisi setelah jadwal terkonfirmasi. */
   meetUrl: string | null;
   rating: number | null;
 }
 
-/** Item GET /mentorings dan GET /mentorings/:id. */
 export interface Mentoring {
   id: string;
   status: MentoringStatus;
@@ -112,7 +105,6 @@ export interface Mentoring {
   sessions: MentoringSession[];
   buyerNote?: string | null;
   buyerNoteUpdatedAt?: string | null;
-  /** Belum dikirim API; dipakai otomatis begitu backend menambahkannya. */
   mentorId?: string;
 }
 
@@ -146,7 +138,6 @@ async function request<T>(path: string, init?: { method: "POST" | "PUT"; body: u
   return json as T;
 }
 
-/** Semua mentor yang tampil (API membatasi 50 per halaman). */
 export async function getMentors(filter: { kegiatanId?: string; tier?: MentorTier } = {}) {
   const params = new URLSearchParams({ limit: "50" });
   if (filter.kegiatanId) params.set("kegiatanId", filter.kegiatanId);
@@ -159,7 +150,6 @@ export async function getMentors(filter: { kegiatanId?: string; tier?: MentorTie
   return [first, ...rest].flatMap((p) => p.data);
 }
 
-/** `null` bila mentor tidak ada atau belum tampil di direktori. */
 export async function getMentor(id: string): Promise<MentorDetail | null> {
   try {
     return (await request<One<MentorDetail>>(`/mentors/${encodeURIComponent(id)}`)).data;
@@ -171,7 +161,6 @@ export async function getMentor(id: string): Promise<MentorDetail | null> {
 
 export const getMyMentorings = async () => (await request<One<Mentoring[]>>("/mentorings")).data;
 
-/** `null` bila pembelian tidak ada atau bukan milik akun ini. */
 export async function getMentoring(id: string): Promise<Mentoring | null> {
   try {
     return (await request<One<Mentoring>>(`/mentorings/${encodeURIComponent(id)}`)).data;
@@ -181,10 +170,6 @@ export async function getMentoring(id: string): Promise<Mentoring | null> {
   }
 }
 
-/**
- * Membuat pesanan berstatus PENDING_PAYMENT beserta transaksinya; kupon Champion dipakai otomatis.
- * Pembeli lalu dibawa ke `paymentUrl`. 409 bila masih ada Sesi Mentoring aktif atau kuota penuh.
- */
 export const purchaseMentoring = async (input: { mentorId: string; lobbyId?: string }) =>
   (
     await request<
@@ -214,7 +199,6 @@ export const setMentoringNote = async (id: string, note: string) =>
 
 const sessionPath = (id: string, action: string) => `/mentoring-sessions/${encodeURIComponent(id)}/${action}`;
 
-/** Minta sesi pada slot kosong mentor. Sesi 2 (REVIEW) baru bisa setelah sesi 1 diminta. */
 export const requestSession = async (mentoringId: string, stage: SessionStage, slotId: string) =>
   (
     await request<One<{ id: string; state: SessionState }>>(
@@ -223,17 +207,14 @@ export const requestSession = async (mentoringId: string, stage: SessionStage, s
     )
   ).data;
 
-/** Terima atau tolak usulan waktu mentor. Menolak menghapus permintaan, jadi slot bisa dipilih ulang. */
 export const respondProposal = async (sessionId: string, accept: boolean) =>
   (await request<One<{ id: string; state: string }>>(sessionPath(sessionId, "proposal"), { method: "POST", body: { accept } }))
     .data;
 
-/** Tarik permintaan yang belum terkonfirmasi. */
 export const withdrawSession = async (sessionId: string) => {
   await request<null>(sessionPath(sessionId, "withdraw"), { method: "POST", body: {} });
 };
 
-/** Ulasan sekali per sesi yang sudah selesai. */
 export const reviewSession = async (sessionId: string, rating: number, review?: string) =>
   (
     await request<One<{ id: string; rating: number }>>(sessionPath(sessionId, "review"), {
@@ -242,7 +223,6 @@ export const reviewSession = async (sessionId: string, rating: number, review?: 
     })
   ).data;
 
-/** Pembelian yang masih berjalan, sehingga akun belum bisa membeli lagi. */
 export const isOpenMentoring = (m: Mentoring) => m.status === "PENDING_PAYMENT" || m.status === "ACTIVE";
 
 export function initials(name: string) {
@@ -257,7 +237,6 @@ export function initials(name: string) {
 export const formatRating = (value: number) =>
   value.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-/** "Kam, 12 Des · 19.00" dalam waktu Jakarta. */
 export function formatSlot(iso: string, withComma = true) {
   const date = new Date(iso);
   const day = date.toLocaleDateString("id-ID", { weekday: "short", timeZone: "Asia/Jakarta" });

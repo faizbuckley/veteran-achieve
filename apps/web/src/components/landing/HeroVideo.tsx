@@ -2,15 +2,12 @@
 
 import { useEffect, useRef } from "react";
 
-// Video diputar saat kotaknya terlihat di layar dan dijeda lagi saat keluar,
-// supaya tidak makan baterai dan kuota ketika pengguna sudah menggulir jauh.
 export function HeroVideo() {
   const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    // Pengguna yang mematikan animasi cukup melihat poster.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const observer = new IntersectionObserver(

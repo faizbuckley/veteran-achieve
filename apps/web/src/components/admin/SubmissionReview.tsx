@@ -51,7 +51,6 @@ const REGION: Record<NonNullable<AdminSubmission["tracks"][number]["region"]>, s
   LUAR_JAWA: "Luar Jawa",
 };
 
-/** Tinjau satu pengajuan lomba (FR-36, FR-78): data, peringatan lomba mirip, lalu setujui atau tolak. */
 export function SubmissionReview({ id }: { id: string }) {
   const loader = useCallback(async () => {
     const [submission, categories] = await Promise.all([getSubmission(id), getCategories()]);
@@ -101,7 +100,6 @@ function ReviewBody({
       showToast(`${s.title} disetujui dan tayang.`);
       router.push(`/admin/lomba/${result.kegiatanId}/ubah`);
     } catch (err) {
-      // Pesan 409 dari server menyebut kolom yang belum lengkap, sesuai aturan FR-45.
       setError(err instanceof AdminApiError || err instanceof Error ? err.message : "Gagal menyetujui pengajuan.");
       setBusy(false);
     }

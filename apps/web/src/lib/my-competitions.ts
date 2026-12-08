@@ -1,16 +1,13 @@
-// Turunan tampilan halaman Lomba Saya dari data tim dan laporannya.
 import { getLobby, getMyCompetitions, getMyLobbies, type MyCompetition, type TeamReport } from "@/lib/lobbies";
 import { RANK_LABEL } from "@/lib/profile-format";
 
 const DAY_MS = 86_400_000;
 
-/** Daftar lomba beserta detail timnya, ditambah tim yang belum terkunci. */
 export async function loadMyCompetitions() {
   const [competitions, lobbies] = await Promise.all([
     getMyCompetitions(),
     getMyLobbies().catch(() => null),
   ]);
-  // Anggota dan peran hanya ada di detail lobby. Bila gagal, kartu tetap tampil tanpa tim.
   const teams = await Promise.all(
     competitions.map((item) => getLobby(item.lobby.id).catch(() => null)),
   );
@@ -23,7 +20,6 @@ export async function loadMyCompetitions() {
 
 export type CompetitionWithTeam = Awaited<ReturnType<typeof loadMyCompetitions>>["competitions"][number];
 
-// API mengurutkan laporan dari yang terlama, jadi yang terakhir adalah yang terbaru.
 const latest = (reports: TeamReport[], kind: TeamReport["kind"]) =>
   reports.filter((report) => report.kind === kind).at(-1);
 
@@ -61,14 +57,12 @@ export function progressOf({ reports }: MyCompetition) {
       { label: "Hasil akhir", value: resultText },
     ],
     canRegister: !registered,
-    // Server menolak laporan hasil kedua selama yang pertama menunggu atau sudah disetujui.
     canReportResult: !result || result.status === "REJECTED",
     awaitingReview: result?.status === "PENDING",
     rejection: result?.status === "REJECTED" ? result.reviewNote : null,
   };
 }
 
-/** Selisih hari kalender (WIB); 0 = hari ini. */
 export function daysUntil(iso: string, now: number): number {
   const day = (time: number) =>
     Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date(time)));
@@ -81,7 +75,6 @@ export interface NextEvent {
   label: "Pendaftaran ditutup" | "Pengumuman";
 }
 
-/** Tenggat terdekat di antara lomba yang masih berjalan. */
 export function nextEvent(competitions: CompetitionWithTeam[], now: number): NextEvent | null {
   const events = competitions
     .filter((c) => c.tab === "BERJALAN")

@@ -1,11 +1,8 @@
-// Semua data lomba diambil lewat file ini.
-// API hanya mengirim lomba yang sudah dipublikasikan dan belum lewat deadline.
 import type { Competition, CompetitionBranch, CompetitionDetail, CompetitionMode, CompetitionRegion } from "@/data/competitions";
 
 // API membatasi limit 50 per halaman.
 const LIST_URL = "/api/kegiatan?jenis=LOMBA&limit=50";
 
-/** Cabang seperti dikirim API (publicTrackSelect). */
 interface ApiTrack {
   id: string;
   name: string;
@@ -36,7 +33,6 @@ type DetailItem = Omit<CompetitionDetail, "slug" | "requirements" | "branches"> 
     requirements: string | null;
   };
 
-// Cabang kosong mewarisi format, tanggal, dan biaya dari lomba induk.
 function toBranches(item: ApiCompetition): CompetitionBranch[] | undefined {
   if (!item.tracks || item.tracks.length === 0) return undefined;
   return item.tracks.map((track) => ({
@@ -77,7 +73,6 @@ async function getPage(page: number): Promise<{ data: ListItem[]; totalPages: nu
   return { data: body.data, totalPages: body.meta.totalPages };
 }
 
-/** Semua halaman diambil karena pencarian dan filter dikerjakan di browser. */
 export async function getCompetitions(): Promise<Competition[]> {
   const first = await getPage(1);
   const rest = await Promise.all(
@@ -88,13 +83,11 @@ export async function getCompetitions(): Promise<Competition[]> {
     .map((item) => ({ ...withBranches(item), slug: item.id }) as Competition);
 }
 
-/** Slug di URL adalah id lomba. `null` bila tidak ada. */
 export async function getCompetitionBySlug(slug: string): Promise<CompetitionDetail | null> {
   const response = await request(`/api/kegiatan/${encodeURIComponent(slug)}`);
   if (response.status === 404) return null;
   const body: { data?: DetailItem } = await response.json();
   if (!body.data) throw new Error("Format respons lomba tidak dikenal");
-  // Endpoint yang sama melayani seminar; id seminar bukan lomba.
   if (body.data.jenis !== "LOMBA") return null;
   return {
     ...withBranches(body.data),

@@ -135,7 +135,6 @@ function DetailContent({ competition, now }: { competition: CompetitionDetail; n
 
       <nav aria-label="Aksi halaman" className="flex flex-wrap items-center gap-2">
         <BackLink />
-        {/* Komponen ini baru dirender setelah data dimuat di browser, jadi window tersedia. */}
         <CopyButton
           value={window.location.href}
           variant="pill-outline"
@@ -292,7 +291,6 @@ export function CompetitionDetailView({ slug }: { slug: string }) {
   }
 
   return (
-    // Latar di luar SHELL supaya membentang selebar area konten.
     <div className="relative isolate">
       <PageBackdrop />
       <div className={SHELL}>

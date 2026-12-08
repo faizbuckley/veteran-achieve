@@ -18,7 +18,6 @@ import { formatFee } from "@/lib/competition-format";
 import { cn } from "@/lib/utils";
 
 const AUTOPLAY_MS = 6000;
-/** Geseran sejauh ini sudah dianggap drag, bukan klik. */
 const DRAG_START_PX = 8;
 /** Geseran sejauh ini memindahkan slide. */
 const SWIPE_PX = 50;
@@ -29,7 +28,6 @@ const CTA = cn(
 );
 const SLIDE = "flex flex-col items-start gap-2 p-6 pb-3 md:px-8 md:pb-6";
 
-/** Posisi slide relatif terhadap yang aktif, memutar: slide terakhir ada di kiri slide pertama. */
 function relativeOffset(slide: number, current: number, count: number): number {
   const forward = (slide - current + count) % count;
   return forward > count / 2 ? forward - count : forward;
@@ -37,7 +35,6 @@ function relativeOffset(slide: number, current: number, count: number): number {
 
 export function HeroCarousel({ slides, name }: { slides: Competition[]; name: string }) {
   const [index, setIndex] = useState(0);
-  /** Perpindahan otomatis dianimasikan lebih pelan daripada yang manual. */
   const [auto, setAuto] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
@@ -50,14 +47,12 @@ export function HeroCarousel({ slides, name }: { slides: Competition[]; name: st
   const current = count > 0 ? index % count : 0;
   const paused = hovered || keyboardFocus || dragX !== null;
   const show = (next: number) => {
-    // Setelah geser manual autoplay lanjut, walau kursor masih di atas carousel.
     setHovered(false);
     setAuto(false);
     setIndex(next);
   };
   const go = (step: number) => show((current + step + count) % count);
 
-  // Timer dimulai ulang setiap slide berganti, termasuk saat diganti manual.
   useEffect(() => {
     if (paused || count < 2) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -81,7 +76,6 @@ export function HeroCarousel({ slides, name }: { slides: Competition[]; name: st
     if (dragX === null) {
       const horizontal = Math.abs(x) > Math.abs(event.clientY - start.y);
       if (Math.abs(x) < DRAG_START_PX || !horizontal) return;
-      // Capture baru dipasang di sini supaya klik biasa pada tautan dan titik tetap jalan.
       event.currentTarget.setPointerCapture(event.pointerId);
       suppressClick.current = true;
     }
@@ -96,7 +90,6 @@ export function HeroCarousel({ slides, name }: { slides: Competition[]; name: st
     setDragX(null);
   }
 
-  // Melepas drag di atas tautan tidak boleh membuka halaman.
   function handleClickCapture(event: MouseEvent) {
     if (!suppressClick.current) return;
     suppressClick.current = false;
@@ -159,7 +152,6 @@ export function HeroCarousel({ slides, name }: { slides: Competition[]; name: st
           </Link>
         </div>
       ) : (
-        // Semua slide ditumpuk di sel grid yang sama, jadi tinggi mengikuti slide tertinggi.
         <div aria-live={paused ? "polite" : "off"} className="grid flex-1">
           {slides.map((slide, position) => {
             const offset = relativeOffset(position, current, count);
@@ -174,9 +166,7 @@ export function HeroCarousel({ slides, name }: { slides: Competition[]; name: st
                 className={cn(
                   SLIDE,
                   "[grid-area:1/1]",
-                  // Teks memudar saat keluar; saat ditarik slide tetangga harus terlihat.
                   offset !== 0 && dragX === null && "opacity-0",
-                  // Slide yang jauh dipindahkan tanpa animasi supaya tidak melintas.
                   dragX === null && Math.abs(offset) <= 1
                     ? cn(
                         "transition-[transform,opacity] will-change-transform motion-reduce:transition-none",
