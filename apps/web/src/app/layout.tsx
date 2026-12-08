@@ -23,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${spaceGrotesk.variable} scroll-smooth`}>
+    <html lang="id" className={`${spaceGrotesk.variable} scroll-smooth`} suppressHydrationWarning>
       <body
         style={{ fontFamily: "'Plus Jakarta Sans Variable', sans-serif" }}
         className="bg-white text-[#1C1917] antialiased"
