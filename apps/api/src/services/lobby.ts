@@ -12,6 +12,7 @@ import {
 } from "./lobby-core.js";
 import type { CreateLobbyInput } from "../schemas/lobby.js";
 import { notify } from "./notify.js";
+import { resolveTrack } from "./tracks.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -89,14 +90,14 @@ export const updateDescription = (lobbyId: string, hostId: string, description: 
 export async function createLobby(userId: string, input: CreateLobbyInput) {
   const event = await prisma.kegiatan.findFirst({
     where: { id: input.kegiatanId, ...publicWhere() },
-    select: { jenis: true, tipePeserta: true, teamSizeMax: true },
+    select: {
+      jenis: true, tipePeserta: true, title: true, teamSizeMin: true, teamSizeMax: true,
+      fee: true, prizePool: true, guidebookUrl: true,
+    },
   });
   if (!event) throw notFound("Lomba tidak ditemukan");
   if (event.jenis !== "LOMBA" || event.tipePeserta !== "TIM") {
     throw badRequest("Lobby hanya untuk lomba tim");
-  }
-  if (input.slots > event.teamSizeMax!) {
-    throw badRequest("Input tidak valid", { slots: `Maksimal ${event.teamSizeMax} untuk lomba ini` });
   }
   if (input.rolesNeeded.length !== input.slots - 1) {
     throw badRequest("Input tidak valid", {
@@ -108,9 +109,15 @@ export async function createLobby(userId: string, input: CreateLobbyInput) {
     await lockUser(tx, userId);
     const mainRole = await requireParticipant(tx, userId);
     await requireRoom(tx, userId, input.kegiatanId);
+    // Batas slot mengikuti cabang yang dipilih, bukan lomba (FR-79).
+    const track = await resolveTrack(tx, input.kegiatanId, input.trackId, event);
+    if (input.slots > track.maxMembers) {
+      throw badRequest("Input tidak valid", { slots: `Maksimal ${track.maxMembers} untuk cabang ini` });
+    }
     const lobby = await tx.lobby.create({
       data: {
         ...input,
+        trackId: track.id,
         openRoles: input.rolesNeeded,
         hostId: userId,
         inviteCode: newInviteCode(),
@@ -366,7 +373,7 @@ export const decideLobby = (lobbyId: string, userId: string, choice: "LANJUT" | 
       await disband(tx, [lobbyId]);
       await notify(tx, recipients, "LOBBY_DECIDED", "Tim dibubarkan", `Tim ${lobby.teamName} dibubarkan setelah keputusan bersama.`);
     } else if (agreed && choice === "LANJUT") {
-      const minimum = lobby.kegiatan.teamSizeMin ?? 2;
+      const minimum = lobby.track.minMembers;
       if (accepted.length < minimum) {
         throw conflict(`Tim belum mencapai minimal ${minimum} anggota. Pilih bubar atau tunggu anggota baru.`);
       }

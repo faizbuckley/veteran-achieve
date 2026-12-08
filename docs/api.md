@@ -78,6 +78,10 @@ Data pribadi, profil skill, bookmark, notifikasi, peran, dan pengajuan mentor di
 | PATCH | `/admin/kegiatan/:id` | A | FR-45 | |
 | DELETE | `/admin/kegiatan/:id` | A | FR-45 | Ditolak bila sudah ada lobby |
 | POST | `/admin/kegiatan/:id/publish` | A | FR-45 | `{ "published": true }` |
+| GET | `/admin/kegiatan/:id/tracks` | A | FR-79 | Cabang lomba tim, urut dibuat. Tiap cabang memuat `_count.lobbies` |
+| POST | `/admin/kegiatan/:id/tracks` | A | FR-79 | `{ name, minMembers, maxMembers, category?, description?, slotTim?, fee?, prizePool?, guidebookUrl? }`. `minMembers` dan `maxMembers` 1-10, min tidak boleh lebih besar dari maks. Nama unik per lomba (409). Hanya lomba `LOMBA` `TIM`. `201` |
+| PATCH | `/admin/kegiatan/:id/tracks/:trackId` | A | FR-79 | Sebagian kolom dari POST. Rentang min/maks dicek ulang (409 bila nama ganda) |
+| DELETE | `/admin/kegiatan/:id/tracks/:trackId` | A | FR-79 | `204`. `409` bila cabang sudah dipakai lobby |
 
 Bookmark: `max: null` berarti tanpa batas. Free dibatasi `Plan.maxBookmarks` (5). Lomba yang sudah lewat tetap memakan kuota sampai dihapus; yang ditarik admin disembunyikan dan tidak dihitung. Seminar belum bisa di-bookmark (menunggu keputusan produk).
 
@@ -104,8 +108,8 @@ Aturan lengkap dan transisi status ada di [lobby.md](lobby.md). Semua aksi `POST
 
 | Method | Path | Auth | FR | Body / catatan |
 |---|---|---|---|---|
-| GET | `/lobbies` | U | FR-13, 48 | `q` mencari nama tim atau judul lomba, tidak peka huruf besar-kecil. Hanya `OPEN` dan `READY`. Lobby dengan 3 permintaan kedaluwarsa sejak host terakhir menjawab disembunyikan (FR-57); `slowResponder` menandai lobby itu. `kegiatanId`, `role` (tulisan persis seperti di `openRoles`), `facultyId` dan `studyProgramId` (milik host), `page`, `limit` |
-| POST | `/lobbies` | U | FR-12, 21 | `{ kegiatanId, teamName, slots, rolesNeeded, description? }`; `rolesNeeded` berisi `slots - 1` role; `description` maksimal 500 karakter, kosong jika tidak diisi. `201` |
+| GET | `/lobbies` | U | FR-13, 48 | `q` mencari nama tim atau judul lomba, tidak peka huruf besar-kecil. Hanya `OPEN` dan `READY`. Lobby dengan 3 permintaan kedaluwarsa sejak host terakhir menjawab disembunyikan (FR-57); `slowResponder` menandai lobby itu. `kegiatanId`, `trackId` (cabang), `role` (tulisan persis seperti di `openRoles`), `facultyId` dan `studyProgramId` (milik host), `page`, `limit` |
+| POST | `/lobbies` | U | FR-12, 21, 79 | `{ kegiatanId, teamName, slots, rolesNeeded, description?, trackId? }`; `rolesNeeded` berisi `slots - 1` role; `description` maksimal 500 karakter, kosong jika tidak diisi. `trackId` wajib bila lomba punya lebih dari satu cabang (400); `slots` tidak boleh melebihi `maxMembers` cabang. Lomba tanpa cabang memakai cabang default. `201` |
 | PATCH | `/lobbies/:id` | U (host) | - | `{ description }`. Hanya host, dan hanya selama tim belum `LOCKED` atau `DISBANDED` (409) |
 | GET | `/lobbies/:id` | U | FR-20 | Detail; dipakai polling |
 | GET | `/lobbies/by-code/:code` | - | tautan | Pratinjau: `id, teamName, status, slots, filledSlots, openRoles, kegiatan`. Rate limit |
@@ -218,6 +222,29 @@ Pembelian dibuka untuk semua pengguna. Satu pengguna hanya punya satu Sesi Mento
 | POST | `/me/notifications/read-all` | U | FR-55 | `204` |
 | GET | `/me/competitions` | U | FR-60 | Lomba Saya: tim terkunci. `tab` `BERJALAN` atau `SELESAI` (mengikuti tanggal pengumuman). Berisi laporan tim |
 | GET | `/kegiatan/:id/participants` | U | FR-54 | Lihat bagian Lobby |
+
+## Pengajuan lomba (FR-78)
+
+Publik mengajukan lomba tanpa akun. Lomba baru tayang setelah admin menyetujui. Desain lengkap: [superpowers/specs/2026-12-08-pengajuan-lomba-design.md](superpowers/specs/2026-12-08-pengajuan-lomba-design.md).
+
+| Method | Path | Auth | Body / catatan |
+|---|---|---|---|
+| POST | `/submissions` | - | Multipart: `data` (JSON formulir), `captchaToken` (Turnstile), `poster` (opsional, JPG/PNG maks. 2 MB). `201` `{ id, status: "MENUNGGU_KONFIRMASI_EMAIL" }`. Batas 10 per IP per jam, 3 per email kerja per 24 jam (`429`) |
+| GET | `/submissions/confirm/:token` | - | Konfirmasi email (berlaku 24 jam). `200`, `410` bila kedaluwarsa, `404` bila tidak dikenal |
+| GET | `/submissions/resubmit/:token` | - | Data pengajuan lama untuk form ajukan ulang (berlaku 30 hari). Tidak memuat isi poster, hanya `hasPoster` |
+| POST | `/submissions/resubmit/:token` | - | Sama seperti `POST /submissions`. Tautan hangus setelah dipakai |
+| GET | `/kegiatan/:id/poster` | - | Poster lomba hasil pengajuan yang sudah tayang. `404` selain itu |
+
+Kolom `data`: identitas (`firstName`, `lastName`, `company`, `organization?`, `workEmail`, `phone`), lomba (`title`, `organizer`, `tingkat`, `description`, `registrationOpenAt`, `announcementAt`, `timeline?`, `instagramUrl?`), dan `tracks` (1 sampai 10 cabang, masing-masing `name`, `requirements`, `minMembers`, `maxMembers`, `mode`, `region?` wajib bila bukan `ONLINE`, `deadline`, `registerUrl`, dan kolom opsional). Email disimpan huruf kecil; email gratis (gmail, yahoo, dan seterusnya) ditolak.
+
+| Method | Path | Auth | Body / catatan |
+|---|---|---|---|
+| GET | `/admin/submissions` | A | Hanya yang sudah dikonfirmasi. Filter `status` (`MENUNGGU`, `DISETUJUI`, `DITOLAK`), `q`, `page`, `limit` |
+| GET | `/admin/submissions/:id` | A | Detail, termasuk `tracks` dan `similar` (lomba yang judulnya memuat judul pengajuan, atau memakai tautan pendaftaran yang sama). IP tidak ikut |
+| POST | `/admin/submissions/:id/approve` | A | `{ categoryId }` wajib. Membuat lomba `published` beserta cabangnya. `409` bila sudah diproses atau belum dikonfirmasi, atau bila data belum lengkap menurut FR-45 |
+| POST | `/admin/submissions/:id/reject` | A | `{ reason }` 3-200 karakter, wajib. Mengirim tautan ajukan ulang ke email pengaju |
+
+Email dikirim lewat Resend bila `RESEND_API_KEY` terisi. Tanpa kunci, pesan hanya dicatat di log. Tautan di email memakai `WEB_ORIGIN`: `/submit/konfirmasi/:token`, `/submit/ajukan-ulang/:token`, dan `/kegiatan/:id`.
 
 ## Admin
 

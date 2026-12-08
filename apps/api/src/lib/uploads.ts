@@ -58,6 +58,24 @@ export function uploadFileMiddleware(req: Request, res: Response, next: NextFunc
   });
 }
 
+// Poster pengajuan lomba (FR-78): satu berkas di field "poster", maksimal 2 MB.
+const posterMulter = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_PHOTO_BYTES, files: 1, fields: 20 },
+}).fields([{ name: "poster", maxCount: 1 }]);
+
+export function posterUploadMiddleware(req: Request, res: Response, next: NextFunction) {
+  posterMulter(req, res, (err: unknown) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError) {
+      const message =
+        err.code === "LIMIT_FILE_SIZE" ? "File lebih dari 2 MB. Kompres dulu." : "Berkas ini tidak dikenal.";
+      return next(badRequest("Berkas tidak valid", { poster: message }));
+    }
+    next(err);
+  });
+}
+
 export const MIME: Record<FileKind, string> = {
   pdf: "application/pdf",
   png: "image/png",

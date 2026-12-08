@@ -14,6 +14,8 @@ import {
 import { adminReportRouter, reportRouter } from "./reports.js";
 import { membershipRouter, paymentRouter } from "./membership.js";
 import { adminRouter } from "./admin.js";
+import { submissionRouter } from "./submission.js";
+import { adminSubmissionRouter } from "./adminSubmission.js";
 
 export const apiRouter = Router();
 
@@ -25,6 +27,8 @@ apiRouter.use("/lobbies", lobbyRouter);
 apiRouter.use("/kegiatan", kegiatanRouter);
 apiRouter.use("/categories", categoryRouter);
 apiRouter.use("/admin/kegiatan", adminKegiatanRouter);
+apiRouter.use("/submissions", submissionRouter);
+apiRouter.use("/admin/submissions", adminSubmissionRouter);
 apiRouter.use("/mentor-applications", mentorRouter);
 apiRouter.use("/admin/mentor-applications", adminMentorApplicationRouter);
 apiRouter.use("/admin/mentors", adminMentorRouter);

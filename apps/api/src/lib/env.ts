@@ -26,6 +26,11 @@ const schema = z.object({
   MIDTRANS_SERVER_KEY: z.string().default(""),
   // Secret penanda tangan webhook pembayaran simulasi (FR-31, NFR-2). Kosong = webhook menolak semua.
   PAYMENT_WEBHOOK_SECRET: z.string().default(""),
+  // Captcha form pengajuan lomba (FR-78). Kosong = semua pengajuan ditolak. Tes memakai Turnstile test key.
+  TURNSTILE_SECRET_KEY: z.string().default(""),
+  // Email transaksional (konfirmasi, persetujuan, penolakan). Kosong = pesan hanya dicatat di log.
+  RESEND_API_KEY: z.string().default(""),
+  MAIL_FROM: z.string().default("Veteran Achieve <onboarding@resend.dev>"),
 });
 
 const parsed = schema.safeParse(process.env);
