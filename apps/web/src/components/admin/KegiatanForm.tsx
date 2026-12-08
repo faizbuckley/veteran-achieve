@@ -27,9 +27,10 @@ import {
   PRIMARY_BUTTON,
   PageHeader,
 } from "./parts";
+import { TracksEditor } from "./TracksEditor";
 
-// Satu lomba memakai satu set detail
-// (setara "Cabang 1") karena skema Kegiatan belum mendukung banyak cabang.
+// Figma: "Admin / Desktop · Form Lomba" (621:36440). Detail di atas berlaku untuk lomba induk;
+// cabang tim (FR-79) dikelola di kartu "Cabang lomba" setelah lomba dibuat.
 
 type Values = Record<string, string>;
 
@@ -418,6 +419,9 @@ function FormBody({
           )}
         </div>
       </form>
+
+      {/* Di luar form utama: editor cabang punya form sendiri dan menyimpan langsung ke API. */}
+      {lomba && item?.tipePeserta === "TIM" && <TracksEditor kegiatanId={item.id} />}
     </>
   );
 }

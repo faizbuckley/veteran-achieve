@@ -7,6 +7,7 @@ import { participantsQuery, participationInput } from "../schemas/lobby.js";
 import { clearParticipation, listParticipants, setParticipation } from "../services/participants.js";
 import { requireAuth } from "../middleware/auth.js";
 import { listSelect, publicWhere } from "../services/kegiatan.js";
+import { publicTrackSelect } from "../services/tracks.js";
 import { addBookmark, removeBookmark } from "../services/bookmark.js";
 import { getPublicPoster } from "../services/submission.js";
 
@@ -49,7 +50,10 @@ kegiatanRouter.get("/", async (req, res) => {
       orderBy,
       skip: (q.page - 1) * q.limit,
       take: q.limit,
-      select: listSelect,
+      select: {
+        ...listSelect,
+        tracks: { orderBy: { createdAt: "asc" }, select: publicTrackSelect },
+      },
     }),
   ]);
 
@@ -74,8 +78,8 @@ kegiatanRouter.get("/:id", async (req, res) => {
       tracks: {
         orderBy: { createdAt: "asc" },
         select: {
-          id: true, name: true, category: true, description: true, minMembers: true, maxMembers: true,
-          slotTim: true, fee: true, prizePool: true, guidebookUrl: true,
+          ...publicTrackSelect,
+          category: true, description: true, slotTim: true, guidebookUrl: true, requirements: true,
         },
       },
     },

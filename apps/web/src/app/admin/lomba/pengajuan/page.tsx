@@ -1,5 +1,5 @@
-import { LombaSubmissionsView } from "@/components/admin/EmptyModules";
+import { SubmissionsView } from "@/components/admin/SubmissionsView";
 
 export default function AdminLombaSubmissionsPage() {
-  return <LombaSubmissionsView />;
+  return <SubmissionsView />;
 }

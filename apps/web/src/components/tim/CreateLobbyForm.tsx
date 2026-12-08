@@ -54,14 +54,20 @@ export function CreateLobbyForm() {
 function Form({ events }: { events: TeamEvent[] }) {
   const router = useRouter();
   const [eventId, setEventId] = useState(events[0].id);
+  const [trackId, setTrackId] = useState("");
   const [teamName, setTeamName] = useState("");
   const [slots, setSlots] = useState(2);
   const [roles, setRoles] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const max = events.find((e) => e.id === eventId)!.teamSizeMax;
-  const size = Math.min(slots, max);
+  const event = events.find((e) => e.id === eventId)!;
+  const tracks = event.tracks ?? [];
+  // Satu cabang dipakai otomatis; lebih dari satu wajib dipilih (FR-79).
+  const track = tracks.length === 1 ? tracks[0] : tracks.find((t) => t.id === trackId);
+  const min = track?.minMembers ?? 2;
+  const max = track?.maxMembers ?? event.teamSizeMax;
+  const size = Math.min(Math.max(slots, min), max);
   const rolesNeeded = Array.from({ length: size - 1 }, (_, i) => roles[i] ?? "");
 
   async function submit(e: FormEvent) {
@@ -69,7 +75,13 @@ function Form({ events }: { events: TeamEvent[] }) {
     setBusy(true);
     setError(null);
     try {
-      const lobby = await createLobby({ kegiatanId: eventId, teamName, slots: size, rolesNeeded });
+      const lobby = await createLobby({
+        kegiatanId: eventId,
+        trackId: track?.id,
+        teamName,
+        slots: size,
+        rolesNeeded,
+      });
       router.push(`/cari-tim/${lobby.id}`);
     } catch (err) {
       setError((err as Error).message);
@@ -81,7 +93,14 @@ function Form({ events }: { events: TeamEvent[] }) {
     <form onSubmit={submit} className="flex w-full flex-col gap-4 rounded-2xl border border-brand-100 bg-card p-6">
       <label className="flex flex-col gap-1 text-sm font-semibold">
         Lomba
-        <select value={eventId} onChange={(e) => setEventId(e.target.value)} className={fieldClass}>
+        <select
+          value={eventId}
+          onChange={(e) => {
+            setEventId(e.target.value);
+            setTrackId("");
+          }}
+          className={fieldClass}
+        >
           {events.map((event) => (
             <option key={event.id} value={event.id}>
               {event.title}
@@ -89,6 +108,26 @@ function Form({ events }: { events: TeamEvent[] }) {
           ))}
         </select>
       </label>
+      {tracks.length > 1 && (
+        <label className="flex flex-col gap-1 text-sm font-semibold">
+          Cabang
+          <select
+            required
+            value={trackId}
+            onChange={(e) => setTrackId(e.target.value)}
+            className={fieldClass}
+          >
+            <option value="" disabled>
+              Pilih cabang
+            </option>
+            {tracks.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name} ({t.minMembers}–{t.maxMembers} anggota)
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="flex flex-col gap-1 text-sm font-semibold">
         Nama tim
         <input
@@ -103,7 +142,7 @@ function Form({ events }: { events: TeamEvent[] }) {
       <label className="flex flex-col gap-1 text-sm font-semibold">
         Jumlah anggota (termasuk kamu)
         <select value={size} onChange={(e) => setSlots(Number(e.target.value))} className={fieldClass}>
-          {Array.from({ length: max - 1 }, (_, i) => i + 2).map((n) => (
+          {Array.from({ length: max - min + 1 }, (_, i) => i + min).map((n) => (
             <option key={n} value={n}>
               {n}
             </option>

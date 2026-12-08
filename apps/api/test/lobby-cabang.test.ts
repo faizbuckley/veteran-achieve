@@ -135,6 +135,23 @@ describe("memilih cabang saat membuat lobby (FR-79)", () => {
   });
 });
 
+describe("cabang di daftar lomba publik", () => {
+  test("daftar lomba memuat cabang beserta batas tim dan format", async () => {
+    await addTrack(w.event.id, "Penyisihan", { maxMembers: 3 });
+    await addTrack(w.event.id, "Final", { maxMembers: 4 });
+
+    const res = await request("GET", "/kegiatan?jenis=LOMBA&limit=50");
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const item = res.body.data.find((row: { id: string }) => row.id === w.event.id);
+    assert.deepEqual(
+      item.tracks.map((t: { name: string; maxMembers: number }) => [t.name, t.maxMembers]),
+      [["Penyisihan", 3], ["Final", 4]],
+    );
+    assert.ok("mode" in item.tracks[0]);
+    assert.ok(!("_count" in item.tracks[0]), "jumlah lobby tidak ikut ke publik");
+  });
+});
+
 describe("daftar dan hapus cabang", () => {
   test("daftar lobby bisa difilter per cabang", async () => {
     const a = await addTrack(w.event.id, "A");
@@ -185,5 +202,28 @@ describe("daftar dan hapus cabang", () => {
       body: { name: "Penyisihan", minMembers: 2, maxMembers: 4 },
     });
     assert.equal(dup.status, 409);
+  });
+
+  test("batas maks cabang tidak bisa diturunkan di bawah lobby aktif yang sudah ada", async () => {
+    const track = await addTrack(w.event.id, "Besar", { maxMembers: 4 });
+    assert.equal((await openIn({ trackId: track.id, slots: 4, rolesNeeded: ROLES })).status, 201);
+
+    const path = `/admin/kegiatan/${w.event.id}/tracks/${track.id}`;
+    const blocked = await request("PATCH", path, { cookie: admin.cookie, body: { maxMembers: 3 } });
+    assert.equal(blocked.status, 409);
+
+    const allowed = await request("PATCH", path, { cookie: admin.cookie, body: { maxMembers: 5 } });
+    assert.equal(allowed.status, 200, JSON.stringify(allowed.body));
+  });
+
+  test("lobby yang sudah dibubarkan tidak menghalangi penurunan batas maks", async () => {
+    const track = await addTrack(w.event.id, "Bubar", { maxMembers: 4 });
+    const res = await openIn({ trackId: track.id, slots: 4, rolesNeeded: ROLES });
+    assert.equal(res.status, 201);
+    await prisma.lobby.update({ where: { id: res.body.data.id }, data: { status: "DISBANDED" } });
+
+    const path = `/admin/kegiatan/${w.event.id}/tracks/${track.id}`;
+    const ok = await request("PATCH", path, { cookie: admin.cookie, body: { maxMembers: 2 } });
+    assert.equal(ok.status, 200, JSON.stringify(ok.body));
   });
 });

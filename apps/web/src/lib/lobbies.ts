@@ -99,6 +99,8 @@ export interface TeamEvent {
   teamSizeMax: number;
   teamSizeMin?: number | null;
   category: Named | null;
+  /** Cabang lomba (FR-79). Kosong untuk lomba lama tanpa cabang. */
+  tracks?: { id: string; name: string; minMembers: number; maxMembers: number }[];
 }
 
 export interface UserResult {
@@ -200,6 +202,7 @@ export const lobbyAction = async (id: string, action: string, body: unknown = {}
 
 export const createLobby = async (input: {
   kegiatanId: string;
+  trackId?: string;
   teamName: string;
   slots: number;
   rolesNeeded: string[];
