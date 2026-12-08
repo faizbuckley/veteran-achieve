@@ -41,11 +41,6 @@ type State =
   | { status: "empty" }
   | ({ status: "ready" } & Loaded);
 
-/**
- * Detail pembelian tidak mengirim id mentor (hanya nama), padahal topik, slot kosong, dan profil
- * dibaca dari GET /mentors/:id. Selama backend belum menambah `mentorId`, mentor dicari dari
- * direktori dengan nama yang sama persis; bila tidak tepat satu, data mentor dianggap tidak ada.
- */
 async function resolveMentor(mentoring: Mentoring): Promise<MentorDetail | null> {
   let id = mentoring.mentorId;
   if (!id) {
@@ -64,7 +59,6 @@ async function load(selectedId: string | null): Promise<Loaded | null> {
     all.find(isOpenMentoring) ??
     all.find((m) => m.status !== "DIBATALKAN") ??
     all[0];
-  // Detail membawa catatan pembeli; daftar tidak.
   const mentoring = (await getMentoring(pick.id)) ?? pick;
   const mentor = await resolveMentor(mentoring).catch(() => null);
   return { mentoring, mentor, all };
@@ -317,7 +311,6 @@ function Content({ mentoring, mentor, all, reload }: Loaded & { reload: () => Pr
   );
 }
 
-/** Catatan untuk mentor. Masih bisa diubah sampai kedua sesi selesai. */
 function NoteCard({
   mentoring,
   locked,

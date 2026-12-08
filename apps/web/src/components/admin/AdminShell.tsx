@@ -12,8 +12,6 @@ import { CustomerServiceButton } from "@/components/ui/customer-service-button";
 import { useAuth } from "@/context/AuthContext";
 import { isAdmin } from "@/lib/admin";
 
-// Di desktop sidebar terbuka secara default. Disimpan di luar komponen
-// supaya pilihan buka/tutup bertahan saat pindah halaman admin.
 let sidebarOpen = true;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -27,7 +25,6 @@ const setSidebarOpen = (open: boolean) => {
   listeners.forEach((l) => l());
 };
 
-/** Bingkai semua halaman /admin: cek sesi dan peran ADMIN, sidebar admin, latar, dan toast. */
 export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <ProtectedRoute>
@@ -41,7 +38,6 @@ function AdminGate({ children }: { children: ReactNode }) {
   const open = useSyncExternalStore(subscribe, () => sidebarOpen, () => true);
   const pathname = usePathname();
 
-  // Di mobile sidebar menutupi halaman, jadi ditutup tiap pindah halaman.
   useEffect(() => {
     if (window.matchMedia("(max-width: 767px)").matches) setSidebarOpen(false);
   }, [pathname]);

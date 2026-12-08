@@ -137,7 +137,6 @@ function Detail({ mentor, teamId }: { mentor: MentorDetail; teamId: string | nul
             )}
           </Section>
 
-          {/* Belum dikirim API: pengalaman, portofolio, dan isi ulasan. */}
           <Section title="Pengalaman & prestasi">
             <EmptyNote>Belum ada data pengalaman dan prestasi.</EmptyNote>
           </Section>

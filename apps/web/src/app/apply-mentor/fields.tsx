@@ -35,14 +35,12 @@ type TextKey = {
   [K in keyof MentorApplication]: MentorApplication[K] extends string ? K : never;
 }[keyof MentorApplication];
 
-// Dipindah ke ./buttons supaya ConfirmDialog bisa memakainya tanpa import melingkar.
 export { pillClass } from "./buttons";
 
 const inputClass =
   "w-full rounded-[12px] border border-[#eadfe2] bg-white pr-3 pl-4 text-base leading-6 text-[#1c1316] outline-none transition-[border-color,box-shadow] placeholder:text-[#7d6a70] focus-visible:border-[#cf2a56] focus-visible:ring-3 focus-visible:ring-[#cf2a56]/20 aria-invalid:border-[1.5px] aria-invalid:border-[#9b1c1c] aria-invalid:focus-visible:ring-[#9b1c1c]/20 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function Icon({ name }: { name: string }) {
-  // Ukuran mengikuti atribut width/height bawaan SVG-nya.
   return <img src={`/img/mentor/${name}.svg`} alt="" className="shrink-0" />;
 }
 
@@ -338,7 +336,6 @@ export function ChipGroup({
     setDraftError(null);
   }
 
-  // Bidang baru langsung terpilih. Nama yang sudah ada cukup dipilih, tidak digandakan.
   function commitDraft() {
     const value = draft.trim().replace(/\s+/g, " ");
     if (!value) return closeDraft();
@@ -357,7 +354,6 @@ export function ChipGroup({
   }
 
   function handleDraftKey(event: KeyboardEvent<HTMLInputElement>) {
-    // Enter di dalam form akan mengirim langkah ini; di sini artinya "tambahkan".
     if (event.key === "Enter") {
       event.preventDefault();
       commitDraft();
@@ -458,7 +454,6 @@ export function FileUpload({
 }) {
   const [rejection, setRejection] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  // Nama file yang sedang dikonfirmasi untuk dihapus; null = dialog tertutup.
   const [removing, setRemoving] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const file = form.data[name];
@@ -469,8 +464,6 @@ export function FileUpload({
     setRejection(null);
     form.update(name, null);
     if (inputRef.current) inputRef.current.value = "";
-    // Tombol hapus ikut hilang. Setelah dialog tertutup, fokus pindah ke input
-    // supaya bisa langsung memilih file pengganti.
     requestAnimationFrame(() => inputRef.current?.focus());
   }
 
@@ -485,14 +478,12 @@ export function FileUpload({
   function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragging(false);
-    // `fieldset disabled` tidak memblokir drop, jadi dicek sendiri.
     if (event.currentTarget.closest("fieldset:disabled")) return;
     accept(event.dataTransfer.files);
   }
 
   return (
     <>
-      {/* Card: info file (label, kiri) dan tombol hapus (kanan) bersebelahan. */}
       <div
         onDragOver={(event) => {
           event.preventDefault();
@@ -523,7 +514,6 @@ export function FileUpload({
             aria-describedby={`${name}-message`}
             onChange={(event) => {
               accept(event.target.files);
-              // Dikosongkan supaya file yang sama bisa dipilih lagi.
               event.target.value = "";
             }}
             className="sr-only"
@@ -549,8 +539,6 @@ export function FileUpload({
           </span>
         </label>
         {file && (
-          // Di luar <label> (tombol di dalam label tidak valid dan ikut membuka pemilih file).
-          // Selalu terlihat: abu-abu, merah saat di-hover atau difokus.
           <button
             type="button"
             onClick={(event) => {

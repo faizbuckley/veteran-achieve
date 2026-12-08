@@ -1,5 +1,3 @@
-// Data dashboard dan ketersediaan mentor.
-// Bentuk data mengikuti ownMentor() di apps/api/src/services/mentoring.ts.
 import type { AuthUser } from "@/context/AuthContext";
 import { ApiError } from "@/lib/lobbies";
 import type { MentorTier, TopicKey } from "@/lib/mentors";
@@ -80,7 +78,6 @@ export const CHECKLIST_LABEL: Record<keyof MentorChecklist, string> = {
   meetUrl: "Link meeting default",
 };
 
-/** Akun dengan peran MENTOR (GET /me mengirim `roles: ["PARTICIPANT", "MENTOR"]`). */
 export function isMentor(user: AuthUser | null) {
   return Boolean(user?.roles?.some((r) => (typeof r === "string" ? r : r.role) === "MENTOR"));
 }
@@ -116,7 +113,6 @@ export const setAvailability = (patch: { weeklyQuota?: number; paused?: boolean 
 export const setTopics = (topic1: { key: TopicKey; note?: string }, topic2: { key: TopicKey; note?: string }) =>
   request("/mentors/me/topics", { method: "PUT", body: { topic1, topic2 } });
 
-/** Daftar baru menggantikan daftar lama seluruhnya (maksimal 50 lomba). */
 export const setMentorCompetitions = (kegiatanIds: string[]) =>
   request("/mentors/me/competitions", { method: "PUT", body: { kegiatanIds } });
 
@@ -132,20 +128,17 @@ export const acceptRequest = (sessionId: string, meetUrl?: string) =>
 export const proposeTime = (sessionId: string, slotId: string) =>
   request(`/mentor-sessions/${encodeURIComponent(sessionId)}/propose`, { method: "POST", body: { slotId } });
 
-/** Menolak permintaan atau membatalkan sesi; jatah sesi kembali ke pembeli. */
 export const cancelSession = (sessionId: string) =>
   request(`/mentor-sessions/${encodeURIComponent(sessionId)}/cancel`, { method: "POST" });
 
 export const completeSession = (sessionId: string, attended: boolean) =>
   request(`/mentor-sessions/${encodeURIComponent(sessionId)}/complete`, { method: "POST", body: { attended } });
 
-// ---------- Waktu Jakarta (minggu kapasitas dihitung Senin sampai Minggu) ----------
 
 export const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;
 const JAKARTA = 7 * HOUR;
 
-/** Tanggal, hari (0 = Senin), dan jam dalam waktu Jakarta. */
 export function jakarta(at: Date | string | number) {
   const local = new Date(new Date(at).getTime() + JAKARTA);
   return {

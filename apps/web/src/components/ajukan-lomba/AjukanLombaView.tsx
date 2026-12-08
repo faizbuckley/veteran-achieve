@@ -222,7 +222,6 @@ function checkEvent(v: EventData, branches: Branch[], poster: File | null): Erro
   return e;
 }
 
-// Isian contoh untuk mencoba alur form dengan cepat.
 const SAMPLE_IDENTITY: Identity = {
   firstName: "Nabila",
   lastName: "Putri",

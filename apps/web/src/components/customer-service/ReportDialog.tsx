@@ -25,7 +25,6 @@ export function ReportDialog({ onClose }: { onClose: () => void }) {
       aria-labelledby="report-title"
       className="m-auto max-h-[calc(100vh-2rem)] w-[min(35rem,calc(100vw-2rem))] rounded-2xl border border-[#eadfe2] bg-card p-6 text-foreground backdrop:bg-slate-900/45"
     >
-      {/* Belum ada endpoint laporan di backend, jadi form belum bisa dikirim. */}
       <form onSubmit={(e) => e.preventDefault()} className="flex flex-col items-start gap-4">
         <h2 id="report-title" className="text-2xl font-bold tracking-tight">
           Customer Service

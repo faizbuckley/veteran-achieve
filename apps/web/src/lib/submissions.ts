@@ -1,11 +1,8 @@
-// Pengajuan lomba dari publik (FR-78): kiriman form, konfirmasi email, dan ajukan ulang.
-// Langsung ke API lewat /api (docs/api.md, bagian Pengajuan lomba). Tanpa login.
 
 export type SubmissionMode = "ONLINE" | "OFFLINE" | "HYBRID";
 export type SubmissionRegion = "JABODETABEK" | "JAWA" | "LUAR_JAWA";
 export type SubmissionTingkat = "KAMPUS" | "REGIONAL" | "NASIONAL" | "INTERNASIONAL";
 
-/** Data draf ajukan ulang, dari GET /submissions/resubmit/:token. Poster tidak ikut, hanya `hasPoster`. */
 export interface ResubmitDraft {
   firstName: string;
   lastName: string;
@@ -42,7 +39,6 @@ export interface ResubmitDraft {
 
 export type ConfirmResult = { id: string; status: "MENUNGGU_KONFIRMASI_EMAIL" | "MENUNGGU" | "DISETUJUI" | "DITOLAK" };
 
-/** Error dengan pesan per kolom dari server (format `{ error: { code, message, fields } }`). */
 export class SubmissionApiError extends Error {
   constructor(
     message: string,
@@ -75,18 +71,15 @@ async function request<T>(path: string, init?: { method?: "GET" | "POST"; body?:
   return json as T;
 }
 
-/** Kiriman baru. `form` berisi field `data` (JSON), `captchaToken`, dan `poster` (opsional). */
 export const createSubmission = async (form: FormData) =>
   (await request<{ data: { id: string; status: ConfirmResult["status"] } }>("/submissions", { method: "POST", body: form })).data;
 
-/** Tautan di email konfirmasi. Dipanggil ulang aman: tautan yang sudah dipakai tetap dijawab. */
 export const confirmSubmission = async (token: string) =>
   (await request<{ data: ConfirmResult }>(`/submissions/confirm/${encodeURIComponent(token)}`)).data;
 
 export const getResubmitDraft = async (token: string) =>
   (await request<{ data: ResubmitDraft }>(`/submissions/resubmit/${encodeURIComponent(token)}`)).data;
 
-/** Ajukan ulang dari tautan penolakan. Poster lama dipakai bila tidak diunggah ulang. */
 export const resubmitSubmission = async (token: string, form: FormData) =>
   (
     await request<{ data: { id: string; status: ConfirmResult["status"] } }>(

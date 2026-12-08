@@ -1,5 +1,3 @@
-// Semua data seminar diambil lewat file ini.
-// API hanya mengirim seminar yang sudah tayang dan belum dimulai, terurut dari yang terdekat.
 import type { CompetitionMode } from "@/data/competitions";
 
 export type SeminarMode = CompetitionMode;
@@ -42,13 +40,11 @@ export async function getSeminars(): Promise<Seminar[]> {
   return body.data;
 }
 
-/** API belum punya slug, jadi detail diambil lewat id. `null` bila tidak ada. */
 export async function getSeminarById(id: string): Promise<SeminarDetail | null> {
   const response = await request(`/api/kegiatan/${encodeURIComponent(id)}`);
   if (response.status === 404) return null;
   const body: { data?: SeminarDetail } = await response.json();
   if (!body.data) throw new Error("Format respons seminar tidak dikenal");
-  // Endpoint yang sama melayani lomba; id lomba bukan seminar.
   return body.data.jenis === "SEMINAR" ? body.data : null;
 }
 

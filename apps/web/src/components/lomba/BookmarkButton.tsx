@@ -8,11 +8,9 @@ import { cn } from "@/lib/utils";
 interface BookmarkButtonProps {
   competitionId: string;
   title: string;
-  /** "card": tombol teks di kartu daftar; "outline": tombol pill di halaman detail. */
   variant?: "card" | "outline";
 }
 
-/** Simpan atau hapus bookmark lomba di akun ini. Kuota dicek server. */
 export function BookmarkButton({ competitionId, title, variant = "card" }: BookmarkButtonProps) {
   const { status, isSaved, isPending, toggle } = useBookmarks();
   const saved = isSaved(competitionId);
@@ -24,7 +22,6 @@ export function BookmarkButton({ competitionId, title, variant = "card" }: Bookm
       variant={variant === "outline" ? "pill-outline" : "ghost"}
       size={variant === "outline" ? "lg" : undefined}
       onClick={() => void toggle(competitionId)}
-      // Status tersimpan belum diketahui sebelum daftar bookmark selesai dimuat.
       disabled={status !== "ready" || pending}
       aria-pressed={saved}
       aria-label={saved ? `Hapus ${title} dari bookmark` : `Simpan ${title} ke bookmark`}

@@ -25,7 +25,6 @@ function Team({ competition }: { competition: CompetitionWithTeam }) {
           >
             {member.name.charAt(0).toUpperCase()}
           </span>
-          {/* Ditumpuk di layar sempit supaya nama tidak terpotong. */}
           <span className="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2">
             <Link href={`/profil/${member.userId}`} className="font-semibold break-words hover:underline">
               {member.name}

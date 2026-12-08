@@ -34,7 +34,6 @@ import { isMentor } from "@/lib/mentor-dashboard";
 import { TIER_LABEL } from "@/lib/mentors";
 import { cn } from "@/lib/utils";
 
-// Sidebar aplikasi: lebar 224px saat terbuka, 72px saat tertutup.
 
 export interface SidebarProps {
   open: boolean;
@@ -48,9 +47,7 @@ export interface NavItem {
   icon: LucideIcon;
   /** Menu Paket: kartu emas dengan pil. */
   highlight?: boolean;
-  /** Aktif hanya bila alamatnya sama persis (Dashboard mentor). */
   exact?: boolean;
-  /** Halaman belum dibangun: tampil tapi tidak bisa dibuka. */
   soon?: boolean;
 }
 
@@ -67,10 +64,8 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Paket", href: "/membership", icon: Crown, highlight: true },
 ];
 
-/** Hanya untuk akun admin: pintu masuk ke Panel Admin. */
 const ADMIN_ENTRY: NavItem = { label: "Panel Admin", href: "/admin", icon: ShieldCheck };
 
-/** Hanya untuk akun mentor: pintu masuk ke mode mentor dari sidebar mahasiswa. */
 const MENTOR_ENTRY: NavItem = { label: "Mode Mentor", href: "/mentor", icon: LayoutDashboard, exact: true };
 
 // Menu khusus mentor.
@@ -147,7 +142,6 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
 
         <AccountCard account={account} active={onProfile} collapsed={!open} onLogout={askLogout} />
 
-        {/* Tombol buka-tutup menempel di tepi kanan sidebar. */}
         <button
           type="button"
           onClick={onToggle}
@@ -167,7 +161,6 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
         </button>
       </aside>
 
-      {/* MOBILE: isi drawer sama dengan sidebar terbuka. */}
       <aside
         aria-label="Navigasi mobile"
         className={cn(
@@ -207,9 +200,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
   );
 }
 
-/** Logo penuh saat sidebar terbuka, logo kecil saat tertutup. */
 export function Logo({ collapsed = false }: { collapsed?: boolean }) {
-  // Sudah login: logo kembali ke Beranda, bukan landing page.
   const { user } = useAuth();
   return (
     <Link
@@ -261,11 +252,9 @@ interface LinkProps {
   onNavigate?: () => void;
 }
 
-/** Item menu. Yang aktif berlatar putih dengan garis jingga. */
 function MenuLink({ item, active, collapsed, onNavigate }: LinkProps) {
   const Icon = item.icon;
   if (item.soon) {
-    // Halamannya belum ada, jadi menunya tampil tapi belum bisa diklik.
     return (
       <span
         aria-disabled="true"
@@ -310,7 +299,6 @@ function MenuLink({ item, active, collapsed, onNavigate }: LinkProps) {
   );
 }
 
-/** Menu paket. Berlabel "Upgrade", atau "Aktif" kalau sedang dibuka. */
 function PaketLink({ item, active, collapsed, onNavigate }: LinkProps) {
   const Icon = item.icon;
   return (
@@ -348,7 +336,6 @@ export interface AccountInfo {
   avatarUrl: string | null;
 }
 
-/** Kartu akun menuju profil, dengan tombol keluar di sebelahnya. */
 export function AccountCard({
   account,
   active,
@@ -399,7 +386,6 @@ export function AccountCard({
   if (collapsed) {
     return (
       <div className="flex shrink-0 flex-col items-center gap-2">
-        {/* Tertutup: cukup foto profil, tanpa kartu bergaris. */}
         <AccountLink
           onClick={onNavigate}
           className={cn(

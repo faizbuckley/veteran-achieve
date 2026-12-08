@@ -37,7 +37,6 @@ const STEP1_REQUIRED = ["firstName", "lastName", "company", "workEmail", "phone"
 const STEP2_REQUIRED = ["title", "organizer", "tingkat", "description", "registrationOpenAt", "announcementAt"] as const;
 const TRACK_REQUIRED = ["name", "mode", "minMembers", "maxMembers", "deadline", "registerUrl", "requirements"] as const;
 
-/** Kolom wajib yang kosong, dicek di browser supaya pengaju tidak menunggu respons server. */
 function missingFields(draft: SubmissionDraft, step: 1 | 2): Record<string, string> {
   const errors: Record<string, string> = {};
   const keys = step === 1 ? STEP1_REQUIRED : STEP2_REQUIRED;
@@ -57,10 +56,6 @@ function missingFields(draft: SubmissionDraft, step: 1 | 2): Record<string, stri
   return errors;
 }
 
-/**
- * Form pengajuan lomba dua langkah. Dipakai untuk pengajuan baru dan untuk ajukan ulang
- * (`resubmitToken` diisi, data awal dari pengajuan lama).
- */
 export function SubmitForm({
   initial,
   resubmitToken,
@@ -96,7 +91,6 @@ export function SubmitForm({
       return next;
     });
 
-  /** Isian teks satu kolom, lengkap dengan pesan error dan penghapusannya saat diubah. */
   const text = (key: "firstName" | "lastName" | "company" | "organization" | "workEmail" | "phone" | "title" | "organizer" | "instagramUrl" | "registrationOpenAt" | "announcementAt" | "description") => ({
     id: key,
     value: draft[key],
@@ -112,7 +106,6 @@ export function SubmitForm({
     setMessage(text);
     const first = Object.keys(next)[0];
     if (first) {
-      // Kunci server `tracks.0.name` dipetakan ke id input `track-0-name` (lihat TrackFields).
       const match = /^tracks\.(\d+)\.(\w+)$/.exec(first);
       const id = match ? `track-${match[1]}-${match[2]}` : first;
       requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "center" }));
@@ -179,7 +172,6 @@ export function SubmitForm({
       else await createSubmission(form);
       setSentTo(draft.workEmail.trim());
     } catch (err) {
-      // Captcha hanya berlaku sekali; setiap kiriman gagal memuat ulang captcha.
       setCaptchaToken(null);
       setCaptchaKey((n) => n + 1);
       setBusy(false);

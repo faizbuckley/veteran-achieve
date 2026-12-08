@@ -15,7 +15,6 @@ import { fromResubmit } from "./draft";
 
 type State<T> = { status: "loading" } | { status: "ok"; data: T } | { status: "error"; message: string };
 
-/** Memuat sekali per token. `load` harus fungsi yang hanya bergantung pada token. */
 function useLoad<T>(token: string, load: (token: string) => Promise<T>): State<T> {
   const [state, setState] = useState<State<T>>({ status: "loading" });
   useEffect(() => {
@@ -35,7 +34,6 @@ function useLoad<T>(token: string, load: (token: string) => Promise<T>): State<T
   return state;
 }
 
-/** Halaman tautan konfirmasi di email (FR-78). Konfirmasi dijalankan sekali saat halaman dibuka. */
 export function ConfirmView({ token }: { token: string }) {
   const state = useLoad<ConfirmResult>(token, confirmSubmission);
 
@@ -68,7 +66,6 @@ export function ConfirmView({ token }: { token: string }) {
   }
 }
 
-/** Halaman ajukan ulang dari tautan penolakan (FR-78). Data lama sudah terisi. */
 export function ResubmitView({ token }: { token: string }) {
   const state = useLoad<ResubmitDraft>(token, getResubmitDraft);
 

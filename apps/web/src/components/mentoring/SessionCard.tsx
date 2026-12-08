@@ -34,7 +34,6 @@ const GHOST =
   "inline-flex min-h-12 items-center justify-center rounded-full px-6 text-base font-semibold text-[#9b1b3d] outline-none hover:bg-[#fdf0f3] focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40 disabled:pointer-events-none disabled:opacity-60";
 const DISABLED = "disabled:pointer-events-none disabled:opacity-60";
 
-/** Menjalankan satu aksi server, lalu memuat ulang halaman. Pesan gagal dari server tampil di toast. */
 function useAction(onChanged: () => Promise<void>) {
   const [busy, setBusy] = useState(false);
   async function run(action: () => Promise<unknown>, success: string) {
@@ -71,7 +70,6 @@ export function SessionCard({
 }) {
   const copy = STAGE_COPY[stage];
   const { busy, run } = useAction(onChanged);
-  // "Ubah waktu" / "Pilih waktu lain": permintaan lama dilepas setelah slot baru dipilih.
   const [repicking, setRepicking] = useState(false);
 
   const header = (badge: React.ReactNode) => (
@@ -385,7 +383,6 @@ function ReviewForm({
   );
 }
 
-/** Pilih tanggal lalu jam dari slot kosong mentor (GET /mentors/:id). */
 function SlotPicker({
   slots,
   busy,

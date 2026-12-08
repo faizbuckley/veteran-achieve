@@ -5,8 +5,6 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Bagian yang dipakai bersama di Panel Admin. Warna yang dipakai:
-// ink #1c1316, ink-2 #5c4b50, line #eadfe2, bg-soft #fbf7f7, brand-50 #fdf0f3, brand-600 #9b1b3d, brand-700 #7a1530.
 
 export const FOCUS_RING = "outline-none focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40";
 
@@ -28,7 +26,6 @@ export const GHOST_BUTTON = cn(
   FOCUS_RING,
 );
 
-/** Tombol kecil di baris tabel (Tolak / Verifikasi). */
 export const SMALL_OUTLINE = cn(
   "inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-[#9b1b3d] bg-white px-4 text-sm font-semibold text-[#9b1b3d] transition hover:bg-[#fdf0f3] disabled:opacity-50",
   FOCUS_RING,
@@ -89,7 +86,6 @@ export function SearchField({
   );
 }
 
-/** Nilai pencarian yang dikirim ke server setelah pengguna berhenti mengetik. */
 export function useDebounced<T>(value: T, delay = 300) {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
@@ -134,7 +130,6 @@ export function FilterBar({ children }: { children: ReactNode }) {
 
 export interface Column {
   label: string;
-  /** Kelas lebar kolom, mis. "w-[190px]". Kosong = kolom fleksibel. */
   className?: string;
 }
 
@@ -377,7 +372,6 @@ export function FieldLabel({ htmlFor, children, required = false }: { htmlFor?: 
 export const INPUT_CLASS =
   "w-full rounded-xl border border-[#eadfe2] bg-white px-4 py-3 text-base font-normal text-[#1c1316] outline-none placeholder:text-[#5c4b50]/70 focus:border-[#9b1b3d] focus:ring-3 focus:ring-[#9b1b3d]/20 disabled:bg-[#fbf7f7] disabled:text-[#5c4b50] aria-invalid:border-[#b42318]";
 
-/** Dialog dengan satu isian alasan wajib, dipakai untuk tolak dan nonaktifkan. */
 export function ReasonDialog({
   title,
   description,
@@ -458,7 +452,6 @@ export function ReasonDialog({
   );
 }
 
-/** Pesan error singkat di atas tabel (mis. aksi gagal). */
 export function InlineError({ message, onDismiss }: { message: string | null; onDismiss: () => void }) {
   if (!message) return null;
   return (

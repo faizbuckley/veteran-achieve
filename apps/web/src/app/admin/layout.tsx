@@ -7,7 +7,6 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
-  // AdminShell memakai usePathname() dan useSearchParams() di halaman: wajib di dalam Suspense.
   return (
     <Suspense fallback={<div className="min-h-screen bg-background" />}>
       <AdminShell>{children}</AdminShell>

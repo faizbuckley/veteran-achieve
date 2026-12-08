@@ -11,7 +11,6 @@ const SECONDARY =
 
 const NUMBER_WORDS = ["nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh"];
 
-/** Dipasang sekali di AppLayout: dialog kuota penuh dan pesan gagal simpan/hapus bookmark. */
 export function BookmarkHost() {
   const { quotaFull, error, quota, plan } = useBookmarks();
 

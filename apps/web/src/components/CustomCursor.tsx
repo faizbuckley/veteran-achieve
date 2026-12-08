@@ -7,11 +7,6 @@ const HOVER_SELECTOR =
   'a, button, [role="button"], select, label, summary, [data-cursor-hover]';
 const MEDIA_QUERY = "(min-width: 1024px) and (pointer: fine)";
 
-/**
- * Custom cursor khusus desktop dengan mouse.
- * Cursor asli disembunyikan hanya setelah komponen ini aktif (class
- * `custom-cursor-active` di <html>), jadi kalau JS gagal, cursor tetap terlihat.
- */
 export default function CustomCursor() {
   const [enabled, setEnabled] = useState(false);
 
@@ -54,12 +49,10 @@ function CursorLayer() {
     ).matches;
     const ease = reduceMotion ? 1 : 0.35;
     const scaleEase = reduceMotion ? 1 : 0.2;
-    // Kursor mengecil saat hover elemen interaktif, lalu kembali normal.
     const HOVER_SCALE = 0.30;
     let scale = 1;
     let frame = 0;
 
-    // Sudut kotak mengelilingi elemen yang sedang di-hover.
     const placeCorners = (el: Element) => {
       const r = el.getBoundingClientRect();
       const pad = 6;
@@ -79,7 +72,6 @@ function CursorLayer() {
 
       const pts = trail.current;
       for (let i = 0; i < pts.length; i++) {
-        // Dot pertama mengejar mouse, dot berikutnya mengejar dot di depannya.
         const goal = i === 0 ? mouse.current : pts[i - 1];
         pts[i].x += (goal.x - pts[i].x) * ease;
         pts[i].y += (goal.y - pts[i].y) * ease;
@@ -102,7 +94,6 @@ function CursorLayer() {
       wrap.style.opacity = "1";
 
       if (!started.current) {
-        // Snap trail ke posisi awal supaya tidak terbang dari pojok.
         started.current = true;
         trail.current.forEach((p) => {
           p.x = e.clientX;
@@ -122,7 +113,6 @@ function CursorLayer() {
     };
 
     const onOut = (e: MouseEvent) => {
-      // relatedTarget kosong berarti mouse keluar dari jendela browser.
       if (!e.relatedTarget) {
         wrap.style.opacity = "0";
         hideCorners();

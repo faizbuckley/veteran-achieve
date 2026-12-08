@@ -21,7 +21,6 @@ export async function getNotifications(page: number) {
 }
 
 async function post(path: string) {
-  // keepalive: penandaan tetap terkirim walau halaman langsung berpindah.
   const response = await fetch(`/api/me/notifications/${path}`, {
     method: "POST",
     credentials: "include",
@@ -32,7 +31,6 @@ async function post(path: string) {
 
 export const markRead = (id: string) => post(`${encodeURIComponent(id)}/read`);
 
-// API belum mengirim id lobby atau sesi, jadi tautan mengarah ke halaman modulnya.
 const ACTIONS: Record<string, { label: string; href: string }> = {
   LOBBY_REQUEST: { label: "Tinjau permintaan", href: "/cari-tim" },
   LOBBY_ACCEPTED: { label: "Buka lobby", href: "/cari-tim" },
@@ -47,7 +45,6 @@ const ACTIONS: Record<string, { label: string; href: string }> = {
 
 export function actionFor(type: string) {
   if (ACTIONS[type]) return ACTIONS[type];
-  // Notifikasi sesi untuk pembeli. Halaman mentor belum ada.
   if (type === "MENTORING_ACTIVE" || type.startsWith("SESSION_")) {
     return { label: "Lihat Jadwal Sesi", href: "/mentoring" };
   }

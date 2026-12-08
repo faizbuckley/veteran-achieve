@@ -167,7 +167,6 @@ export function MyCompetitionsView() {
         )}
       </div>
 
-      {/* Di luar blok status supaya tetap terbuka selagi daftar dimuat ulang. */}
       {dialog?.type === "reports" && <ReportsDialog competition={dialog.competition} onClose={close} />}
       {(dialog?.type === "register" || dialog?.type === "result") && (
         <ReportDialog competition={dialog.competition} mode={dialog.type} onClose={close} onSent={retry} />

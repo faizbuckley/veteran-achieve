@@ -46,7 +46,6 @@ export function StepIdentity({ form }: { form: FormApi }) {
                 <label
                   key={option.value}
                   className={cn(
-                    // Ring inset 0.5px menebalkan garis jadi 1,5px tanpa menggeser isi.
                     "relative flex cursor-pointer items-start gap-3 rounded-[16px] border p-4 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-[#cf2a56]/40",
                     checked
                       ? "border-[#9b1b3d] bg-[#fdf0f3] ring-[0.5px] ring-[#9b1b3d] ring-inset"

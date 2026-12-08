@@ -7,7 +7,6 @@ import { ApiError, submitReport, type ReportKind } from "@/lib/lobbies";
 import { RANK_LABEL } from "@/lib/profile-format";
 import type { CompetitionWithTeam } from "@/lib/my-competitions";
 
-// Batas server (apps/api/src/lib/uploads.ts).
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const ACCEPT = "application/pdf,image/png,image/jpeg";
 
@@ -19,10 +18,8 @@ const SENT: Record<ReportKind, string> = {
 
 interface ReportDialogProps {
   competition: CompetitionWithTeam;
-  /** "register" = bukti pendaftaran; "result" = lolos tahap atau hasil akhir. */
   mode: "register" | "result";
   onClose: () => void;
-  /** Dipanggil saat daftar perlu dimuat ulang. */
   onSent: () => void;
 }
 
@@ -69,7 +66,6 @@ export function ReportDialog({ competition, mode, onClose, onSent }: ReportDialo
       onSent();
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : "Gagal mengirim. Periksa koneksimu.");
-      // 409: sudah dilaporkan anggota lain, jadi daftarnya sudah usang.
       if (cause instanceof ApiError && cause.status === 409) onSent();
     } finally {
       setSending(false);

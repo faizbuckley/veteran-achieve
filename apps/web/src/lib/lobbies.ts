@@ -31,7 +31,6 @@ export interface MyLobby extends LobbyCardData {
   me: { isHost: boolean; status: string; origin: string };
 }
 
-/** Status lobby dilihat dari sisi saya: undangan dan permintaan yang menunggu didahulukan. */
 export function myLobbyStatusLabel(lobby: MyLobby): string {
   if (lobby.me.status === "PENDING") {
     return lobby.me.origin === "INVITE" ? "Kamu diundang" : "Menunggu persetujuan";
@@ -39,7 +38,6 @@ export function myLobbyStatusLabel(lobby: MyLobby): string {
   return STATUS_LABEL[lobby.status];
 }
 
-// Lomba Saya: bentuk datanya mengikuti myCompetitions di apps/api/src/services/reports.ts.
 export type ReportKind = "REGISTERED" | "STAGE" | "RESULT";
 
 export interface TeamReport {
@@ -56,7 +54,6 @@ export interface TeamReport {
 export interface MyCompetition {
   lobby: { id: string; teamName: string };
   kegiatan: { id: string; title: string; deadline: string | null; announcementAt: string | null };
-  /** Pindah ke SELESAI setelah tanggal pengumuman lewat. */
   tab: "BERJALAN" | "SELESAI";
   reports: TeamReport[];
 }
@@ -71,7 +68,6 @@ export interface Person {
 }
 
 export interface LobbyDetail extends LobbyCardData {
-  /** Belum dikirim API; tampil otomatis begitu backend menambahkannya. */
   description?: string | null;
   members: (Person & { ready: boolean; isHost: boolean; email?: string })[];
   me: {
@@ -99,7 +95,6 @@ export interface TeamEvent {
   teamSizeMax: number;
   teamSizeMin?: number | null;
   category: Named | null;
-  /** Cabang lomba (FR-79). Kosong untuk lomba lama tanpa cabang. */
   tracks?: { id: string; name: string; minMembers: number; maxMembers: number }[];
 }
 
@@ -121,12 +116,10 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, body?: unknown): Promise<T> {
-  // Unggahan berkas dikirim apa adanya; browser yang mengisi Content-Type multipart.
   const form = body instanceof FormData;
   const response = await fetch(`/api${path}`, {
     method: body === undefined ? "GET" : "POST",
     credentials: "include",
-    // GET tetap boleh disimpan browser tetapi selalu dicek ulang (ETag untuk polling).
     cache: "no-cache",
     ...(body !== undefined && {
       headers: form ? undefined : { "Content-Type": "application/json" },
@@ -136,7 +129,6 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   const json = await response.json().catch(() => null);
   if (!response.ok || !json) {
     const error = json?.error;
-    // Pesan per field lebih berguna daripada "Input tidak valid".
     const detail = error?.fields ? Object.values(error.fields).join(" ") : "";
     throw new ApiError(
       detail || error?.message || `Gagal menghubungi server (${response.status})`,
@@ -150,7 +142,6 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 type Page<T> = { data: T[]; meta: { totalPages: number } };
 type One<T> = { data: T };
 
-// API belum mendukung pencarian teks, jadi semua halaman diambil lalu disaring di FE.
 async function allPages<T>(path: string): Promise<T[]> {
   const base = `${path}${path.includes("?") ? "&" : "?"}limit=50&page=`;
   const first = await request<Page<T>>(`${base}1`);
@@ -173,7 +164,6 @@ export const getMainRole = async () =>
   (await request<One<{ skillProfile: { mainRole: string } | null }>>("/me")).data.skillProfile
     ?.mainRole ?? null;
 
-/** Lobby yang saya ikuti atau tunggu; yang sudah diterima didahulukan. */
 export async function getMyLobbies(): Promise<MyLobby[]> {
   const all = await allPages<MyLobby>("/me/lobbies");
   return all
@@ -196,7 +186,6 @@ export const reportFileUrl = (reportId: string) => `/api/reports/${encodeURIComp
 export const getLobby = async (id: string) =>
   (await request<One<LobbyDetail>>(`/lobbies/${encodeURIComponent(id)}`)).data;
 
-/** Semua aksi lobby membalas detail terbaru. */
 export const lobbyAction = async (id: string, action: string, body: unknown = {}) =>
   (await request<One<LobbyDetail>>(`/lobbies/${encodeURIComponent(id)}/${action}`, body)).data;
 

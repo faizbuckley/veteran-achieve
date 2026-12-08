@@ -20,7 +20,6 @@ interface EntryEditorProps {
   noun: string;
   entries: ProfileEntry[];
   onChange: (next: ProfileEntry[]) => void;
-  /** Memberi tahu form bahwa ada isian yang belum diselesaikan. */
   onEditingChange: (editing: boolean) => void;
   error?: string;
 }

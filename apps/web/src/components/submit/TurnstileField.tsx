@@ -2,8 +2,6 @@
 
 import { useEffect, useRef } from "react";
 
-// Cloudflare Turnstile (FR-78). Kunci situs diambil dari NEXT_PUBLIC_TURNSTILE_SITE_KEY; kunci rahasia
-// ada di server (TURNSTILE_SECRET_KEY). Tanpa kunci situs, widget tidak tampil dan kirim diblokir.
 const SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
@@ -44,13 +42,11 @@ function loadScript() {
   return scriptPromise;
 }
 
-/** Memberi token captcha ke induk. `null` berarti token habis atau belum ada. */
 export function TurnstileField({
   onToken,
   resetKey,
 }: {
   onToken: (token: string | null) => void;
-  /** Ganti nilainya untuk memuat ulang captcha, misalnya setelah kiriman gagal. */
   resetKey: number;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);

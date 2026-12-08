@@ -58,7 +58,6 @@ export function Alert({
   );
 }
 
-/** Chip pilihan tanggal atau slot. Yang terpilih berwarna merah dengan centang. */
 export function ChoiceChip({
   selected,
   onClick,

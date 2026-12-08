@@ -29,8 +29,6 @@ import {
 } from "./parts";
 import { TracksEditor } from "./TracksEditor";
 
-// Figma: "Admin / Desktop · Form Lomba" (621:36440). Detail di atas berlaku untuk lomba induk;
-// cabang tim (FR-79) dikelola di kartu "Cabang lomba" setelah lomba dibuat.
 
 type Values = Record<string, string>;
 
@@ -125,7 +123,6 @@ function toPayload(jenis: KegiatanJenis, v: Values): Record<string, unknown> {
     ...common,
     categoryId: v.categoryId ? Number(v.categoryId) : null,
     tingkat: v.tingkat || undefined,
-    // Pendaftaran dibuka pukul 00.00 WIB, ditutup 23.59 WIB pada tanggal yang dipilih.
     registrationOpenAt: wib(v.registrationOpenAt, "00:00"),
     deadline: wib(v.deadline, "23:59"),
     announcementAt: wib(v.announcementAt, "12:00"),
@@ -420,7 +417,6 @@ function FormBody({
         </div>
       </form>
 
-      {/* Di luar form utama: editor cabang punya form sendiri dan menyimpan langsung ke API. */}
       {lomba && item?.tipePeserta === "TIM" && <TracksEditor kegiatanId={item.id} />}
     </>
   );

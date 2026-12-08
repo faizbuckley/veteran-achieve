@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { FieldLabel, INPUT_CLASS } from "@/components/admin/parts";
 
-// Input bersama untuk form pengajuan publik. Gaya mengikuti form admin supaya satu bahasa visual.
 
 interface BaseProps {
   label: string;

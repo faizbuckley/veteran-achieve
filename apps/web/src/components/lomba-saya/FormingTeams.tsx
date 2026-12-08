@@ -3,7 +3,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { myLobbyStatusLabel, type MyLobby } from "@/lib/lobbies";
 import { cn } from "@/lib/utils";
 
-/** Tim yang belum terkunci, termasuk undangan dan permintaan yang menunggu. */
 export function FormingTeams({ lobbies }: { lobbies: MyLobby[] }) {
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-brand-100 bg-card p-6">

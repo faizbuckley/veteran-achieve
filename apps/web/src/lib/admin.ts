@@ -1,5 +1,3 @@
-// Pintu data Panel Admin, langsung dari API (route /admin/* di apps/api/src/routes).
-// Semua route di sini butuh peran ADMIN; server mengecek peran di setiap request.
 import type { AuthUser } from "@/context/AuthContext";
 import { ApiError } from "@/lib/lobbies";
 import type { MentorTier } from "@/lib/mentors";
@@ -32,7 +30,6 @@ export function isAdmin(user: AuthUser | null) {
 
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
-/** ApiError plus pesan per kolom dari server (format `{ error: { fields } }`). */
 export class AdminApiError extends ApiError {
   constructor(
     message: string,
@@ -156,7 +153,6 @@ export const approveApplication = (id: string, body: { tier: MentorTier; reason?
 export const rejectApplication = (id: string, reason: string) =>
   request(`/admin/mentor-applications/${encodeURIComponent(id)}/reject`, { method: "POST", body: { reason } });
 
-/** "Praktisi · data", "Mahasiswa UPNVJ", atau "Mahasiswa kampus lain". */
 export function applicantStatus(app: Pick<MentorApplicationSummary, "currentStatus" | "campusName" | "jobRole" | "company">) {
   if (app.currentStatus === "BEKERJA") {
     const detail = app.jobRole || app.company;
@@ -167,7 +163,6 @@ export function applicantStatus(app: Pick<MentorApplicationSummary, "currentStat
 
 // ---------- Mentor & tier ----------
 
-/** Harga paket 2 sesi per tier, sama dengan TIER_PRICE di apps/api/src/services/mentoring.ts. */
 export const TIER_PRICE: Record<MentorTier, number> = { BUDDY: 60_000, ACE: 80_000, VETERAN: 110_000 };
 export const TIERS: MentorTier[] = ["BUDDY", "ACE", "VETERAN"];
 
@@ -373,10 +368,8 @@ export interface AdminSubmission {
   rejectReason: string | null;
   reviewedAt: string | null;
   createdAt: string;
-  /** Id lomba yang sudah dibuat dari pengajuan ini. */
   kegiatanId: string | null;
   tracks: AdminSubmissionTrack[];
-  /** Lomba yang judulnya mirip atau memakai tautan pendaftaran yang sama. Hanya peringatan. */
   similar: { id: string; title: string; registerUrl: string; published: boolean; visibleUntil: string }[];
 }
 
@@ -516,7 +509,6 @@ export const formatDayTime = (at: string | null | undefined) =>
     ? `${fmt(at, { day: "numeric", month: "short" })} · ${fmt(at, { hour: "2-digit", minute: "2-digit", hour12: false }).replace(":", ".")}`
     : "—";
 
-/** "20 – 26 Nov". Akhir periode disimpan eksklusif, jadi ditampilkan sehari sebelumnya. */
 export function formatPeriod(start: string, endExclusive: string) {
   const end = new Date(new Date(endExclusive).getTime() - 24 * 3_600_000);
   const a = fmt(start, { month: "short" });

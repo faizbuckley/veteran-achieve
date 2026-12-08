@@ -4,10 +4,6 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { isAdmin } from "@/lib/admin";
 
-/**
- * Admin yang membuka halaman mahasiswa melihat pita ini
- * supaya tahu sedang melihat tampilan mahasiswa, dan bisa kembali ke Panel Admin.
- */
 export function AdminPreviewBanner() {
   const { user } = useAuth();
   if (!isAdmin(user)) return null;

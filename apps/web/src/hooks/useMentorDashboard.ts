@@ -4,8 +4,6 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { getOwnMentor, isMentor, type OwnMentor } from "@/lib/mentor-dashboard";
 
-// Satu store untuk dashboard, ketersediaan, dan kartu akun di sidebar mentor,
-// supaya semua bagian memakai data GET /mentors/me yang sama.
 
 interface MentorState {
   userId: string | null;
@@ -39,12 +37,10 @@ async function load(userId: string, quiet = false) {
   } catch (error) {
     if (state.userId !== userId) return;
     const message = error instanceof Error ? error.message : "Dashboard mentor belum bisa dimuat.";
-    // Data lama tetap tampil bila hanya muat ulang yang gagal.
     set(state.data && quiet ? { error: message } : { status: "error", error: message });
   }
 }
 
-/** Muat ulang dari server setelah aksi (terima, tambah slot, dst.) tanpa layar memuat. */
 export function reloadMentor(quiet = true) {
   if (state.userId) return load(state.userId, quiet);
   return Promise.resolve();
@@ -71,7 +67,6 @@ export function useMentorDashboard() {
   return { ...current, authLoading, isMentor: mentor };
 }
 
-// ---------- Jam bersama untuk hitung mundur, diperbarui tiap menit ----------
 
 let now = Date.now();
 const clockListeners = new Set<() => void>();
@@ -95,7 +90,6 @@ function subscribeClock(listener: () => void) {
   };
 }
 
-/** Waktu sekarang (ms), diperbarui tiap menit. Di server bernilai 0. */
 export function useNow() {
   return useSyncExternalStore(subscribeClock, () => now, () => 0);
 }

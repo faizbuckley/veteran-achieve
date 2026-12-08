@@ -33,7 +33,6 @@ function Detail({ seminar }: { seminar: SeminarDetail }) {
     { label: "Format", value: formatVenue(seminar) },
     ...(seminar.speaker ? [{ label: "Pembicara", value: seminar.speaker }] : []),
   ];
-  // Tautan dari data hanya dibuka bila http(s).
   const registerUrl = /^https?:\/\//i.test(seminar.registerUrl) ? seminar.registerUrl : null;
 
   return (

@@ -1,10 +1,6 @@
-// Pintu data Paket & Membership, langsung dari API (apps/api/src/routes/membership.ts).
-// Status paket hanya berubah lewat webhook pembayaran di server; FE tidak pernah menebaknya.
 import { ApiError } from "@/lib/lobbies";
 
-/** Kode paket di tabel Plan. Captain/Contender memakai kode PRO di server. */
 export type PlanCode = "FREE" | "PRO" | "CHAMPION";
-/** Nilai `plan` yang diterima POST /membership/checkout. */
 export type CheckoutPlan = "CAPTAIN" | "CHAMPION";
 export type TransactionStatus = "PENDING" | "PAID" | "FAILED" | "EXPIRED";
 
@@ -31,7 +27,6 @@ export interface MyMembership {
   coupons: MentoringCoupon[];
 }
 
-/** Jenis pembelian dari server: paket membership, atau Sesi Mentoring. */
 export type TransactionKind = "SERGEANT" | "CAPTAIN" | "CHAMPION" | "SESI_MENTORING";
 
 export interface MembershipTransaction {
@@ -63,7 +58,6 @@ export interface CheckoutResult {
   orderId: string;
   amount: number;
   planName: string;
-  /** Halaman pembayaran dari server (saat ini simulasi internal). */
   paymentUrl: string;
 }
 
@@ -99,7 +93,6 @@ export const checkout = (plan: CheckoutPlan) => request<CheckoutResult>("/member
 export const simulatePayment = (orderId: string, outcome: "success" | "failure") =>
   request<unknown>(`/payments/simulate/${encodeURIComponent(orderId)}`, { outcome });
 
-/** Jumlah bookmark yang memakan kuota, dari GET /me (usage.bookmarks). */
 export async function getBookmarkUsage(): Promise<number> {
   const me = await request<{ usage?: { bookmarks?: number } }>("/me");
   return me.usage?.bookmarks ?? 0;
@@ -111,10 +104,6 @@ interface LobbyRow {
   me: { status: string };
 }
 
-/**
- * Lobby aktif yang memakan kuota. Aturannya sama dengan findBlocker di
- * apps/api/src/services/lobby-core.ts: anggota ACCEPTED, lobby OPEN/READY/FULL, deadline belum lewat.
- */
 export async function getActiveLobbyCount(): Promise<number> {
   type Page = { data: LobbyRow[]; meta: { totalPages: number } };
   const page = (n: number) =>

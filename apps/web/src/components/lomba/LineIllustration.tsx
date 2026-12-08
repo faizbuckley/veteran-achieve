@@ -1,7 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import { cn } from "@/lib/utils";
 
-// Ilustrasi garis "Kampus & Lomba": [nama, inset bingkai, inset gambar].
 const PIECES = [
   ["campus", "22.22% 64.67% 17.22% 7.33%", "-0.46% -0.3%"],
   ["flagpole", "16.39% 91% 17.22% 3.67%", "-0.42% -1.56%"],
@@ -14,7 +13,6 @@ const PIECES = [
 ] as const;
 
 interface LineIllustrationProps {
-  /** "hero" bergaris terang untuk latar gelap, "header" untuk latar terang. */
   tone: "hero" | "header";
   className?: string;
 }

@@ -7,7 +7,6 @@ export const metadata: Metadata = {
 };
 
 export default function JadwalSesiPage() {
-  // JadwalSesiView membaca ?id= lewat useSearchParams(), jadi wajib di dalam Suspense.
   return (
     <Suspense fallback={null}>
       <JadwalSesiView />

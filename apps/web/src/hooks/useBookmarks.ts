@@ -13,8 +13,6 @@ import {
   type BookmarkQuota,
 } from "@/lib/bookmarks";
 
-// Bookmark disimpan di server per akun (GET /me/bookmarks). Satu store dipakai bersama
-// oleh semua tombol Simpan dan halaman Bookmark supaya status dan kuotanya selalu sama.
 
 export interface BookmarkState {
   userId: string | null;
@@ -22,11 +20,8 @@ export interface BookmarkState {
   items: BookmarkItem[];
   quota: BookmarkQuota;
   plan: ActivePlan | null;
-  /** Id lomba yang sedang disimpan atau dihapus. */
   pending: string[];
-  /** Dialog "Bookmark kamu sudah penuh" terbuka. */
   quotaFull: boolean;
-  /** Pesan gagal terakhir untuk ditampilkan sekali. */
   error: string | null;
 }
 
@@ -67,7 +62,6 @@ async function load(userId: string) {
   }
 }
 
-/** Muat ulang dari server, mis. setelah gagal. */
 export function reloadBookmarks() {
   if (state.userId) void load(state.userId);
 }
@@ -82,7 +76,6 @@ export function clearBookmarkError() {
 
 const isSaved = (id: string) => state.items.some((item) => item.id === id);
 
-/** Simpan atau hapus satu lomba. Kuota diperiksa server; penuh membuka dialog. */
 export async function toggleBookmark(id: string) {
   const userId = state.userId;
   if (!userId || state.pending.includes(id)) return;
@@ -90,7 +83,6 @@ export async function toggleBookmark(id: string) {
   const done = () => set({ pending: state.pending.filter((x) => x !== id) });
 
   if (isSaved(id)) {
-    // Hapus langsung di layar; dikembalikan bila server menolak.
     const before = { items: state.items, quota: state.quota };
     set({
       items: state.items.filter((item) => item.id !== id),
@@ -106,7 +98,6 @@ export async function toggleBookmark(id: string) {
 
   try {
     await addBookmark(id);
-    // Daftar dimuat ulang supaya kartu dan kuota sama persis dengan server.
     const { items, quota } = await getBookmarks();
     if (state.userId === userId) set({ items, quota });
   } catch (error) {
@@ -117,7 +108,6 @@ export async function toggleBookmark(id: string) {
   done();
 }
 
-/** State bookmark akun yang sedang login; memuat dari server sekali per akun. */
 export function useBookmarks() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
@@ -129,7 +119,7 @@ export function useBookmarks() {
 
   useEffect(() => {
     if (!userId) {
-      if (state.userId) set(EMPTY); // Keluar akun: jangan bawa bookmark akun sebelumnya.
+      if (state.userId) set(EMPTY);
       return;
     }
     if (state.userId !== userId) void load(userId);

@@ -9,7 +9,6 @@ export const metadata: Metadata = {
 };
 
 export default function StatusPembayaranPage() {
-  // PaymentStatusView membaca ?order= lewat useSearchParams(), jadi wajib di dalam Suspense.
   return (
     <AppLayout backdrop={<MembershipBackdrop />}>
       <Suspense fallback={null}>

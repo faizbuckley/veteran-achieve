@@ -26,13 +26,11 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 const isMentoring = (order: TransactionDetail) => order.jenis === "SESI_MENTORING";
 
-/** Halaman asal pembelian, dipakai untuk tombol kembali dan beli lagi. */
 const homeOf = (order: TransactionDetail | null) =>
   order && isMentoring(order)
     ? { href: "/mentoring", label: "Buka Jadwal Sesi", retryHref: "/cari-mentor", retryLabel: "Cari mentor lagi" }
     : { href: "/membership", label: "Kembali ke paket", retryHref: "/membership", retryLabel: "Pilih paket lagi" };
 
-/** Nama paket ditampilkan dengan nama yang dipakai di halaman membership (Contender, bukan Captain). */
 async function fetchOrder(orderId: string): Promise<TransactionDetail> {
   const detail = await getTransaction(orderId);
   return { ...detail, planName: planByCode(detail.plan?.code)?.name ?? detail.planName };
@@ -80,8 +78,6 @@ function summary(order: TransactionDetail) {
   return order.discount > 0 ? `${base} (kupon −${formatRupiah(order.discount)})` : base;
 }
 
-// Gateway palsu untuk demo. Hasil yang dipilih tetap dikirim ke webhook server, jadi alurnya sama
-// dengan pembayaran sungguhan.
 export function PaymentSimulationView() {
   const router = useRouter();
   const { orderId, order, error } = useOrder();
@@ -155,12 +151,10 @@ export function PaymentSimulationView() {
   );
 }
 
-// Statusnya selalu dibaca dari server, bukan dari parameter di URL.
 export function PaymentStatusView() {
   const { orderId, order, error, refresh } = useOrder();
   const [checking, setChecking] = useState(false);
 
-  // Begitu paket aktif, kuota bookmark di halaman lain ikut berubah.
   useEffect(() => {
     if (order?.status === "PAID" && !isMentoring(order)) reloadBookmarks();
   }, [order]);

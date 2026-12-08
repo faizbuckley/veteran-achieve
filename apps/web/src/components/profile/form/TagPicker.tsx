@@ -5,7 +5,6 @@ import { Chip, CONTROL } from "@/components/profile/form/fields";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// Batas panjang satu isian di schemas/profile.ts.
 const TAG_MAX_LENGTH = 40;
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -20,7 +19,6 @@ interface TagPickerProps {
 }
 
 export function TagPicker({ noun, suggestions, selected, max, onChange }: TagPickerProps) {
-  // Pilihan yang pernah muncul tetap ditampilkan walau batal dipilih.
   const [extra, setExtra] = useState<string[]>(selected);
   const [draft, setDraft] = useState<string | null>(null);
 

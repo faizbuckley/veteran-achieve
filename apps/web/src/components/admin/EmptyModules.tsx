@@ -2,10 +2,7 @@
 
 import { EmptyState, PageHeader } from "./parts";
 
-// Halaman yang belum punya sumber data di backend. Kerangka mengikuti Figma; isinya sengaja kosong
-// sampai alurnya dibangun (kiriman CS dari mahasiswa). Pengajuan Lomba sudah punya halamannya sendiri.
 
-/** Laporan yang masuk lewat Customer Service. */
 export function SupportReportsView() {
   return (
     <>

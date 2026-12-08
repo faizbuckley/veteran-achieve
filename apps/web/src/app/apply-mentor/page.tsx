@@ -16,7 +16,6 @@ export default function ApplyMentorPage() {
       <AmbientBackground />
       <Navbar />
 
-      {/* Navbar fixed, jadi konten diberi jarak setinggi navbar plus sedikit jeda. */}
       <main className="mx-auto w-full max-w-[1264px] flex-1 px-5 pt-27 pb-12 md:px-8 md:pt-31 md:pb-24">
         <ApplyMentorFlow />
       </main>
@@ -26,7 +25,6 @@ export default function ApplyMentorPage() {
   );
 }
 
-// Latar dekoratif. Posisi dan ukurannya dalam persen lebar layar.
 function AmbientBackground() {
   return (
     <div

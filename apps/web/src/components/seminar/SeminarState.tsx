@@ -10,7 +10,6 @@ interface SeminarStateProps {
   error?: boolean;
 }
 
-/** Kartu bermaskot untuk keadaan kosong, gagal, dan tidak ditemukan. */
 export function SeminarState({ mascot, title, description, action, error }: SeminarStateProps) {
   return (
     <div

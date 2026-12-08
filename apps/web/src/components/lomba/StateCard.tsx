@@ -10,7 +10,6 @@ interface StateCardProps {
   children?: ReactNode;
 }
 
-/** Kartu untuk keadaan kosong, gagal, dan tidak ditemukan. */
 export function StateCard({
   icon: Icon,
   title,

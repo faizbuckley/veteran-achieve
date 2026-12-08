@@ -33,7 +33,6 @@ export function DeleteAccountDialog({ name, onClose }: { name: string; onClose: 
       setDeleting(false);
       return;
     }
-    // Akun sudah hilang: bersihkan sesi di sisi web dan kembali ke login.
     await logout();
   }
 

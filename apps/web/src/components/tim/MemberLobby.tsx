@@ -1,6 +1,5 @@
 "use client";
 
-// Detail lobby untuk selain host: calon anggota, yang diundang, dan anggota.
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { LobbyViewProps } from "@/components/tim/LobbyView";
@@ -138,7 +137,6 @@ function JoinForm({ roles, run, busy }: { roles: string[] } & Pick<LobbyViewProp
   const options = [...new Set(roles)];
   const [role, setRole] = useState("");
   const [note, setNote] = useState("");
-  // Role bisa terisi saat polling; jatuh ke role pertama yang masih kosong.
   const selected = options.includes(role) ? role : options[0];
 
   return (

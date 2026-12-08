@@ -34,7 +34,6 @@ import {
 } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 
-// Pilihan cepat dari desain. API belum punya daftar master untuk ketiganya.
 const ROLES = [
   "UI/UX Designer",
   "Frontend Developer",
@@ -75,7 +74,6 @@ export function ProfileForm({ me, faculties }: { me: Me; faculties: Faculty[] })
     setFailure(null);
   }
 
-  // replace: tombol "kembali" di browser tidak membuka form yang sudah disimpan.
   function backToProfile(message: string) {
     showToast(message);
     router.replace("/profil");
@@ -308,7 +306,6 @@ export function ProfileForm({ me, faculties }: { me: Me; faculties: Faculty[] })
         </div>
       </form>
 
-      {/* Di luar form profil: dialog punya form sendiri. */}
       {deleting && <DeleteAccountDialog name={me.name} onClose={() => setDeleting(false)} />}
       </>
   );

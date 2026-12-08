@@ -44,7 +44,6 @@ function FilterButton({
 function SeminarResults({ seminars, now }: { seminars: Seminar[]; now: number }) {
   const [filters, setFilters] = useState(NO_FILTERS);
 
-  // Pilihan filter hanya yang benar-benar ada di data.
   const months = [...new Map(seminars.map((s) => [monthKey(s.startsAt), monthLabel(s.startsAt)]))];
   const modes = MODES.filter((mode) => seminars.some((s) => s.mode === mode));
   const results = filterSeminars(seminars, filters);

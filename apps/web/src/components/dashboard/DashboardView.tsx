@@ -41,7 +41,6 @@ export function DashboardView() {
     .sort((a, b) => Number(b.featured ?? false) - Number(a.featured ?? false))
     .slice(0, SLIDE_COUNT);
 
-  // Lomba yang sudah ditutup hanya muncul bila diminta lewat filter status.
   const results = filterCompetitions(filters.status ? all : joinable, query, filters, now);
   const categories = [...new Set(all.flatMap((c) => (c.category ? [c.category.name] : [])))];
 
@@ -65,7 +64,6 @@ export function DashboardView() {
     setFilters({});
   }
 
-  // Kunci yang bernilai undefined tidak dihitung sebagai filter aktif.
   const activeFilters = Object.fromEntries(
     Object.entries(filters).filter(([, value]) => value !== undefined),
   ) as CompetitionFilters;

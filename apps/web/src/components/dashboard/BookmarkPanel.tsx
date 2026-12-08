@@ -22,7 +22,6 @@ export function BookmarkPanel({ items }: { items: Competition[] }) {
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="text-sm font-semibold">{item.title}</span>
-                  {/* Tahun dibuang: "16 Desember 2026" -> "16 Desember" */}
                   <span className="text-xs text-muted-foreground">
                     Tutup {formatLongDate(item.deadline).replace(/ \d{4}$/, "")}
                   </span>

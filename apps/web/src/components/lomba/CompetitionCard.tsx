@@ -34,7 +34,6 @@ function InfoChip({ icon: Icon, children }: { icon: LucideIcon; children: string
 interface CompetitionCardProps {
   competition: Competition;
   now: number;
-  /** Tombol tambahan di sebelah "Lihat detail", mis. Simpan. */
   action?: ReactNode;
 }
 
@@ -53,7 +52,6 @@ export function CompetitionCard({ competition, now, action }: CompetitionCardPro
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <h3 className="text-xl font-bold tracking-tight sm:text-2xl">
-            {/* after:inset-0 membuat seluruh kartu bisa diklik lewat satu tautan. */}
             <Link
               href={`/lomba/${competition.slug}`}
               className="outline-none after:absolute after:inset-0 after:rounded-2xl"
@@ -102,7 +100,6 @@ export function CompetitionCard({ competition, now, action }: CompetitionCardPro
             <p className="text-sm font-semibold">{competition.organizer}</p>
           </div>
           <div className="flex w-full items-center gap-2 sm:w-auto">
-            {/* z-10 agar tombol tetap bisa diklik di atas tautan selebar kartu. */}
             {action && <div className="relative z-10">{action}</div>}
             <span
               aria-hidden="true"

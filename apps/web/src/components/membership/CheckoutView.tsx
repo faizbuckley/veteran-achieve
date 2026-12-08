@@ -88,7 +88,6 @@ function CheckoutForm({ copy, plan, membership }: { copy: PlanCopy } & Loaded) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const current = planByCode(membership.plan.code);
-  // Sama dengan aturan server: Champion tidak perlu membeli Captain/Contender.
   const blocked =
     membership.plan.code === "CHAMPION" && copy.code === "PRO"
       ? "Kamu sudah Champion, jadi semua fitur Contender sudah termasuk."

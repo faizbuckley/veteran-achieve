@@ -21,7 +21,6 @@ export function PaymentStatusCard({
 }: PaymentStatusCardProps) {
   const heading = useRef<HTMLHeadingElement>(null);
 
-  // Isi halaman berganti tanpa pindah route, jadi fokus dan gulirannya dipindah manual.
   useEffect(() => {
     heading.current?.focus();
   }, [title]);

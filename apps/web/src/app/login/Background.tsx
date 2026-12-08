@@ -1,7 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
 
-// Latar dekoratif dari frame Login (mobile 390px dan desktop 1440px).
-// Posisi dan ukuran dalam persen lebar layar.
 export default function Background() {
   return (
     <div
@@ -38,7 +36,6 @@ export default function Background() {
         className="absolute -bottom-[3px] left-[6%] hidden h-[128px] w-[91.2%] rotate-[1.04deg] md:block"
       />
 
-      {/* Ornamen garis putus-putus, sejajar dengan konten 1200px */}
       <div className="absolute inset-x-0 top-[88px] bottom-[72px] hidden overflow-hidden lg:block">
         <img
           src="/img/login/grid-lines.svg"

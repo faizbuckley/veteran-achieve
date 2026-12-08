@@ -63,7 +63,6 @@ function Form({ events }: { events: TeamEvent[] }) {
 
   const event = events.find((e) => e.id === eventId)!;
   const tracks = event.tracks ?? [];
-  // Satu cabang dipakai otomatis; lebih dari satu wajib dipilih (FR-79).
   const track = tracks.length === 1 ? tracks[0] : tracks.find((t) => t.id === trackId);
   const min = track?.minMembers ?? 2;
   const max = track?.maxMembers ?? event.teamSizeMax;

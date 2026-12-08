@@ -12,20 +12,20 @@ import { NOTICES, type LoginState, type Notice } from "./state";
 
 const MASCOTS = {
   welcome: {
-    src: "/img/login/mascot-welcome.png",
-    className: "h-[66.5px] w-[90px] lg:-top-[88px] lg:h-[113px] lg:w-[153px]",
+    src: "/img/login/eve-melambai.svg",
+    className: "h-[62px] w-[68px] lg:-top-[87px] lg:right-12 lg:h-[102px] lg:w-[112px]",
   },
   loading: {
-    src: "/img/login/mascot-loading.png",
-    className: "h-[75.5px] w-[75px] lg:-top-[94px] lg:h-[120.8px] lg:w-[120px]",
+    src: "/img/login/eve-bekerja.svg",
+    className: "h-[72px] w-[70px] lg:-top-[98px] lg:right-[30px] lg:h-[119px] lg:w-[115px]",
   },
   error: {
-    src: "/img/mentor/mascot-confused.png",
-    className: "h-[69px] w-[75px] lg:-top-[86px] lg:h-[110.4px] lg:w-[120px]",
+    src: "/img/login/eve-berpikir.svg",
+    className: "h-[60px] w-[67px] lg:-top-[85px] lg:right-[33px] lg:h-[99px] lg:w-[110px]",
   },
   warning: {
-    src: "/img/login/mascot-thinking.png",
-    className: "h-[62px] w-[75px] lg:-top-[77px] lg:h-[99.2px] lg:w-[120px]",
+    src: "/img/login/eve-berpikir.svg",
+    className: "h-[54px] w-[60px] lg:-top-[76px] lg:right-[39px] lg:h-[89px] lg:w-[99px]",
   },
 };
 
@@ -42,7 +42,6 @@ const ALERT_STYLES = {
   },
 };
 
-/** Halaman asal dari ?returnTo=, atau null bila pengguna membuka login langsung. */
 function getExplicitReturnTo(): string | null {
   if (typeof window === "undefined") return null;
   const raw = new URLSearchParams(window.location.search).get("returnTo");
@@ -55,20 +54,15 @@ export default function LoginPanel({ loading, notice }: LoginState) {
   const [redirecting, setRedirecting] = useState(false);
 
   const isLoading = loading || redirecting;
-  // Pesan lama disembunyikan begitu pengguna mencoba masuk lagi.
   const shown: Notice | null = !isLoading && notice ? NOTICES[notice] : null;
   const mascot = MASCOTS[isLoading ? "loading" : (shown?.tone ?? "welcome")];
 
-  // Jika pengguna sudah memiliki sesi aktif, langsung arahkan ke tujuan.
   useEffect(() => {
     if (!authLoading && user && !loading && !redirecting) {
-      // Tanpa halaman asal: admin ke Panel Admin, selain itu Beranda (sama dengan homeFor di API).
       router.replace(getExplicitReturnTo() ?? (isAdmin(user) ? "/admin" : "/beranda"));
     }
   }, [authLoading, user, loading, redirecting, router]);
 
-  // Tombol "kembali" dari halaman Google bisa memulihkan halaman ini apa adanya
-  // (bfcache), jadi tombolnya harus diaktifkan lagi.
   useEffect(() => {
     function handlePageShow(event: PageTransitionEvent) {
       if (event.persisted) setRedirecting(false);
@@ -79,10 +73,8 @@ export default function LoginPanel({ loading, notice }: LoginState) {
 
   function signIn() {
     setRedirecting(true);
-    // Tanpa returnTo, API memilih tujuan sesuai peran (Panel Admin untuk admin).
     const returnTo = getExplicitReturnTo();
     const query = returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "";
-    // Endpoint API (bukan rute Next.js), jadi harus navigasi penuh.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/api/auth/google${query}`);
   }
@@ -94,7 +86,7 @@ export default function LoginPanel({ loading, notice }: LoginState) {
         src={mascot.src}
         alt=""
         className={cn(
-          "pointer-events-none absolute -top-5.5 right-3.5 z-10 object-contain lg:right-7",
+          "pointer-events-none absolute -top-5.5 right-3.5 z-10 object-contain",
           mascot.className,
         )}
       />

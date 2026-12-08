@@ -6,7 +6,6 @@ import type { Achievement, SkillProfile } from "@/lib/profile";
 import { formatLongDate } from "@/lib/competition-format";
 import { cn } from "@/lib/utils";
 
-/** Kartu putih halaman profil: Panel dashboard dengan jarak yang lebih lega. */
 export function ProfilePanel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Panel title={title} className="gap-4 p-6">
@@ -142,7 +141,6 @@ export function ProjectsCard({ skill }: { skill: SkillProfile | null }) {
   );
 }
 
-/** Riwayat lomba yang ditulis sendiri; hanya tampil bila diisi. */
 export function HistoryCard({ skill }: { skill: SkillProfile | null }) {
   if (!skill?.history) return null;
   return (
@@ -194,7 +192,6 @@ export function DocumentsCard({ skill, emptyText }: { skill: SkillProfile | null
   );
 }
 
-/** Susunan dua kolom: isi utama di kiri, ringkasan di kanan (menumpuk di layar sempit). */
 export function ProfileColumns({ main, side }: { main: ReactNode; side: ReactNode }) {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px]">

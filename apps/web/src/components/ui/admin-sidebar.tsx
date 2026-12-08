@@ -29,7 +29,6 @@ import {
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
-// Sidebar admin: lebar 224px saat terbuka, 72px saat tertutup.
 
 export const ADMIN_NAV_ITEMS: NavItem[] = [
   { label: "Ringkasan", href: "/admin", icon: Flag, exact: true },

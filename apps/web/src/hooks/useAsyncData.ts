@@ -7,7 +7,6 @@ type AsyncState<T> =
   | { status: "error" }
   | { status: "success"; data: T; loadedAt: number };
 
-/** `loader` harus stabil (fungsi modul atau useCallback). */
 export function useAsyncData<T>(loader: () => Promise<T>) {
   const [state, setState] = useState<AsyncState<T>>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);

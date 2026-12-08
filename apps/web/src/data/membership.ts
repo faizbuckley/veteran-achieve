@@ -1,5 +1,3 @@
-// Teks tampilan halaman Paket & Membership. Harga, masa aktif, dan kuota
-// selalu dari server (GET /membership/plans); di sini hanya nama tampilan dan kalimatnya.
 import type { CheckoutPlan, PlanCode, ServerPlan } from "@/lib/membership";
 
 export type PlanId = "rookie" | "contender" | "champion";
@@ -9,7 +7,6 @@ export interface PlanCopy {
   id: PlanId;
   /** Kode paket di server. */
   code: PlanCode;
-  /** Nilai yang dikirim ke POST /membership/checkout; paket gratis tidak dibeli. */
   checkout: CheckoutPlan | null;
   name: string;
   description: string;
@@ -42,7 +39,6 @@ export const PLAN_COPY: PlanCopy[] = [
   },
 ];
 
-/** Nominal kupon Champion, sama dengan CHAMPION_COUPON_AMOUNT di apps/api/src/services/membership.ts. */
 export const CHAMPION_COUPON = { amount: 50_000, days: 30 };
 
 export const planByCode = (code: string | undefined) => PLAN_COPY.find((p) => p.code === code);
@@ -54,7 +50,6 @@ export const bookmarkText = (max: number | null) =>
 export const lobbyText = (max: number | null) =>
   max === null ? "Lobby aktif tanpa batas" : max === 1 ? "1 lobby aktif" : `Sampai ${max} lobby aktif`;
 
-/** Daftar manfaat kartu paket, angka kuotanya dari server. */
 export function planFeatures(copy: PlanCopy, plan: ServerPlan): string[] {
   const quota = [bookmarkText(plan.maxBookmarks), lobbyText(plan.maxActiveLobbies)];
   if (copy.id === "rookie") return ["Cari lomba dan seminar", ...quota];

@@ -402,7 +402,6 @@ function MentorCardIllustration() {
         strokeLinejoin="round"
       />
 
-      {/* Karakter 1: Mentor (Jas Marun + Kacamata) */}
       <circle
         cx="188"
         cy="98"
@@ -518,7 +517,6 @@ export default function LandingPage() {
 
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-gradient-to-b from-white via-[#fdf0f3] via-60% to-[#fbdde4] pt-28 pb-16 sm:pt-32 sm:pb-24">
-        {/* Garis putus-putus dan tanda plus di latar */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block"
@@ -718,7 +716,6 @@ export default function LandingPage() {
                   {plan.id === "veteran" && <VeteranCardWatermark />}
 
                   <div className="relative z-10">
-                    {/* Header: Nama + Badge di kiri, Maskot di kanan */}
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <h3
@@ -838,7 +835,6 @@ export default function LandingPage() {
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            {/* CTA Kiri (Merah Marun + Daftar dengan Google + Maskot Melambai) */}
             <div data-reveal="left" className="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#A61B38] via-[#88132B] to-[#5E0A1B] p-7 text-white shadow-[0_14px_32px_rgba(139,30,63,0.22)] sm:p-8 lg:col-span-7">
               <CtaBannerWatermark />
 
@@ -899,7 +895,6 @@ export default function LandingPage() {
               />
             </div>
 
-            {/* CTA Kanan (Apply as Mentor sesuai desain) */}
             <div data-reveal="right" style={delay(120)} className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-rose-200/80 bg-gradient-to-b from-white via-[#FFF7F9] to-[#FDECEF] p-7 pb-0 shadow-2xs sm:p-8 sm:pb-0 lg:col-span-5">
               {/* Ikon Bintang Kuning di Pojok Kanan Atas */}
               <Star
@@ -936,7 +931,6 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* Ilustrasi Vektor Mentor & Mahasiswa di Bawah */}
               <MentorCardIllustration />
             </div>
           </div>

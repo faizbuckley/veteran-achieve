@@ -1,4 +1,3 @@
-// Aturan isian form profil. Batasnya mengikuti apps/api/src/schemas/profile.ts.
 import type { Me, ProfileEntry, ProfileInput } from "@/lib/profile";
 import { entryList } from "@/lib/profile-format";
 
@@ -32,7 +31,6 @@ export function toFormValues(me: Me): FormValues {
   };
 }
 
-/** Menambah https:// bila skemanya tidak ditulis; kosong menjadi `null`. */
 export function normalizeUrl(value: string): string | null {
   const url = value.trim();
   if (!url) return null;
@@ -69,7 +67,6 @@ export function validate(values: FormValues, hasFaculties: boolean): FormErrors 
   return errors;
 }
 
-/** Hanya kolom yang berubah, sesuai kontrak PATCH /me/profile. */
 export function changedFields(before: FormValues, after: FormValues): ProfileInput {
   const changed = (key: FieldName) => JSON.stringify(before[key]) !== JSON.stringify(after[key]);
   const id = (value: string) => (value ? Number(value) : null);
@@ -89,7 +86,6 @@ export function changedFields(before: FormValues, after: FormValues): ProfileInp
   return input;
 }
 
-/** Kunci dari server seperti "projects.0.url" dikumpulkan ke bagiannya. */
 export function serverErrors(fields: Record<string, string>, values: FormValues): FormErrors {
   const errors: FormErrors = {};
   for (const [key, message] of Object.entries(fields)) {
