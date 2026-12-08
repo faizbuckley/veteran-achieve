@@ -1,10 +1,10 @@
 // Pilihan dan teks untuk form Jadi Mentor.
-// Jadwal & link meeting sengaja tidak diisi di sini: mentor mengaturnya setelah disetujui.
+// Aturan sama dengan apps/api/src/schemas/mentor.ts; server memvalidasi ulang.
 
 export const STEP_TITLES = [
   "Data diri",
   "Keahlian & pengalaman",
-  "Dokumen & persetujuan",
+  "Jadwal & dokumen",
 ] as const;
 
 export type Step = 1 | 2 | 3;
@@ -31,12 +31,20 @@ export const FIELD_OPTIONS = [
   "Desain Grafis",
   "Data & Analitik",
   "Public Speaking",
+  "Karya Tulis",
+  "Data Science",
+  "Debat",
 ];
+
+/** Batas server: maksimal 7 bidang, tiap nama 2–40 karakter. */
+export const MAX_FIELDS = 7;
+export const FIELD_NAME_LENGTH = { min: 2, max: 40 } as const;
 
 export const MIN_MOTIVATION = 50;
 const MIN_ACHIEVEMENTS = 10;
 
-export const MAX_LENGTH = { short: 100, long: 1000, url: 300 } as const;
+export const MAX_LENGTH = { short: 100, long: 1000, url: 300, availability: 120 } as const;
+const MIN_AVAILABILITY = 5;
 
 export type FileKind = "photo" | "pdf";
 
@@ -71,10 +79,14 @@ export type MentorApplication = {
   gender: string;
   photo: File | null;
   fields: string[];
+  /** Bidang tambahan dari "Tambah bidang", supaya chip-nya tetap ada saat pindah langkah. */
+  customFields: string[];
   motivation: string;
   achievements: string;
   proof: File | null;
   proofLink: string;
+  availability: string;
+  meetUrl: string;
   cv: File | null;
   consent: boolean;
 };
@@ -97,10 +109,13 @@ export function createEmptyApplication(): MentorApplication {
     gender: "",
     photo: null,
     fields: [],
+    customFields: [],
     motivation: "",
     achievements: "",
     proof: null,
     proofLink: "",
+    availability: "",
+    meetUrl: "",
     cv: null,
     consent: false,
   };
@@ -130,6 +145,15 @@ export function parseLink(value: string): URL | null {
   } catch {
     return null;
   }
+}
+
+/** Link video call: Google Meet atau Zoom, lewat https. */
+export function parseMeetLink(value: string): URL | null {
+  const url = parseLink(value);
+  if (!url || url.protocol !== "https:" || url.pathname.length <= 1) return null;
+  const host = url.hostname;
+  const ok = host === "meet.google.com" || host === "zoom.us" || host.endsWith(".zoom.us");
+  return ok ? url : null;
 }
 
 function isWhatsAppNumber(value: string) {
@@ -199,6 +223,11 @@ export function validateStep(step: Step, data: MentorApplication): FormErrors {
   if (step === 2) {
     require("fields", data.fields.length > 0, "Pilih minimal satu bidang.");
     require(
+      "fields",
+      data.fields.length <= MAX_FIELDS,
+      `Pilih maksimal ${MAX_FIELDS} bidang.`,
+    );
+    require(
       "motivation",
       text("motivation").length >= MIN_MOTIVATION,
       `Tulis minimal ${MIN_MOTIVATION} karakter.`,
@@ -222,6 +251,16 @@ export function validateStep(step: Step, data: MentorApplication): FormErrors {
   }
 
   if (step === 3) {
+    require(
+      "availability",
+      text("availability").length >= MIN_AVAILABILITY,
+      "Tulis hari dan jam yang biasanya tersedia.",
+    );
+    require(
+      "meetUrl",
+      Boolean(parseMeetLink(data.meetUrl)),
+      "Isi tautan Google Meet atau Zoom. Contoh: https://meet.google.com/abc-defg-hij",
+    );
     // Tautan portofolio di langkah 2 boleh menggantikan file CV.
     require(
       "cv",
@@ -232,4 +271,59 @@ export function validateStep(step: Step, data: MentorApplication): FormErrors {
   }
 
   return errors;
+}
+
+// Langkah tempat tiap isian berada, untuk membuka langkah yang punya error dari server.
+const STEP_OF: Record<string, Step> = {
+  status: 1, nim: 1, campusEmail: 1, campusName: 1, semester: 1, company: 1,
+  jobRole: 1, fullName: 1, email: 1, whatsapp: 1, gender: 1, photo: 1,
+  fields: 2, motivation: 2, achievements: 2, proof: 2, proofLink: 2,
+  availability: 3, meetUrl: 3, days: 3, timeSlot: 3, cv: 3, consent: 3,
+};
+
+/** Isian pertama (urutan tampilan) yang punya error, beserta langkahnya. */
+export function firstFieldWithError(
+  errors: FormErrors,
+): { step: Step; key: string } | null {
+  // Urutan kunci STEP_OF = urutan tampilan, jadi yang pertama ketemu adalah yang paling atas.
+  const key = Object.keys(STEP_OF).find((name) => errors[name]);
+  return key ? { step: STEP_OF[key], key } : null;
+}
+
+/** Isian yang relevan dengan status saja yang dikirim, mengikuti kontrak multipart API. */
+export function toFormData(data: MentorApplication): FormData {
+  const body = new FormData();
+  const put = (key: string, value: string) => body.append(key, value.trim());
+
+  put("status", data.status);
+  if (data.status === "upnvj") {
+    put("nim", data.nim);
+    put("campusEmail", data.campusEmail);
+  } else if (data.status === "other") {
+    put("campusName", data.campusName);
+    put("semester", data.semester);
+  } else {
+    put("company", data.company);
+    put("jobRole", data.jobRole);
+  }
+  put("fullName", data.fullName);
+  put("email", data.email);
+  put("whatsapp", data.whatsapp);
+  if (data.gender) put("gender", data.gender);
+
+  for (const field of data.fields) put("fields", field);
+  put("motivation", data.motivation);
+  put("achievements", data.achievements);
+  // Server butuh tautan lengkap; "linkedin.com/in/nama" dilengkapi jadi https://.
+  const proofLink = parseLink(data.proofLink);
+  if (proofLink) put("proofLink", proofLink.href);
+
+  put("availability", data.availability);
+  put("meetUrl", parseMeetLink(data.meetUrl)?.href ?? data.meetUrl);
+  put("consent", String(data.consent));
+
+  if (data.photo) body.append("photo", data.photo);
+  if (data.proof) body.append("proof", data.proof);
+  if (data.cv) body.append("cv", data.cv);
+  return body;
 }

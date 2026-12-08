@@ -2,15 +2,20 @@
 "use client";
 
 import {
+  useRef,
   useState,
   type ComponentProps,
   type DragEvent,
+  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { Select } from "@base-ui/react/select";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import ConfirmDialog from "./ConfirmDialog";
 import {
   checkFile,
+  FIELD_NAME_LENGTH,
   formatFileSize,
   type FileKind,
   type MentorApplication,
@@ -30,23 +35,8 @@ type TextKey = {
   [K in keyof MentorApplication]: MentorApplication[K] extends string ? K : never;
 }[keyof MentorApplication];
 
-const PILL =
-  "h-12 gap-2 rounded-full! border-[1.5px] px-6 text-base leading-6 font-semibold transition-all focus-visible:border-[#cf2a56] focus-visible:ring-[#cf2a56]/30 disabled:cursor-not-allowed disabled:opacity-60";
-
-export const pillClass = {
-  primary: cn(
-    PILL,
-    "bg-[#9b1b3d] text-white hover:-translate-y-0.5 hover:bg-[#9b1b3d] hover:text-white hover:shadow-[0_10px_24px_-6px_rgba(155,27,61,0.45)] active:translate-y-0 active:bg-[#7a1530]",
-  ),
-  secondary: cn(
-    PILL,
-    "border-[#9b1b3d] bg-white text-[#9b1b3d] hover:bg-[#fdf0f3] hover:text-[#9b1b3d]",
-  ),
-  ghost: cn(
-    PILL,
-    "bg-transparent text-[#9b1b3d] hover:bg-[#fdf0f3] hover:text-[#9b1b3d]",
-  ),
-};
+// Dipindah ke ./buttons supaya ConfirmDialog bisa memakainya tanpa import melingkar.
+export { pillClass } from "./buttons";
 
 const inputClass =
   "w-full rounded-[12px] border border-[#eadfe2] bg-white pr-3 pl-4 text-base leading-6 text-[#1c1316] outline-none transition-[border-color,box-shadow] placeholder:text-[#7d6a70] focus-visible:border-[#cf2a56] focus-visible:ring-3 focus-visible:ring-[#cf2a56]/20 aria-invalid:border-[1.5px] aria-invalid:border-[#9b1c1c] aria-invalid:focus-visible:ring-[#9b1c1c]/20 disabled:cursor-not-allowed disabled:opacity-60";
@@ -312,6 +302,9 @@ export function SelectField({
   );
 }
 
+const chipClass =
+  "flex h-[38px] items-center gap-1.5 rounded-full border border-[#eadfe2] bg-white px-3.5 text-sm leading-5 font-semibold text-[#5c4b50] transition-colors";
+
 export function ChipGroup({
   form,
   name,
@@ -321,7 +314,13 @@ export function ChipGroup({
   name: "fields";
   options: string[];
 }) {
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
   const selected = form.data[name];
+  const custom = form.data.customFields;
+  const all = [...options, ...custom];
   const error = form.errorFor(name);
 
   function toggle(option: string) {
@@ -333,6 +332,42 @@ export function ChipGroup({
     );
   }
 
+  function closeDraft() {
+    setAdding(false);
+    setDraft("");
+    setDraftError(null);
+  }
+
+  // Bidang baru langsung terpilih. Nama yang sudah ada cukup dipilih, tidak digandakan.
+  function commitDraft() {
+    const value = draft.trim().replace(/\s+/g, " ");
+    if (!value) return closeDraft();
+    if (value.length < FIELD_NAME_LENGTH.min) {
+      setDraftError(`Nama bidang minimal ${FIELD_NAME_LENGTH.min} karakter.`);
+      return;
+    }
+    const existing = all.find(
+      (option) => option.toLowerCase() === value.toLowerCase(),
+    );
+    if (!existing) form.update("customFields", [...custom, value]);
+    const option = existing ?? value;
+    if (!selected.includes(option)) form.update(name, [...selected, option]);
+    closeDraft();
+    requestAnimationFrame(() => addButtonRef.current?.focus());
+  }
+
+  function handleDraftKey(event: KeyboardEvent<HTMLInputElement>) {
+    // Enter di dalam form akan mengirim langkah ini; di sini artinya "tambahkan".
+    if (event.key === "Enter") {
+      event.preventDefault();
+      commitDraft();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closeDraft();
+      requestAnimationFrame(() => addButtonRef.current?.focus());
+    }
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <div
@@ -341,7 +376,7 @@ export function ChipGroup({
         aria-describedby={error ? `${name}-message` : undefined}
         className="flex flex-wrap gap-2"
       >
-        {options.map((option, index) => {
+        {all.map((option, index) => {
           const checked = selected.includes(option);
           return (
             <label key={option} className="relative cursor-pointer">
@@ -354,14 +389,55 @@ export function ChipGroup({
                 onChange={() => toggle(option)}
                 className="peer sr-only"
               />
-              <span className="flex h-[38px] items-center gap-1.5 rounded-full border border-[#eadfe2] bg-white px-3.5 text-sm leading-5 font-semibold text-[#5c4b50] transition-colors peer-checked:border-[#9b1b3d] peer-checked:bg-[#9b1b3d] peer-checked:text-white peer-focus-visible:ring-3 peer-focus-visible:ring-[#cf2a56]/40 hover:border-[#9b1b3d]">
+              <span
+                className={cn(
+                  chipClass,
+                  "peer-checked:border-[#9b1b3d] peer-checked:bg-[#9b1b3d] peer-checked:text-white peer-focus-visible:ring-3 peer-focus-visible:ring-[#cf2a56]/40 hover:border-[#9b1b3d]",
+                )}
+              >
                 {checked && <Icon name="check-chip" />}
                 {option}
               </span>
             </label>
           );
         })}
+
+        {adding ? (
+          <input
+            autoFocus
+            type="text"
+            value={draft}
+            maxLength={FIELD_NAME_LENGTH.max}
+            placeholder="Nama bidang"
+            aria-label="Nama bidang baru"
+            aria-invalid={Boolean(draftError)}
+            aria-describedby={draftError ? `${name}-draft-message` : undefined}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setDraftError(null);
+            }}
+            onKeyDown={handleDraftKey}
+            onBlur={commitDraft}
+            className={cn(
+              chipClass,
+              "w-45 text-[#1c1316] outline-none placeholder:font-normal placeholder:text-[#7d6a70] focus-visible:border-[#cf2a56] focus-visible:ring-3 focus-visible:ring-[#cf2a56]/20 aria-invalid:border-[#9b1c1c]",
+            )}
+          />
+        ) : (
+          <button
+            ref={addButtonRef}
+            type="button"
+            onClick={() => setAdding(true)}
+            className={cn(
+              chipClass,
+              "cursor-pointer outline-none hover:border-[#9b1b3d] focus-visible:ring-3 focus-visible:ring-[#cf2a56]/40",
+            )}
+          >
+            + Tambah bidang
+          </button>
+        )}
       </div>
+      {draftError && <Message id={`${name}-draft`} error={draftError} />}
       <Message id={name} error={error} />
     </div>
   );
@@ -382,8 +458,21 @@ export function FileUpload({
 }) {
   const [rejection, setRejection] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  // Nama file yang sedang dikonfirmasi untuk dihapus; null = dialog tertutup.
+  const [removing, setRemoving] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const file = form.data[name];
   const error = rejection ?? form.errorFor(name);
+
+  function remove() {
+    setRemoving(null);
+    setRejection(null);
+    form.update(name, null);
+    if (inputRef.current) inputRef.current.value = "";
+    // Tombol hapus ikut hilang. Setelah dialog tertutup, fokus pindah ke input
+    // supaya bisa langsung memilih file pengganti.
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }
 
   function accept(files: FileList | null) {
     const next = files?.[0];
@@ -393,7 +482,7 @@ export function FileUpload({
     form.update(name, problem ? null : next);
   }
 
-  function handleDrop(event: DragEvent<HTMLLabelElement>) {
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragging(false);
     // `fieldset disabled` tidak memblokir drop, jadi dicek sendiri.
@@ -402,60 +491,97 @@ export function FileUpload({
   }
 
   return (
-    <label
-      onDragOver={(event) => {
-        event.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={handleDrop}
-      className={cn(
-        "flex min-w-0 cursor-pointer items-center gap-3 rounded-[16px] border p-4 transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-[#cf2a56]/40",
-        error
-          ? "border-[#f1b5b5] bg-[#fdecec]"
-          : file
-            ? "border-[#eadfe2] bg-white"
-            : "border-dashed border-[#f5b8c6] bg-[#fdf0f3]",
-        dragging && "border-[#cf2a56]",
-      )}
-    >
-      <input
-        id={name}
-        type="file"
-        accept={
-          kind === "photo" ? "image/jpeg,image/png" : "application/pdf,.pdf"
-        }
-        aria-label={title}
-        aria-invalid={Boolean(error)}
-        aria-describedby={`${name}-message`}
-        onChange={(event) => {
-          accept(event.target.files);
-          // Dikosongkan supaya file yang sama bisa dipilih lagi.
-          event.target.value = "";
+    <>
+      {/* Card: info file (label, kiri) dan tombol hapus (kanan) bersebelahan. */}
+      <div
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
         }}
-        className="sr-only"
+        onDragLeave={() => setDragging(false)}
+        onDrop={handleDrop}
+        className={cn(
+          "flex min-w-0 items-center justify-between gap-2 rounded-[16px] border transition-colors has-[label_:focus-visible]:ring-3 has-[label_:focus-visible]:ring-[#cf2a56]/40",
+          error
+            ? "border-[#f1b5b5] bg-[#fdecec]"
+            : file
+              ? "border-[#eadfe2] bg-white"
+              : "border-dashed border-[#f5b8c6] bg-[#fdf0f3]",
+          dragging && "border-[#cf2a56]",
+        )}
+      >
+        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 p-4">
+          <input
+            ref={inputRef}
+            id={name}
+            type="file"
+            accept={
+              kind === "photo" ? "image/jpeg,image/png" : "application/pdf,.pdf"
+            }
+            aria-label={title}
+            aria-invalid={Boolean(error)}
+            aria-describedby={`${name}-message`}
+            onChange={(event) => {
+              accept(event.target.files);
+              // Dikosongkan supaya file yang sama bisa dipilih lagi.
+              event.target.value = "";
+            }}
+            className="sr-only"
+          />
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-white">
+            <Icon name={error ? "upload-error" : file ? "file-text" : "upload"} />
+          </span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-sm leading-5 font-semibold break-words">
+              {file && !error ? file.name : title}
+            </span>
+            <span
+              id={`${name}-message`}
+              aria-live="polite"
+              className={cn(
+                "text-xs leading-4 font-medium",
+                error ? "text-[#9b1c1c]" : "text-[#7d6a70]",
+              )}
+            >
+              {error ??
+                (file ? `${formatFileSize(file.size)} · Ganti file` : hint)}
+            </span>
+          </span>
+        </label>
+        {file && (
+          // Di luar <label> (tombol di dalam label tidak valid dan ikut membuka pemilih file).
+          // Selalu terlihat: abu-abu, merah saat di-hover atau difokus.
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              setRemoving(file.name);
+            }}
+            aria-label={`Hapus ${file.name}`}
+            aria-haspopup="dialog"
+            title="Hapus file"
+            className="relative z-10 mr-4 flex shrink-0 cursor-pointer items-center justify-center rounded-lg p-1.5 text-gray-400 outline-none transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:bg-red-50 focus-visible:text-red-600 focus-visible:ring-3 focus-visible:ring-red-600/30 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+          >
+            <X aria-hidden="true" className="size-5" strokeWidth={2.25} />
+          </button>
+        )}
+      </div>
+      <ConfirmDialog
+        open={removing !== null}
+        title="Hapus file ini?"
+        description={
+          <>
+            <span className="font-semibold text-[#1c1316]">{removing}</span>{" "}
+            akan dihapus dari pengajuan. Setelah itu kamu bisa mengunggah file
+            pengganti.
+          </>
+        }
+        keepLabel="Batal"
+        confirmLabel="Hapus"
+        emphasis="confirm"
+        onKeep={() => setRemoving(null)}
+        onConfirm={remove}
       />
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-white">
-        <Icon
-          name={error ? "upload-error" : file ? "file-text" : "upload"}
-        />
-      </span>
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-sm leading-5 font-semibold break-words">
-          {file && !error ? file.name : title}
-        </span>
-        <span
-          id={`${name}-message`}
-          aria-live="polite"
-          className={cn(
-            "text-xs leading-4 font-medium",
-            error ? "text-[#9b1c1c]" : "text-[#7d6a70]",
-          )}
-        >
-          {error ??
-            (file ? `${formatFileSize(file.size)} · Ganti file` : hint)}
-        </span>
-      </span>
-    </label>
+    </>
   );
 }

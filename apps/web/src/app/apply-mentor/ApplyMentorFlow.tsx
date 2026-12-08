@@ -13,6 +13,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { submitMentorApplication } from "@/lib/mentor-applications";
+import { ApiError } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 import CancelDialog from "./CancelDialog";
 import { Icon, pillClass, type FormApi } from "./fields";
@@ -21,25 +23,36 @@ import { StepDocuments, StepExpertise, StepIdentity } from "./steps";
 import SuccessCard from "./SuccessCard";
 import {
   createEmptyApplication,
+  firstFieldWithError,
   isDirty,
   STEP_TITLES,
+  toFormData,
   validateStep,
+  type FormErrors,
   type MentorApplication,
   type Step,
 } from "./validation";
 
-// TODO: simulasi. Data dan file belum dikirim ke mana pun. Ganti dengan
-// POST /api/mentor-applications (multipart) setelah endpoint-nya tersedia.
-function submitMentorApplication() {
-  return new Promise<void>((resolve) => setTimeout(resolve, 1500));
+const NETWORK_ERROR = "Pengajuan gagal terkirim. Periksa koneksimu lalu coba lagi.";
+
+// Pesan untuk pengguna dari error API; 400 per-isian ditangani terpisah.
+function failureMessage(error: unknown) {
+  if (!(error instanceof ApiError)) return NETWORK_ERROR;
+  if (error.status === 400) return "Ada isian yang perlu diperbaiki. Periksa kolom yang ditandai.";
+  if (error.status === 409 || error.status === 429) return `${error.message}.`;
+  if (error.status >= 500) return "Server sedang bermasalah. Coba lagi beberapa saat lagi.";
+  return error.message || NETWORK_ERROR;
 }
+
+const backLinkClass =
+  "h-9 gap-2 self-start rounded-full! px-4 text-sm leading-5 font-semibold text-[#9b1b3d] transition-colors hover:bg-[#fdf0f3] hover:text-[#9b1b3d] focus-visible:border-[#cf2a56] focus-visible:ring-[#cf2a56]/30";
 
 const CHECKLIST = [
   "CV atau portofolio (PDF, maks. 5 MB)",
   "Bukti prestasi: sertifikat atau link",
 ];
 
-type Status = "editing" | "submitting" | "success" | "failed";
+type Status = "editing" | "submitting" | "success";
 
 export default function ApplyMentorFlow() {
   const router = useRouter();
@@ -49,6 +62,10 @@ export default function ApplyMentorFlow() {
   const [attempted, setAttempted] = useState<Partial<Record<Step, boolean>>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  // Error per isian dari server (400), hilang begitu isiannya diubah.
+  const [serverErrors, setServerErrors] = useState<FormErrors>({});
+  const [failure, setFailure] = useState<string | null>(null);
+  const pendingFocus = useRef<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
   const shownStep = useRef<Step>(1);
@@ -63,18 +80,40 @@ export default function ApplyMentorFlow() {
     update: <K extends keyof MentorApplication>(
       key: K,
       value: MentorApplication[K],
-    ) => setData((prev) => ({ ...prev, [key]: value })),
+    ) => {
+      setData((prev) => ({ ...prev, [key]: value }));
+      if (serverErrors[key]) {
+        setServerErrors((prev) => {
+          const next = { ...prev };
+          delete next[key];
+          return next;
+        });
+      }
+    },
     // Kolom kosong baru ditegur saat menekan Lanjut, bukan saat sekadar dilewati.
     markTouched: (key, value) => {
       if (value.trim()) setTouched((prev) => ({ ...prev, [key]: true }));
     },
     errorFor: (key) =>
-      attempted[step] || touched[key] ? errors[key] : undefined,
+      (attempted[step] || touched[key] ? errors[key] : undefined) ??
+      serverErrors[key],
   };
+
+  function focusField(id: string) {
+    const element = document.getElementById(id);
+    element?.scrollIntoView({ block: "center" });
+    element?.focus({ preventScroll: true });
+  }
 
   useEffect(() => {
     if (shownStep.current === step) return;
     shownStep.current = step;
+    // Kembali ke langkah yang ditolak server: langsung ke kolom yang salah.
+    if (pendingFocus.current) {
+      focusField(pendingFocus.current);
+      pendingFocus.current = null;
+      return;
+    }
     formRef.current?.scrollIntoView({ block: "start" });
     formRef.current?.querySelector("h2")?.focus({ preventScroll: true });
   }, [step]);
@@ -91,6 +130,8 @@ export default function ApplyMentorFlow() {
       setStatus("editing");
       setAttempted({});
       setTouched({});
+      setServerErrors({});
+      setFailure(null);
     },
     [],
   );
@@ -99,6 +140,8 @@ export default function ApplyMentorFlow() {
   function revealFocused(event: FocusEvent<HTMLFormElement>) {
     const bar = actionsRef.current;
     if (!bar || bar.contains(event.target)) return;
+    // Fokus di dalam dialog konfirmasi tidak boleh menggulir form di belakangnya.
+    if (event.target.closest("dialog")) return;
     if (getComputedStyle(bar).position !== "sticky") return;
     // Radio, chip, dan file disembunyikan; yang terlihat adalah label-nya.
     const visible = event.target.closest("label") ?? event.target;
@@ -112,6 +155,11 @@ export default function ApplyMentorFlow() {
     router.push("/");
   }
 
+  function leave() {
+    if (isDirty(data)) setConfirmingCancel(true);
+    else discard();
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSubmitting) return;
@@ -119,23 +167,36 @@ export default function ApplyMentorFlow() {
 
     const firstInvalid = Object.keys(errors)[0];
     if (firstInvalid) {
-      const element = document.getElementById(firstInvalid);
-      element?.scrollIntoView({ block: "center" });
-      element?.focus({ preventScroll: true });
+      focusField(firstInvalid);
       return;
     }
 
     if (step < 3) {
+      setFailure(null);
       setStep((step + 1) as Step);
       return;
     }
 
     setStatus("submitting");
+    setFailure(null);
     try {
-      await submitMentorApplication();
+      await submitMentorApplication(toFormData(data));
+      setServerErrors({});
       setStatus("success");
-    } catch {
-      setStatus("failed");
+    } catch (error) {
+      setStatus("editing");
+      setFailure(failureMessage(error));
+      const fields = error instanceof ApiError ? error.fields : {};
+      setServerErrors(fields);
+      // Buka langkah pertama yang punya error lalu fokus ke kolomnya.
+      const first = firstFieldWithError(fields);
+      if (!first) return;
+      if (first.step === step) {
+        requestAnimationFrame(() => focusField(first.key));
+      } else {
+        pendingFocus.current = first.key;
+        setStep(first.step);
+      }
     }
   }
 
@@ -152,6 +213,18 @@ export default function ApplyMentorFlow() {
 
   return (
     <div className="flex flex-col gap-6 md:gap-10">
+      {step === 1 && (
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={leave}
+          className={backLinkClass}
+        >
+          <Icon name="chevron-left" />
+          Kembali
+        </Button>
+      )}
+
       {/* Kepala halaman */}
       <div className="relative flex flex-col gap-2 md:gap-3">
         <nav
@@ -208,9 +281,13 @@ export default function ApplyMentorFlow() {
             {step === 2 && <StepExpertise form={form} />}
             {step === 3 && <StepDocuments form={form} />}
 
-            {status === "failed" && (
-              <p role="alert" className="text-sm text-[#9b1c1c]">
-                Pengajuan gagal terkirim. Periksa koneksimu lalu coba lagi.
+            {failure && (
+              <p
+                role="alert"
+                className="flex items-start gap-1.5 rounded-[12px] border border-[#f1b5b5] bg-[#fdecec] px-4 py-3 text-sm leading-5 font-medium text-[#9b1c1c]"
+              >
+                <Icon name="circle-alert" />
+                {failure}
               </p>
             )}
             <p role="alert" className="sr-only">
@@ -226,9 +303,7 @@ export default function ApplyMentorFlow() {
                   key="cancel"
                   type="button"
                   variant="ghost"
-                  onClick={() =>
-                    isDirty(data) ? setConfirmingCancel(true) : discard()
-                  }
+                  onClick={leave}
                   className={pillClass.ghost}
                 >
                   Batal
@@ -244,6 +319,7 @@ export default function ApplyMentorFlow() {
                     "max-md:border-transparent",
                   )}
                 >
+                  <Icon name="chevron-left-md" />
                   Kembali
                 </Button>
               )}
