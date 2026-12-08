@@ -173,7 +173,10 @@ export async function getMentoring(id: string): Promise<Mentoring | null> {
 /** Pembelian baru berstatus PENDING_PAYMENT. 409 bila masih ada Sesi Mentoring aktif atau kuota penuh. */
 export const purchaseMentoring = async (input: { mentorId: string; lobbyId?: string }) =>
   (
-    await request<One<{ id: string; status: MentoringStatus; price: number; tier: MentorTier }>>(
+    await request<One<{
+      id: string; status: MentoringStatus; price: number; tier: MentorTier;
+      orderId: string; paymentUrl: string; discount: number; amount: number;
+    }>>(
       "/mentorings",
       { method: "POST", body: input },
     )

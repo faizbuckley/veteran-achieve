@@ -187,7 +187,8 @@ function CheckoutForm({
           showToast("Pesanan dibuat, tetapi catatan belum tersimpan. Ubah lagi di Jadwal Sesi."),
         );
       }
-      router.push(`/cari-mentor/pembayaran/${encodeURIComponent(created.id)}`);
+      // Halaman simulasi pembayaran yang sama dengan membership; paket aktif hanya dari webhook.
+      router.push(created.paymentUrl);
     } catch (err) {
       setSubmitting(false);
       if (err instanceof ApiError && err.status === 409 && err.message.includes("Sesi Mentoring aktif")) {
