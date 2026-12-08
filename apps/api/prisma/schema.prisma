@@ -116,12 +116,13 @@ enum SessionState {
   HANGUS
 }
 
-// Paket Mentoring Lomba: menunggu pembayaran (belum dibangun) atau aktif (FR-25, FR-32).
+// Paket Mentoring Lomba: menunggu pembayaran, aktif, atau dibatalkan karena pembayaran gagal (FR-25, FR-32).
 enum MentoringStatus {
   PENDING_PAYMENT
   ACTIVE
   COMPLETED
   HANGUS
+  DIBATALKAN
 }
 
 // Dua sesi per paket: tahap ide dan review sebelum submit (FR-25).
@@ -505,6 +506,7 @@ model Mentoring {
   messageDeadline   DateTime? // batas memesan kedua sesi: 30 hari sejak aktif (FR-32)
   createdAt         DateTime        @default(now())
   sessions          MentoringSession[]
+  transaction       Transaction?
 
   @@index([mentorId])
   @@index([createdById])
@@ -590,9 +592,12 @@ model Transaction {
   orderId    String        @unique // dikirim ke gateway
   userId     String
   user       User          @relation(fields: [userId], references: [id])
-  planId     String
-  plan       Plan          @relation(fields: [planId], references: [id])
+  planId     String? // kosong untuk pembelian Sesi Mentoring
+  plan       Plan?         @relation(fields: [planId], references: [id], onDelete: Restrict)
+  mentoringId String?      @unique // kosong untuk pembelian paket membership
+  mentoring   Mentoring?   @relation(fields: [mentoringId], references: [id])
   amount     Int
+  discount   Int           @default(0) // potongan kupon Champion, Rp
   status     PaymentStatus @default(PENDING)
   gatewayRef String?
   paymentUrl String?
@@ -600,7 +605,8 @@ model Transaction {
   createdAt  DateTime      @default(now())
 
   subscription  Subscription?
-  coupon        MentoringCoupon?
+  coupon        MentoringCoupon?  @relation("CouponSource")
+  usedCoupon    MentoringCoupon?  @relation("CouponUsedBy")
   webhookEvents WebhookEvent[]
 
   @@index([userId, createdAt])
@@ -626,7 +632,9 @@ model MentoringCoupon {
   user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   amount              Int // Rp, 50.000 untuk Champion
   sourceTransactionId String      @unique
-  sourceTransaction   Transaction @relation(fields: [sourceTransactionId], references: [id])
+  sourceTransaction   Transaction @relation("CouponSource", fields: [sourceTransactionId], references: [id])
+  usedByTransactionId String?     @unique // transaksi Sesi Mentoring yang sedang/sudah memakai kupon
+  usedByTransaction   Transaction? @relation("CouponUsedBy", fields: [usedByTransactionId], references: [id])
   expiresAt           DateTime
   usedAt              DateTime?
   createdAt           DateTime    @default(now())

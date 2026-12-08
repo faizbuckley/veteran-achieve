@@ -1,10 +1,12 @@
 // Sesi Mentoring (PRD v0.11): mentor membuka slot 60 menit, pengguna mana pun membeli paket 2 sesi,
 // lalu meminta sesi dan menunggu persetujuan mentor (FR-24 sampai FR-28, FR-65 sampai FR-67,
 // FR-70 sampai FR-75, FR-80 sampai FR-85). Pembayaran belum dibangun: paket diaktifkan admin.
+import { randomUUID } from "node:crypto";
 import { type MentorTier, type MentoringStage, type Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { notify } from "./notify.js";
+import { releaseMentoringPayment } from "./membership.js";
 
 // Harga per paket 2 sesi mengikuti tier mentor dan tetap, ditetapkan platform (FR-66, FR-71).
 export const TIER_PRICE: Record<MentorTier, number> = { BUDDY: 60_000, ACE: 80_000, VETERAN: 110_000 };
@@ -74,8 +76,26 @@ async function usedInWeek(mentorIds: string[], at: Date) {
   return new Map(rows.map((r) => [r.mentorId, r._count._all]));
 }
 
+// Pembayaran Sesi Mentoring yang lewat 24 jam dianggap kedaluwarsa (FR-31). Pembeliannya lalu dibatalkan,
+// supaya pembeli tidak terkunci dari membeli lagi (FR-82).
+const PAYMENT_TTL_MS = 24 * HOUR;
+async function expirePendingPayments(now: Date) {
+  await prisma.transaction.updateMany({
+    where: { status: "PENDING", mentoringId: { not: null }, createdAt: { lt: new Date(now.getTime() - PAYMENT_TTL_MS) } },
+    data: { status: "EXPIRED" },
+  });
+  const dead = await prisma.transaction.findMany({
+    where: { mentoringId: { not: null }, status: { in: ["FAILED", "EXPIRED"] }, mentoring: { status: "PENDING_PAYMENT" } },
+    select: { id: true, mentoringId: true },
+  });
+  for (const row of dead) {
+    if (row.mentoringId) await releaseMentoringPayment(prisma, row.id, row.mentoringId);
+  }
+}
+
 // Pembatalan dan batas respons yang lewat dibersihkan dulu, supaya kuota dan slot selalu akurat.
 export async function expireStale(now = new Date()) {
+  await expirePendingPayments(now);
   const stale = await prisma.mentoringSession.findMany({
     where: { state: { in: ["MENUNGGU_MENTOR", "USULAN_WAKTU"] }, respondBy: { lt: now } },
     select: { id: true, mentoring: { select: { createdById: true } } },
@@ -404,11 +424,41 @@ export async function purchase(buyerId: string, input: { mentorId: string; lobby
       throw conflict("Kuota minggu ini penuh. Pilih mentor lain di bidang yang sama atau minggu berikutnya.");
     }
 
-    return tx.mentoring.create({
-      data: { mentorId: mentor.id, tier: mentor.tier, price: priceFor(mentor), createdById: buyerId, kegiatanId, lobbyId },
+    const price = priceFor(mentor);
+    const coupon = await pickCoupon(tx, buyerId, new Date());
+    const discount = coupon ? couponDiscount(price, coupon.amount) : 0;
+    const amount = price - discount;
+
+    const created = await tx.mentoring.create({
+      data: { mentorId: mentor.id, tier: mentor.tier, price, createdById: buyerId, kegiatanId, lobbyId },
       select: { id: true, status: true, price: true, tier: true },
     });
+    const orderId = `VA-${randomUUID()}`;
+    const paymentUrl = `/pembayaran/simulasi?order=${orderId}`;
+    const trx = await tx.transaction.create({
+      data: { orderId, userId: buyerId, mentoringId: created.id, amount, discount, status: "PENDING", paymentUrl },
+      select: { id: true },
+    });
+    // Kupon dipesan untuk transaksi ini; dilepas lagi bila pembayaran gagal atau kedaluwarsa.
+    if (coupon) {
+      await tx.mentoringCoupon.update({ where: { id: coupon.id }, data: { usedByTransactionId: trx.id } });
+    }
+    return { ...created, orderId, paymentUrl, discount, amount };
   });
+}
+
+// Kupon Champion yang masih bisa dipakai: milik pembeli, belum dipesan atau dipakai, dan belum kedaluwarsa (FR-72).
+export function pickCoupon(db: Prisma.TransactionClient, userId: string, now: Date) {
+  return db.mentoringCoupon.findFirst({
+    where: { userId, usedAt: null, usedByTransactionId: null, expiresAt: { gt: now } },
+    orderBy: { expiresAt: "asc" },
+    select: { id: true, amount: true },
+  });
+}
+
+// Potongan kupon dibatasi supaya harga tidak pernah nol; gratis hanya bisa lewat saldo Vallet (belum dibangun).
+export function couponDiscount(price: number, couponAmount: number) {
+  return Math.max(0, Math.min(couponAmount, price - 1));
 }
 
 // Admin mengaktifkan paket. Sementara pembayaran belum dibangun, ini jalur aktivasi satu-satunya.

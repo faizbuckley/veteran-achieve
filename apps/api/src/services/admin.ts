@@ -3,6 +3,7 @@ import type { MentorTier, PaymentStatus, Prisma, Role } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { TIER_PRICE } from "./mentoring.js";
+import { jenisTransaksi } from "./membership.js";
 
 const HOUR = 3_600_000;
 const JAKARTA = 7 * HOUR;
@@ -80,12 +81,17 @@ export async function overview(now = new Date()) {
       }),
     ]);
 
+  // planId kosong berarti pembelian Sesi Mentoring (bukan paket membership).
+  const planIds = paid.flatMap((p) => (p.planId ? [p.planId] : []));
   const plans = await prisma.plan.findMany({
-    where: { id: { in: paid.map((p) => p.planId) } },
+    where: { id: { in: planIds } },
     select: { id: true, code: true, name: true },
   });
   const byPlan = paid
     .map((row) => {
+      if (!row.planId) {
+        return { code: "SESI_MENTORING", name: "Sesi Mentoring", count: row._count._all, amount: row._sum.amount ?? 0 };
+      }
       const plan = plans.find((p) => p.id === row.planId);
       return { code: plan?.code ?? row.planId, name: plan?.name ?? "Paket", count: row._count._all, amount: row._sum.amount ?? 0 };
     })
@@ -110,7 +116,7 @@ export async function overview(now = new Date()) {
       kind: "FAILED_TRANSACTION" as const,
       id: t.orderId,
       title: `Transaksi gagal · ${t.orderId}`,
-      subtitle: `Langganan ${t.plan.name} · ${t.user.name}`,
+      subtitle: `${t.plan ? `Langganan ${t.plan.name}` : "Sesi Mentoring"} · ${t.user.name}`,
       href: `/admin/transaksi/${encodeURIComponent(t.orderId)}`,
     })),
     ...drafts.map((k) => ({
@@ -249,7 +255,7 @@ export async function setAdminRole(actorId: string, userId: string, admin: boole
 // ---------- Transaksi (FR-37, hanya baca) ----------
 
 const transactionSelect = {
-  orderId: true, amount: true, status: true, createdAt: true, paidAt: true, gatewayRef: true,
+  orderId: true, amount: true, discount: true, mentoringId: true, status: true, createdAt: true, paidAt: true, gatewayRef: true,
   user: { select: { id: true, name: true, email: true } },
   plan: { select: { code: true, name: true } },
 } satisfies Prisma.TransactionSelect;
@@ -280,7 +286,7 @@ export async function listTransactions(query: { q?: string; status?: PaymentStat
     }),
   ]);
   return {
-    data: rows.map(({ webhookEvents, ...t }) => ({ ...t, lastWebhookAt: webhookEvents[0]?.receivedAt ?? null })),
+    data: rows.map(({ webhookEvents, ...t }) => ({ ...t, jenis: jenisTransaksi(t), lastWebhookAt: webhookEvents[0]?.receivedAt ?? null })),
     meta: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) },
   };
 }
@@ -302,6 +308,7 @@ export async function getTransaction(orderId: string) {
   const { webhookEvents, ...rest } = t;
   return {
     ...rest,
+    jenis: jenisTransaksi(rest),
     lastWebhookAt: webhookEvents[0]?.receivedAt ?? null,
     webhooks: webhookEvents.map(({ payload, ...w }) => {
       const status = (payload as { transaction_status?: unknown } | null)?.transaction_status;
