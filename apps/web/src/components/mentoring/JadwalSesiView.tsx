@@ -60,7 +60,10 @@ async function load(selectedId: string | null): Promise<Loaded | null> {
   const all = await getMyMentorings();
   if (all.length === 0) return null;
   const pick =
-    all.find((m) => m.id === selectedId) ?? all.find(isOpenMentoring) ?? all[0];
+    all.find((m) => m.id === selectedId) ??
+    all.find(isOpenMentoring) ??
+    all.find((m) => m.status !== "DIBATALKAN") ??
+    all[0];
   // Detail membawa catatan pembeli; daftar tidak.
   const mentoring = (await getMentoring(pick.id)) ?? pick;
   const mentor = await resolveMentor(mentoring).catch(() => null);
@@ -150,7 +153,6 @@ function Content({ mentoring, mentor, all, reload }: Loaded & { reload: () => Pr
     <>
       <Heading description={description} />
 
-      {/* Figma: "Konteks" */}
       <section
         aria-label="Pembelian Sesi Mentoring"
         className="relative flex flex-wrap items-center justify-between gap-2 overflow-hidden rounded-2xl bg-[linear-gradient(177deg,#fac9a8_0%,#f7b3c4_71.4%)] px-[18px] py-3.5"
@@ -179,10 +181,22 @@ function Content({ mentoring, mentor, all, reload }: Loaded & { reload: () => Pr
         <section className={`${CARD_BOX} flex flex-col items-start gap-2 p-5`}>
           <h2 className="text-2xl leading-8 font-bold text-[#1c1316]">Menunggu pembayaran</h2>
           <p className="text-sm leading-5 text-[#5c4b50]">
-            Jadwal bisa dipilih setelah pembayaranmu dikonfirmasi.
+            Selesaikan pembayaran dalam 24 jam. Jadwal bisa dipilih setelah pembayaran berhasil.
           </p>
           <Link href={`/cari-mentor/pembayaran/${encodeURIComponent(mentoring.id)}`} className={BUTTON_SM}>
             Lihat status pembayaran
+          </Link>
+        </section>
+      )}
+
+      {mentoring.status === "DIBATALKAN" && (
+        <section className={`${CARD_BOX} flex flex-col items-start gap-2 p-5`}>
+          <h2 className="text-2xl leading-8 font-bold text-[#1c1316]">Pesanan dibatalkan</h2>
+          <p className="text-sm leading-5 text-[#5c4b50]">
+            Pembayaran gagal atau tidak diselesaikan dalam 24 jam. Kamu bisa memesan Sesi Mentoring lagi.
+          </p>
+          <Link href="/cari-mentor" className={BUTTON_SM}>
+            Cari mentor
           </Link>
         </section>
       )}
@@ -303,7 +317,7 @@ function Content({ mentoring, mentor, all, reload }: Loaded & { reload: () => Pr
   );
 }
 
-/** Figma: "Catatan untuk mentor" (sticky krem). Bisa diubah sampai kedua sesi selesai. */
+/** Catatan untuk mentor. Masih bisa diubah sampai kedua sesi selesai. */
 function NoteCard({
   mentoring,
   locked,

@@ -10,7 +10,7 @@ import { PaymentStatusCard } from "@/components/membership/PaymentStatusCard";
 import { BUTTON, FooterArt } from "@/components/membership/parts";
 import { formatRupiah, planByCode } from "@/data/membership";
 import { reloadBookmarks } from "@/hooks/useBookmarks";
-import { getPlans, getTransaction, simulatePayment, type TransactionDetail } from "@/lib/membership";
+import { getTransaction, simulatePayment, type TransactionDetail } from "@/lib/membership";
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -24,15 +24,20 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
+const isMentoring = (order: TransactionDetail) => order.jenis === "SESI_MENTORING";
+
+/** Halaman asal pembelian, dipakai untuk tombol kembali dan beli lagi. */
+const homeOf = (order: TransactionDetail | null) =>
+  order && isMentoring(order)
+    ? { href: "/mentoring", label: "Buka Jadwal Sesi", retryHref: "/cari-mentor", retryLabel: "Cari mentor lagi" }
+    : { href: "/membership", label: "Kembali ke paket", retryHref: "/membership", retryLabel: "Pilih paket lagi" };
+
+/** Nama paket ditampilkan dengan nama yang dipakai di halaman membership (Contender, bukan Captain). */
 async function fetchOrder(orderId: string): Promise<TransactionDetail> {
-  // Endpoint status hanya mengirim nama paket di server (mis. "Captain"); nama tampilannya
-  // diambil dari kode paket yang namanya sama.
-  const [detail, plans] = await Promise.all([getTransaction(orderId), getPlans().catch(() => [])]);
-  const code = plans.find((p) => p.name === detail.planName)?.code;
-  return { ...detail, planName: planByCode(code)?.name ?? detail.planName };
+  const detail = await getTransaction(orderId);
+  return { ...detail, planName: planByCode(detail.plan?.code)?.name ?? detail.planName };
 }
 
-/** Memuat transaksi milik akun ini dari server berdasarkan ?order=. */
 function useOrder() {
   const orderId = useSearchParams().get("order");
   const [order, setOrder] = useState<TransactionDetail | null>(null);
@@ -70,9 +75,13 @@ const Loading = () => (
   <div aria-busy="true" aria-label="Memuat pesanan" className="mx-auto h-80 w-full max-w-[620px] animate-pulse rounded-2xl bg-white/70" />
 );
 
-const summary = (order: TransactionDetail) => `${order.planName} · ${formatRupiah(order.amount)}`;
+function summary(order: TransactionDetail) {
+  const base = `${order.planName} · ${formatRupiah(order.amount)}`;
+  return order.discount > 0 ? `${base} (kupon −${formatRupiah(order.discount)})` : base;
+}
 
-// Simulasi gateway internal untuk MVP (FR-30, FR-31). Hasilnya tetap diproses server lewat webhook.
+// Gateway palsu untuk demo. Hasil yang dipilih tetap dikirim ke webhook server, jadi alurnya sama
+// dengan pembayaran sungguhan.
 export function PaymentSimulationView() {
   const router = useRouter();
   const { orderId, order, error } = useOrder();
@@ -137,7 +146,7 @@ export function PaymentSimulationView() {
           >
             Bayar gagal
           </button>
-          <Link href="/membership" className={BUTTON.ghost}>
+          <Link href={homeOf(order).href} className={BUTTON.ghost}>
             Nanti saja
           </Link>
         </PaymentStatusCard>
@@ -146,15 +155,15 @@ export function PaymentSimulationView() {
   );
 }
 
-// Status dibaca dari server, bukan dari parameter URL (FR-33).
+// Statusnya selalu dibaca dari server, bukan dari parameter di URL.
 export function PaymentStatusView() {
   const { orderId, order, error, refresh } = useOrder();
   const [checking, setChecking] = useState(false);
 
-  // Kuota bookmark di sidebar/halaman lain ikut berubah begitu paket aktif.
+  // Begitu paket aktif, kuota bookmark di halaman lain ikut berubah.
   useEffect(() => {
-    if (order?.status === "PAID") reloadBookmarks();
-  }, [order?.status]);
+    if (order?.status === "PAID" && !isMentoring(order)) reloadBookmarks();
+  }, [order]);
 
   async function check() {
     setChecking(true);
@@ -165,9 +174,11 @@ export function PaymentStatusView() {
   if (error) return <Shell><OrderProblem message={error} /></Shell>;
   if (!order || !orderId) return <Shell><Loading /></Shell>;
 
+  const home = homeOf(order);
+  const mentoring = isMentoring(order);
   const again = (
-    <Link href="/membership" className={BUTTON.primary}>
-      Pilih paket lagi
+    <Link href={home.retryHref} className={BUTTON.primary}>
+      {home.retryLabel}
     </Link>
   );
 
@@ -178,10 +189,14 @@ export function PaymentStatusView() {
           mascot="juara"
           title="Pembayaran berhasil"
           amount={summary(order)}
-          description="Paket kamu sudah aktif. Kalau membeli Champion, kupon Sesi Mentoring sudah masuk ke akunmu."
+          description={
+            mentoring
+              ? "Sesi Mentoring aktif. Buka Jadwal Sesi untuk menulis catatan dan memilih slot sesi pertama."
+              : "Paket kamu sudah aktif. Kalau membeli Champion, kupon Sesi Mentoring sudah masuk ke akunmu."
+          }
         >
-          <Link href="/membership" className={BUTTON.primary}>
-            Kembali ke paket
+          <Link href={home.href} className={BUTTON.primary}>
+            {home.label}
           </Link>
           <Link href="/beranda" className={BUTTON.secondary}>
             Ke beranda
@@ -193,7 +208,9 @@ export function PaymentStatusView() {
           mascot="bekerja"
           title="Menunggu pembayaran"
           amount={summary(order)}
-          description="Pembayaranmu belum tercatat. Bayar sebelum batas 24 jam; paket aktif setelah konfirmasi dari penyedia pembayaran."
+          description={`Pembayaranmu belum tercatat. Bayar sebelum batas 24 jam; ${
+            mentoring ? "Sesi Mentoring" : "paket"
+          } aktif setelah konfirmasi dari penyedia pembayaran.`}
         >
           <Link href={`/pembayaran/simulasi?order=${encodeURIComponent(orderId)}`} className={BUTTON.primary}>
             Lanjutkan pembayaran
@@ -213,7 +230,11 @@ export function PaymentStatusView() {
           mascot="sedih"
           title="Pembayaran gagal"
           amount={summary(order)}
-          description="Pembayaran ditolak penyedia. Buat pesanan baru untuk mencoba lagi."
+          description={
+            mentoring
+              ? "Pembayaran ditolak penyedia, jadi pesanan ini dibatalkan dan kupon (kalau ada) dikembalikan. Kamu bisa memesan lagi."
+              : "Pembayaran ditolak penyedia. Buat pesanan baru untuk mencoba lagi."
+          }
         >
           {again}
         </PaymentStatusCard>

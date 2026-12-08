@@ -1,10 +1,9 @@
-// Satu-satunya pintu data Cari Mentor dan Sesi Mentoring untuk UI, langsung dari API
-// (docs/api.md, bagian Mentoring). Bentuk data mengikuti apps/api/src/services/mentoring.ts.
+// Data Cari Mentor dan Sesi Mentoring. Bentuk datanya mengikuti apps/api/src/services/mentoring.ts.
 import { ApiError } from "@/lib/lobbies";
 
 export type MentorTier = "BUDDY" | "ACE" | "VETERAN";
 export type MentorAvailability = "TERSEDIA" | "PENUH" | "JEDA";
-export type MentoringStatus = "PENDING_PAYMENT" | "ACTIVE" | "COMPLETED" | "HANGUS";
+export type MentoringStatus = "PENDING_PAYMENT" | "ACTIVE" | "COMPLETED" | "HANGUS" | "DIBATALKAN";
 export type TopicKey =
   | "KENALAN_BRAINSTORM"
   | "REVIEW_PROPOSAL"
@@ -19,7 +18,7 @@ export const TIER_LABEL: Record<MentorTier, string> = {
   VETERAN: "Veteran",
 };
 
-/** Arti tiap tier (Figma: Detail Mentor, baris tier). */
+/** Arti tiap tier mentor. */
 export const TIER_DESCRIPTION: Record<MentorTier, string> = {
   BUDDY: "Pernah ikut lomba, belum juara atau membimbing",
   ACE: "Pernah juara/finalis atau sudah membimbing tim",
@@ -41,6 +40,7 @@ export const MENTORING_STATUS_LABEL: Record<MentoringStatus, string> = {
   ACTIVE: "Aktif",
   COMPLETED: "Selesai",
   HANGUS: "Hangus",
+  DIBATALKAN: "Dibatalkan",
 };
 
 interface Named {
@@ -181,13 +181,24 @@ export async function getMentoring(id: string): Promise<Mentoring | null> {
   }
 }
 
-/** Pembelian baru berstatus PENDING_PAYMENT. 409 bila masih ada Sesi Mentoring aktif atau kuota penuh. */
+/**
+ * Membuat pesanan berstatus PENDING_PAYMENT beserta transaksinya; kupon Champion dipakai otomatis.
+ * Pembeli lalu dibawa ke `paymentUrl`. 409 bila masih ada Sesi Mentoring aktif atau kuota penuh.
+ */
 export const purchaseMentoring = async (input: { mentorId: string; lobbyId?: string }) =>
   (
-    await request<One<{
-      id: string; status: MentoringStatus; price: number; tier: MentorTier;
-      orderId: string; paymentUrl: string; discount: number; amount: number;
-    }>>(
+    await request<
+      One<{
+        id: string;
+        status: MentoringStatus;
+        price: number;
+        tier: MentorTier;
+        orderId: string;
+        paymentUrl: string;
+        discount: number;
+        amount: number;
+      }>
+    >(
       "/mentorings",
       { method: "POST", body: input },
     )
@@ -231,7 +242,7 @@ export const reviewSession = async (sessionId: string, rating: number, review?: 
     })
   ).data;
 
-/** Pembelian yang masih menahan akun dari membeli lagi (FR-82). */
+/** Pembelian yang masih berjalan, sehingga akun belum bisa membeli lagi. */
 export const isOpenMentoring = (m: Mentoring) => m.status === "PENDING_PAYMENT" || m.status === "ACTIVE";
 
 export function initials(name: string) {

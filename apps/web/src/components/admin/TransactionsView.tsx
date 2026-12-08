@@ -58,7 +58,8 @@ const COLUMNS = [
   { label: "Webhook", className: "w-[130px] shrink-0" },
 ];
 
-export const itemText = (t: Pick<AdminTransaction, "plan">) => `Langganan · ${t.plan.name}`;
+export const itemText = (t: Pick<AdminTransaction, "plan">) =>
+  t.plan ? `Langganan · ${t.plan.name}` : "Sesi Mentoring";
 
 const isStatus = (value: string | null): value is TransactionStatus =>
   value === "PAID" || value === "PENDING" || value === "FAILED" || value === "EXPIRED";

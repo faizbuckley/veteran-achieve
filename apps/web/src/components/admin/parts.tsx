@@ -5,24 +5,24 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Bagian bersama Panel Admin. Token mengikuti Figma "17. Panel Admin":
+// Bagian yang dipakai bersama di Panel Admin. Warna yang dipakai:
 // ink #1c1316, ink-2 #5c4b50, line #eadfe2, bg-soft #fbf7f7, brand-50 #fdf0f3, brand-600 #9b1b3d, brand-700 #7a1530.
 
 export const FOCUS_RING = "outline-none focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40";
 
-/** Tombol pil utama (Figma: Button Primary). */
+/** Tombol pil utama. */
 export const PRIMARY_BUTTON = cn(
   "inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#9b1b3d] px-6 text-base font-semibold whitespace-nowrap text-white transition hover:bg-[#7a1530] disabled:cursor-not-allowed disabled:opacity-60",
   FOCUS_RING,
 );
 
-/** Tombol pil bergaris (Figma: Button Secondary). */
+/** Tombol pil bergaris. */
 export const OUTLINE_BUTTON = cn(
   "inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-[#9b1b3d] bg-white px-6 text-base font-semibold whitespace-nowrap text-[#9b1b3d] transition hover:bg-[#fdf0f3] disabled:cursor-not-allowed disabled:opacity-60",
   FOCUS_RING,
 );
 
-/** Tombol teks (Figma: Button Ghost). */
+/** Tombol teks tanpa latar. */
 export const GHOST_BUTTON = cn(
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-3 py-2 text-base font-semibold whitespace-nowrap text-[#9b1b3d] transition hover:bg-[#fdf0f3] disabled:cursor-not-allowed disabled:opacity-50",
   FOCUS_RING,

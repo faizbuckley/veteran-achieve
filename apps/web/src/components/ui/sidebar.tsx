@@ -34,7 +34,7 @@ import { isMentor } from "@/lib/mentor-dashboard";
 import { TIER_LABEL } from "@/lib/mentors";
 import { cn } from "@/lib/utils";
 
-// Figma: komponen "Sidebar Aplikasi" (node 341:3628). Terbuka 224px, tertutup 72px.
+// Sidebar aplikasi: lebar 224px saat terbuka, 72px saat tertutup.
 
 export interface SidebarProps {
   open: boolean;
@@ -73,7 +73,7 @@ const ADMIN_ENTRY: NavItem = { label: "Panel Admin", href: "/admin", icon: Shiel
 /** Hanya untuk akun mentor: pintu masuk ke mode mentor dari sidebar mahasiswa. */
 const MENTOR_ENTRY: NavItem = { label: "Mode Mentor", href: "/mentor", icon: LayoutDashboard, exact: true };
 
-// Figma: "Sidebar Mentor" (instance di 15. Dashboard dan Ketersediaan Mentor).
+// Menu khusus mentor.
 const MENTOR_NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", href: "/mentor", icon: Flag, exact: true },
   { label: "Lomba Dibimbing", href: "/mentor/lomba", icon: Trophy, soon: true },
@@ -147,7 +147,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
 
         <AccountCard account={account} active={onProfile} collapsed={!open} onLogout={askLogout} />
 
-        {/* Figma: "Tombol buka-tutup", menempel di tepi kanan sidebar. */}
+        {/* Tombol buka-tutup menempel di tepi kanan sidebar. */}
         <button
           type="button"
           onClick={onToggle}
@@ -207,7 +207,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
   );
 }
 
-/** Figma: "Logo/VAchieve" 150px. Saat tertutup hanya tanda centang V dari wordmark yang sama. */
+/** Logo penuh saat sidebar terbuka, logo kecil saat tertutup. */
 export function Logo({ collapsed = false }: { collapsed?: boolean }) {
   // Sudah login: logo kembali ke Beranda, bukan landing page.
   const { user } = useAuth();
@@ -218,9 +218,9 @@ export function Logo({ collapsed = false }: { collapsed?: boolean }) {
       className={cn("flex h-[58px] shrink-0 items-center justify-center rounded-lg", FOCUS, !collapsed && "px-[1.3px]")}
     >
       {collapsed ? (
-        <img src="/img/sidebar/mark-vachieve.svg" alt="" width={28} height={34.2225} className="block" />
+        <img src="/img/logo-vachive2.png" alt="" width={44} height={44} className="block size-11 object-contain" />
       ) : (
-        <img src="/img/sidebar/wordmark-vachieve.svg" alt="" width={147.42} height={34.2225} className="block" />
+        <img src="/img/logo-vachive.png" alt="" width={160} height={48} className="block h-12 w-40 object-contain" />
       )}
     </Link>
   );
@@ -261,11 +261,11 @@ interface LinkProps {
   onNavigate?: () => void;
 }
 
-/** Figma: "Navigation / Sidebar Item". Aktif = latar putih dengan garis jingga. */
+/** Item menu. Yang aktif berlatar putih dengan garis jingga. */
 function MenuLink({ item, active, collapsed, onNavigate }: LinkProps) {
   const Icon = item.icon;
   if (item.soon) {
-    // Halaman belum dibangun: tetap tampil sesuai Figma, tapi tidak bisa diklik.
+    // Halamannya belum ada, jadi menunya tampil tapi belum bisa diklik.
     return (
       <span
         aria-disabled="true"
@@ -310,7 +310,7 @@ function MenuLink({ item, active, collapsed, onNavigate }: LinkProps) {
   );
 }
 
-/** Figma: "Menu Paket Sorotan". Default berpil "Upgrade", aktif berpil "Aktif". */
+/** Menu paket. Berlabel "Upgrade", atau "Aktif" kalau sedang dibuka. */
 function PaketLink({ item, active, collapsed, onNavigate }: LinkProps) {
   const Icon = item.icon;
   return (
@@ -348,7 +348,7 @@ export interface AccountInfo {
   avatarUrl: string | null;
 }
 
-/** Figma: "Kartu akun". Kartu menuju profil; tombol keluar tetap tersedia. */
+/** Kartu akun menuju profil, dengan tombol keluar di sebelahnya. */
 export function AccountCard({
   account,
   active,

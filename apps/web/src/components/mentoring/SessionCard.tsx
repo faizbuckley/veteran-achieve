@@ -105,12 +105,20 @@ export function SessionCard({
         </>,
       );
     }
+    if (mentoring.status === "DIBATALKAN") {
+      return card(
+        <>
+          {header(<Badge tone="neutral">Dibatalkan</Badge>)}
+          <p className="text-sm leading-5 text-[#5c4b50]">Pesanan ini dibatalkan sebelum sesi dijadwalkan.</p>
+        </>,
+      );
+    }
     if (mentoring.status !== "ACTIVE") {
       return card(
         <>
           {header(<Badge tone="neutral">Belum dijadwalkan</Badge>)}
           <p className="text-sm leading-5 text-[#5c4b50]">
-            Slot bisa dipilih setelah pembayaran dikonfirmasi.
+            Slot bisa dipilih setelah pembayaran berhasil.
           </p>
         </>,
       );

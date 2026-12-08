@@ -36,7 +36,7 @@ export function PageHeading({
 
 const FOOTER_ART = ["pertumbuhan", "target", "peta-jalan", "mentoring"];
 
-/** Ilustrasi garis di dasar halaman (Figma: "Ilustrasi footer"). */
+/** Ilustrasi garis di dasar halaman. */
 export function FooterArt() {
   return (
     <div aria-hidden="true" className="pointer-events-none mt-auto hidden justify-center gap-6 overflow-hidden opacity-12 lg:flex">

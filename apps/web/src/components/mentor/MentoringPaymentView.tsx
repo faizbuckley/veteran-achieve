@@ -7,6 +7,7 @@ import { PageBackdrop } from "@/components/lomba/PageBackdrop";
 import { FooterArt } from "@/components/membership/parts";
 import { showToast, Toaster } from "@/components/profile/Toast";
 import { formatRupiah } from "@/data/membership";
+import { getTransactions } from "@/lib/membership";
 import {
   formatDateTime,
   getMentoring,
@@ -17,7 +18,7 @@ import {
 } from "@/lib/mentors";
 import { BUTTON, CARD } from "./parts";
 
-// Selama menunggu, status dibaca ulang berkala karena aktivasi terjadi di server (admin).
+// Selama menunggu pembayaran, status dibaca ulang berkala supaya halaman ikut berubah setelah dibayar.
 const POLL_MS = 30_000;
 
 type State = { status: "loading" } | { status: "error" } | { status: "ready"; data: Mentoring | null };
@@ -27,7 +28,7 @@ const VIEW: Record<MentoringStatus, { mascot: string; title: string; description
     mascot: "bekerja",
     title: "Menunggu pembayaran",
     description:
-      "Pesananmu sudah tercatat. Pembayaran online belum tersedia, jadi paket diaktifkan admin setelah pembayaranmu dikonfirmasi. Halaman ini membaca status dari server.",
+      "Pesananmu sudah tercatat. Selesaikan pembayaran dalam 24 jam; setelah itu pesanan dibatalkan otomatis.",
   },
   ACTIVE: {
     mascot: "juara",
@@ -43,6 +44,12 @@ const VIEW: Record<MentoringStatus, { mascot: string; title: string; description
     mascot: "lelah",
     title: "Sesi Mentoring hangus",
     description: "Batas 30 hari untuk memesan slot sudah lewat. Buat pesanan baru untuk melanjutkan.",
+  },
+  DIBATALKAN: {
+    mascot: "sedih",
+    title: "Pesanan dibatalkan",
+    description:
+      "Pembayaran gagal atau tidak diselesaikan dalam 24 jam. Kupon yang sempat dipakai sudah dikembalikan, dan kamu bisa memesan lagi.",
   },
 };
 
@@ -78,6 +85,24 @@ export function MentoringPaymentView({ id }: { id: string }) {
   }, [load]);
 
   const pending = state.status === "ready" && state.data?.status === "PENDING_PAYMENT";
+
+  // Satu akun hanya bisa punya satu pesanan Sesi Mentoring yang belum dibayar, jadi transaksi
+  // Sesi Mentoring yang masih menunggu adalah milik pesanan ini.
+  const [pendingOrder, setPendingOrder] = useState<string | null>(null);
+  useEffect(() => {
+    if (!pending) return;
+    let cancelled = false;
+    getTransactions().then(
+      (rows) => {
+        const row = rows.find((r) => r.jenis === "SESI_MENTORING" && r.status === "PENDING");
+        if (!cancelled) setPendingOrder(row?.orderId ?? null);
+      },
+      () => undefined,
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [pending]);
   useEffect(() => {
     if (!pending) return;
     const timer = setInterval(() => void load(), POLL_MS);
@@ -126,17 +151,22 @@ export function MentoringPaymentView({ id }: { id: string }) {
           >
             {state.data.status === "PENDING_PAYMENT" && (
               <>
+                {pendingOrder && (
+                  <Link
+                    href={`/pembayaran/simulasi?order=${encodeURIComponent(pendingOrder)}`}
+                    className={BUTTON.primary}
+                  >
+                    Lanjutkan pembayaran
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={checkNow}
                   disabled={checking}
-                  className={`${BUTTON.primary} disabled:pointer-events-none disabled:opacity-60`}
+                  className={`${pendingOrder ? BUTTON.secondary : BUTTON.primary} disabled:pointer-events-none disabled:opacity-60`}
                 >
                   {checking ? "Mengecek…" : "Cek status"}
                 </button>
-                <Link href="/cari-mentor" className={BUTTON.secondary}>
-                  Kembali ke Cari Mentor
-                </Link>
               </>
             )}
             {state.data.status === "ACTIVE" && (
@@ -144,7 +174,7 @@ export function MentoringPaymentView({ id }: { id: string }) {
                 Buka Jadwal Sesi
               </Link>
             )}
-            {(state.data.status === "COMPLETED" || state.data.status === "HANGUS") && (
+            {(state.data.status === "COMPLETED" || state.data.status === "HANGUS" || state.data.status === "DIBATALKAN") && (
               <Link href="/cari-mentor" className={BUTTON.primary}>
                 Cari mentor lagi
               </Link>
@@ -159,13 +189,11 @@ export function MentoringPaymentView({ id }: { id: string }) {
 
 function Details({ mentoring }: { mentoring: Mentoring }) {
   const rows: [string, string][] = [
-    ["No. transaksi", mentoring.id],
+    ["No. pesanan", mentoring.id],
     ["Paket", `Sesi Mentoring · ${TIER_LABEL[mentoring.tier]}`],
     ["Mentor", mentoring.mentorName],
     ["Nominal", formatRupiah(mentoring.price)],
     ["Status", MENTORING_STATUS_LABEL[mentoring.status]],
-    // Gateway pembayaran belum dibangun, jadi belum ada referensi.
-    ["Referensi gateway", "—"],
   ];
   if (mentoring.activatedAt) rows.push(["Aktif sejak", formatDateTime(mentoring.activatedAt)]);
   if (mentoring.messageDeadline) rows.push(["Batas pesan slot", formatDateTime(mentoring.messageDeadline)]);
@@ -182,7 +210,7 @@ function Details({ mentoring }: { mentoring: Mentoring }) {
   );
 }
 
-/** Figma: "Kartu status" pembayaran. */
+/** Kartu status pembayaran. */
 function StatusCard({
   mascot,
   title,

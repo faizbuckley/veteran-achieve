@@ -32,7 +32,7 @@ const SORT_LABEL: Record<Sort, string> = {
 };
 
 const TIERS: MentorTier[] = ["BUDDY", "ACE", "VETERAN"];
-// Harga per tier tetap dari platform (docs/api.md, PATCH /admin/mentors/:id).
+// Harga per tier ditetapkan platform, mentor tidak bisa mengubahnya.
 const PRICES = MENTOR_PRICES.map((p) => p.price);
 
 const fieldClass =

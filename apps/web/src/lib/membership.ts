@@ -31,22 +31,32 @@ export interface MyMembership {
   coupons: MentoringCoupon[];
 }
 
+/** Jenis pembelian dari server: paket membership, atau Sesi Mentoring. */
+export type TransactionKind = "SERGEANT" | "CAPTAIN" | "CHAMPION" | "SESI_MENTORING";
+
 export interface MembershipTransaction {
   orderId: string;
+  /** Yang dibayar, sudah dipotong kupon. */
   amount: number;
+  discount: number;
   status: TransactionStatus;
   paidAt: string | null;
   createdAt: string;
-  plan: { code: PlanCode; name: string };
+  /** Kosong untuk pembelian Sesi Mentoring. */
+  plan: { code: PlanCode; name: string } | null;
+  jenis: TransactionKind;
 }
 
 export interface TransactionDetail {
   orderId: string;
   amount: number;
+  discount: number;
   status: TransactionStatus;
   paidAt: string | null;
   createdAt: string;
+  plan: { code: PlanCode; name: string } | null;
   planName: string;
+  jenis: TransactionKind;
 }
 
 export interface CheckoutResult {

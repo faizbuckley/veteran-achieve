@@ -1,4 +1,4 @@
-// Satu-satunya pintu data seminar untuk UI, langsung dari API (docs/api.md, bagian Kegiatan).
+// Semua data seminar diambil lewat file ini.
 // API hanya mengirim seminar yang sudah tayang dan belum dimulai, terurut dari yang terdekat.
 import type { CompetitionMode } from "@/data/competitions";
 

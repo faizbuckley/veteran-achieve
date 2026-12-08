@@ -94,6 +94,12 @@ export function Navbar() {
               </Link>
             );
           })}
+          <Link
+            href="/ajukan-lomba"
+            className="font-semibold text-[#8B1E3F] transition-colors hover:text-[#731733]"
+          >
+            Ajukan lomba
+          </Link>
         </nav>
 
         {/* Tombol Masuk */}
@@ -145,6 +151,13 @@ export function Navbar() {
                 </Link>
               );
             })}
+            <Link
+              href="/ajukan-lomba"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="rounded-xl px-4 py-3 text-sm font-semibold text-[#8B1E3F] transition-colors hover:bg-[#FFF6F8]"
+            >
+              Ajukan lomba
+            </Link>
           </nav>
 
           <div className="mt-3 border-t border-[#F2DCE2] pt-3">

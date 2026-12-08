@@ -28,8 +28,8 @@ import {
   PageHeader,
 } from "./parts";
 
-// Figma: "Admin / Desktop · Form Lomba" (621:36440). Satu lomba memakai satu set detail
-// ("Cabang 1" di Figma) karena skema Kegiatan belum mendukung banyak cabang.
+// Satu lomba memakai satu set detail
+// (setara "Cabang 1") karena skema Kegiatan belum mendukung banyak cabang.
 
 type Values = Record<string, string>;
 
