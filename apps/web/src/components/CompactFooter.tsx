@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 
-// Footer ringkas (Figma: Footer "Compact"), dipakai di Login dan Jadi Mentor.
+// Footer ringkas untuk halaman Login dan Jadi Mentor.
 export default function CompactFooter() {
   return (
     <footer className="mx-auto flex w-full max-w-[1264px] flex-col gap-3 p-5 md:flex-row md:items-center md:justify-between md:px-8">

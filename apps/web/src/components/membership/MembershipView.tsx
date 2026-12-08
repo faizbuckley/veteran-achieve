@@ -345,7 +345,7 @@ function HistoryDialog({ onClose }: { onClose: () => void }) {
                 className="flex flex-col gap-0.5 rounded-xl border border-[#eadfe2] px-4 py-3 outline-none hover:border-[#f5b8c6] focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40"
               >
                 <span className="flex justify-between gap-2 font-semibold text-[#1c1316]">
-                  <span>{planByCode(row.plan.code)?.name ?? row.plan.name}</span>
+                  <span>{row.plan ? (planByCode(row.plan.code)?.name ?? row.plan.name) : "Sesi Mentoring"}</span>
                   <span>{formatRupiah(row.amount)}</span>
                 </span>
                 <span className="flex justify-between gap-2 text-xs text-[#5c4b50]">

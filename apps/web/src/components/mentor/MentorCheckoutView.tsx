@@ -7,6 +7,7 @@ import { PageBackdrop } from "@/components/lomba/PageBackdrop";
 import { FooterArt } from "@/components/membership/parts";
 import { showToast, Toaster } from "@/components/profile/Toast";
 import { formatRupiah } from "@/data/membership";
+import { getMyMembership } from "@/lib/membership";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { ApiError, getMyLobbies, type MyLobby } from "@/lib/lobbies";
 import {
@@ -125,7 +126,7 @@ function Heading({ mentor, description }: { mentor: MentorDetail | null; descrip
   );
 }
 
-/** Figma: "Status · Pembelian masih berjalan". */
+/** Ditampilkan kalau akun masih punya pembelian Sesi Mentoring yang berjalan. */
 function AlreadyOwned({ mentoring }: { mentoring: Mentoring }) {
   return (
     <section className={`${CARD} relative flex flex-col gap-3 overflow-hidden p-6`}>
@@ -162,6 +163,21 @@ function CheckoutForm({
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Nominal kupon Champion yang akan dipakai server; null selama belum terbaca.
+  const [coupon, setCoupon] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getMyMembership().then(
+      (m) => !cancelled && setCoupon(m.coupons[0]?.amount ?? 0),
+      () => !cancelled && setCoupon(0),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  // Server membatasi potongan supaya harga tidak pernah nol.
+  const discount = coupon ? Math.max(0, Math.min(coupon, mentor.price - 1)) : 0;
 
   // Daftar tim dimuat saat pembeli memilih konteks lomba (atau datang dari ?tim=).
   useEffect(() => {
@@ -187,7 +203,6 @@ function CheckoutForm({
           showToast("Pesanan dibuat, tetapi catatan belum tersimpan. Ubah lagi di Jadwal Sesi."),
         );
       }
-      // Halaman simulasi pembayaran yang sama dengan membership; paket aktif hanya dari webhook.
       router.push(created.paymentUrl);
     } catch (err) {
       setSubmitting(false);
@@ -312,13 +327,21 @@ function CheckoutForm({
         </h2>
         <dl className="flex flex-col gap-3 rounded-2xl border border-[#eadfe2] p-4">
           <InfoRow label={`Sesi Mentoring · ${TIER_LABEL[mentor.tier]}`} value={formatRupiah(mentor.price)} />
-          {/* Vallet dan kupon belum ada di backend. */}
           <InfoRow label="Saldo Vallet" value={<span className="font-normal text-[#7d6a70]">Belum tersedia</span>} />
-          <InfoRow label="Potongan kupon" value={<span className="font-normal text-[#7d6a70]">Belum ada</span>} />
+          <InfoRow
+            label="Kupon Champion"
+            value={
+              discount > 0 ? (
+                `−${formatRupiah(discount)}`
+              ) : (
+                <span className="font-normal text-[#7d6a70]">{coupon === null ? "Memeriksa…" : "Tidak ada"}</span>
+              )
+            }
+          />
           <div className="flex items-center gap-2 text-[#1c1316]">
             <dt className="flex-1 text-base leading-6 font-semibold">Sisa bayar</dt>
             <dd aria-live="polite" className="font-display text-xl leading-7 font-medium">
-              {formatRupiah(mentor.price)}
+              {formatRupiah(mentor.price - discount)}
             </dd>
           </div>
         </dl>
@@ -338,8 +361,8 @@ function CheckoutForm({
           {submitting ? "Membuat pesanan…" : "Lanjut ke pembayaran"}
         </button>
         <p className="text-xs leading-4 font-medium text-[#7d6a70]">
-          Pesanan dibuat dengan status menunggu pembayaran. Pembayaran online belum tersedia, jadi paket diaktifkan admin
-          setelah pembayaranmu dikonfirmasi. Status dibaca dari server.
+          Kamu diarahkan ke halaman pembayaran. Sesi Mentoring aktif setelah pembayaran berhasil, dan pesanan yang
+          tidak dibayar dalam 24 jam dibatalkan otomatis.
         </p>
       </section>
     </div>

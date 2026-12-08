@@ -1,4 +1,4 @@
-// Satu-satunya pintu data bookmark untuk UI, langsung dari API (docs/api.md, bagian Kegiatan).
+// Semua data bookmark diambil lewat file ini.
 // Kuota dibaca dari paket akun di server: Free dibatasi Plan.maxBookmarks (5), paket berbayar
 // `max: null` berarti tanpa batas. Batas selalu ditegakkan server (403 QUOTA_EXCEEDED).
 import type { Competition } from "@/data/competitions";

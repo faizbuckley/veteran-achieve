@@ -2,7 +2,7 @@
 import BrandLogo from "@/components/BrandLogo";
 import { cn } from "@/lib/utils";
 
-// Koordinat mengikuti Figma "Hero/Symbol V" (480×446).
+// Koordinat dalam bidang 480×446.
 const STARS = [
   { src: "/img/login/star-lg.svg", className: "top-[325.66px] left-[94.27px] size-[18.854px]" },
   { src: "/img/login/star-md.svg", className: "top-[214.25px] left-[402.79px] size-[13.712px]" },

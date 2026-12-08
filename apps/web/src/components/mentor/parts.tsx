@@ -6,13 +6,13 @@ import { cn } from "@/lib/utils";
 
 export { BUTTON, CARD } from "@/components/membership/parts";
 
-/** Bayangan Figma "Shadow/Soft" dan "Shadow/Float". */
+/** Bayangan lembut untuk kartu dan elemen yang melayang. */
 export const SHADOW_SOFT =
   "shadow-[0_28px_56px_-12px_rgba(176,18,63,0.1),0_10px_24px_-4px_rgba(176,18,63,0.08),0_1px_2px_0_rgba(42,10,20,0.05)]";
 export const SHADOW_FLOAT =
   "shadow-[0_40px_80px_-16px_rgba(176,18,63,0.14),0_16px_32px_-6px_rgba(176,18,63,0.1),0_2px_4px_0_rgba(42,10,20,0.06)]";
 
-/** Tombol kecil (Figma: Button Secondary SM). */
+/** Tombol kecil bergaris. */
 export const BUTTON_SM =
   "inline-flex min-h-10 items-center justify-center rounded-full border-[1.5px] border-[#9b1b3d] bg-white px-4 text-sm font-semibold text-[#9b1b3d] outline-none transition duration-200 hover:-translate-y-0.5 hover:bg-[#fdf0f3] focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transform-none";
 
@@ -91,7 +91,7 @@ export function Breadcrumb({ items }: { items: { label: string; href?: string }[
   );
 }
 
-/** Kartu bagian (Figma: Tentang, Portofolio, dsb.). */
+/** Kartu bagian profil, misalnya Tentang dan Portofolio. */
 export function Section({
   title,
   children,
@@ -114,7 +114,7 @@ export function EmptyNote({ children }: { children: ReactNode }) {
   return <p className="text-sm leading-5 font-normal text-[#7d6a70]">{children}</p>;
 }
 
-/** Banner berbingkai kiri (Figma: "Mentor sedang jeda", "Kecocokan dengan lomba"). */
+/** Banner dengan garis di kiri, misalnya "Mentor sedang jeda". */
 export function Notice({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="relative overflow-hidden rounded-2xl border border-[#eadfe2] bg-white py-3 pr-4 pl-5">

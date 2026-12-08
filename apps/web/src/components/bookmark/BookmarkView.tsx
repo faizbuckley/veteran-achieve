@@ -48,7 +48,6 @@ export function BookmarkView() {
             </button>
           </section>
         ) : !ready ? (
-          // Figma: "Desktop · Bookmark / Memuat" (node 894:33613).
           <section role="status" className={`${CARD} flex flex-col gap-2 p-5`}>
             <h2 className="text-xl leading-7 font-medium text-[#1c1316]">Memuat</h2>
             <p className="text-sm leading-5 font-normal text-[#5c4b50]">Mohon tunggu sebentar.</p>
@@ -129,7 +128,7 @@ function QuotaBar({ used, max, planName }: { used: number; max: number | null; p
   );
 }
 
-/** Figma: "Kartu / Bookmark" (node 386:4703). */
+/** Kartu satu lomba yang di-bookmark. */
 function BookmarkCard({ item, pending, onRemove }: { item: BookmarkItem; pending: boolean; onRemove: () => void }) {
   const prize = [formatFee(item.fee), item.prizePool ? formatPrizeShort(item.prizePool) : null]
     .filter(Boolean)

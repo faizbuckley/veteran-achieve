@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
-// Figma: komponen "Sidebar Admin" (instance 621:36077 di 17. Panel Admin). Terbuka 224px, tertutup 72px.
+// Sidebar admin: lebar 224px saat terbuka, 72px saat tertutup.
 
 export const ADMIN_NAV_ITEMS: NavItem[] = [
   { label: "Ringkasan", href: "/admin", icon: Flag, exact: true },

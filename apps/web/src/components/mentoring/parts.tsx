@@ -16,7 +16,7 @@ const BADGE: Record<BadgeTone, string> = {
   brand: "bg-[#fbdde4] text-[#7a1530]",
 };
 
-/** Figma: Badge di kepala Kartu Sesi. */
+/** Badge di kepala kartu sesi. */
 export function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
   return (
     <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs leading-4 font-medium whitespace-nowrap", BADGE[tone])}>
@@ -25,7 +25,7 @@ export function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode
   );
 }
 
-/** Figma: Alert dengan aksen kiri 4px. */
+/** Pesan dengan garis aksen di kiri. */
 export function Alert({
   icon: Icon,
   accent,
@@ -58,7 +58,7 @@ export function Alert({
   );
 }
 
-/** Figma: Chip pilihan tanggal/slot. Terpilih = merah dengan ikon centang. */
+/** Chip pilihan tanggal atau slot. Yang terpilih berwarna merah dengan centang. */
 export function ChoiceChip({
   selected,
   onClick,

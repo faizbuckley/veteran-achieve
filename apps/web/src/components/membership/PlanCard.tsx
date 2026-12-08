@@ -98,7 +98,7 @@ export function PlanCard({
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <Decoration id={plan.id} />
-        {/* Pembungkus persegi seperti di Figma; gambarnya tetap berukuran proporsional. */}
+        {/* Pembungkusnya persegi, gambarnya tetap proporsional. */}
         <span
           className="absolute top-1.5 right-2.5 flex items-center justify-center"
           style={{ width: theme.mascotSize, height: theme.mascotSize }}

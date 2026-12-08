@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 const CATEGORIES = ["Saran dan masukan", "Mentor", "Bug"];
 
-/** Form Customer Service (Figma: "Overlay · Customer Service"). */
+/** Form laporan Customer Service. */
 export function ReportDialog({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);

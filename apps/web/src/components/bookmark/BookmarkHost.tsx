@@ -35,7 +35,7 @@ export function BookmarkHost() {
   );
 }
 
-/** Figma: dialog "Bookmark kamu sudah penuh" (node 383:8416). */
+/** Dialog saat kuota bookmark sudah penuh. */
 function QuotaFullDialog({ max, planName }: { max: number | null; planName: string }) {
   const ref = useRef<HTMLDialogElement>(null);
 

@@ -1,4 +1,4 @@
-// Notifikasi dari API (docs/api.md, GET /me/notifications).
+// Notifikasi dari GET /me/notifications.
 
 export interface Notification {
   id: string;

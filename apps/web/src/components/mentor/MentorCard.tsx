@@ -4,7 +4,7 @@ import { formatRating, formatSlot, type MentorCardData } from "@/lib/mentors";
 import { cn } from "@/lib/utils";
 import { MentorAvatar, Pill, TierBadge } from "./parts";
 
-/** Figma: MentorCard (node 328:3092). Seluruh kartu menuju profil mentor. */
+/** Seluruh kartu menuju profil mentor. */
 export function MentorCard({ mentor, href }: { mentor: MentorCardData; href: string }) {
   const paused = mentor.availability === "JEDA";
 

@@ -5,10 +5,10 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { EmptyState, FOCUS_RING, FilterBar, FilterChip, PageHeader } from "./parts";
 
-// Halaman yang belum punya sumber data di backend. Kerangka mengikuti Figma; isinya sengaja kosong
+// Halaman yang belum punya sumber data di backend. Kerangkanya sudah ada, isinya sengaja kosong
 // sampai alurnya dibangun (form penyelenggara untuk Pengajuan Lomba, kiriman CS dari mahasiswa).
 
-/** Figma: "Admin / Desktop · Pengajuan Lomba" (962:28719). */
+/** Daftar pengajuan lomba dari penyelenggara. */
 export function LombaSubmissionsView() {
   const [tab, setTab] = useState<"MENUNGGU" | "RIWAYAT">("MENUNGGU");
   return (
@@ -36,7 +36,7 @@ export function LombaSubmissionsView() {
   );
 }
 
-/** Figma: "Admin / Desktop · Laporan Customer Service" (664:17949). */
+/** Laporan yang masuk lewat Customer Service. */
 export function SupportReportsView() {
   return (
     <>

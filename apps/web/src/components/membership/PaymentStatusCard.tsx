@@ -11,7 +11,7 @@ interface PaymentStatusCardProps {
   children: ReactNode;
 }
 
-/** Kartu status pembayaran (Figma: "Kartu status"). */
+/** Kartu status pembayaran. */
 export function PaymentStatusCard({
   mascot,
   title,
