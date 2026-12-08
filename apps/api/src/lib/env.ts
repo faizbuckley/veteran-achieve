@@ -28,6 +28,8 @@ const schema = z.object({
   PAYMENT_WEBHOOK_SECRET: z.string().default(""),
   // Captcha form pengajuan lomba (FR-78). Kosong = semua pengajuan ditolak. Tes memakai Turnstile test key.
   TURNSTILE_SECRET_KEY: z.string().default(""),
+  // Daftar hostname yang boleh lolos captcha, dipisah koma. Kosong = semua verifikasi ditolak.
+  TURNSTILE_HOSTNAMES: z.string().default(""),
   // Email transaksional (konfirmasi, persetujuan, penolakan). Kosong = pesan hanya dicatat di log.
   RESEND_API_KEY: z.string().default(""),
   MAIL_FROM: z.string().default("Veteran Achieve <onboarding@resend.dev>"),
