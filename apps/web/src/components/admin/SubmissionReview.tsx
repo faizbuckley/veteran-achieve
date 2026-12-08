@@ -83,7 +83,9 @@ function ReviewBody({
   onChanged: () => void;
 }) {
   const router = useRouter();
-  const [categoryId, setCategoryId] = useState("");
+  // Kategori yang dipilih pengaju (per cabang, disimpan sebagai nama) jadi usulan awal untuk admin.
+  const suggested = categories.find((c) => c.name === s.tracks[0]?.category);
+  const [categoryId, setCategoryId] = useState(suggested ? String(suggested.id) : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState(false);
