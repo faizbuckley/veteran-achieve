@@ -191,7 +191,7 @@ Pembelian dibuka untuk semua pengguna. Satu pengguna hanya punya satu Sesi Mento
 | POST | `/mentor-sessions/:id/propose` | M | FR-80 | `{ slotId }` usulan waktu lain dari slot kosong. Batas respons 24 jam |
 | POST | `/mentor-sessions/:id/cancel` | M | FR-80 | `204`. Jatah sesi kembali ke pembeli |
 | POST | `/mentor-sessions/:id/complete` | M | FR-32, 67 | `{ attended }` setelah jadwal lewat. `SELESAI` atau `HANGUS`. Honor tetap dihitung. Sesi yang tidak ditandai 48 jam setelah jadwal otomatis `SELESAI` (FR-32) |
-| POST | `/mentorings` | U | FR-25, 82 | `{ mentorId, lobbyId? }`. `201` status `PENDING_PAYMENT`. `409` bila masih ada Sesi Mentoring aktif. Harga mengikuti tier |
+| POST | `/mentorings` | U | FR-25, 82 | `{ mentorId, lobbyId? }`. `201` `{ id, status: "PENDING_PAYMENT", price, tier, orderId, paymentUrl, discount, amount }`. Membuat transaksi `PENDING` yang tertaut ke paket. Kupon Champion dipakai otomatis bila ada (`discount`, `amount` = harga − kupon). `409` bila masih ada Sesi Mentoring aktif. Harga mengikuti tier |
 | GET | `/mentorings` | U | FR-25 | Paket saya beserta sesinya |
 | GET | `/mentorings/:id` | U (pembeli) atau A | FR-26, 83 | Paket, sesi, `meetUrl` setelah terkonfirmasi, dan catatan |
 | PUT | `/mentorings/:id/note` | U (pembeli) | FR-83 | `{ note }` sticky note untuk mentor. Terkunci setelah kedua sesi selesai |
@@ -202,7 +202,7 @@ Pembelian dibuka untuk semua pengguna. Satu pengguna hanya punya satu Sesi Mento
 | GET | `/me/sessions` | U | FR-26 | Sesi dari paket yang saya beli, dengan `meetUrl` |
 | GET | `/admin/mentor-payouts` | A | FR-67 | Rekap honor mingguan (Jumat sampai Kamis). Filter `status` |
 | POST | `/admin/mentor-payouts/:id/paid` | A | FR-67 | Menandai rekap sudah ditransfer di luar aplikasi |
-| POST | `/admin/mentorings/:id/activate` | A | FR-25 | **Sementara**: mengaktifkan paket sampai pembayaran dibangun |
+| POST | `/admin/mentorings/:id/activate` | A | FR-25 | **Cadangan**: mengaktifkan paket tanpa pembayaran. Jalur utama adalah webhook `PAID` (lihat `POST /mentorings`) |
 
 ## Membership dan pembayaran
 
@@ -270,6 +270,7 @@ Jenis berkas dicek dari isinya (tanda awal PDF, PNG, atau JPEG), bukan dari nama
 
 - Kuota (bookmark, lobby aktif, sesi per periode) dibaca dari `Plan`, tidak ditulis di kode.
 - Akun Free dihitung memakai plan `FREE`; Pro aktif bila `Subscription.endsAt > now`.
+- Transaksi Sesi Mentoring punya `mentoringId` dan tanpa `planId`. Di riwayat dan admin, `jenis` bernilai `SESI_MENTORING` untuk pembelian ini. Webhook `PAID` mengaktifkan paket dan menandai kupon terpakai. Webhook `FAILED` atau `EXPIRED` membatalkan paket (`DIBATALKAN`) dan melepas kupon. Pembelian yang tidak dibayar 24 jam ikut dibatalkan saat sapuan kedaluwarsa berjalan.
 - Semua aksi lobby memakai transaksi dengan kunci baris pada `Lobby`, lalu `User` untuk cek kuota (NFR-6).
 - Webhook dipasang sebelum `express.json()` agar raw body tersedia untuk signature.
 - `returnTo` pada login hanya menerima path internal (cegah open redirect).
