@@ -281,6 +281,127 @@ export const deleteKegiatan = (id: string) =>
 
 export const getCategories = () => data(request<{ data: { id: number; name: string }[] }>("/categories"));
 
+// ---------- Cabang lomba (FR-79) ----------
+
+export interface AdminTrack {
+  id: string;
+  name: string;
+  description: string;
+  minMembers: number;
+  maxMembers: number;
+  fee: number;
+  prizePool: number | null;
+  guidebookUrl: string | null;
+  _count: { lobbies: number };
+}
+
+export interface TrackInput {
+  name: string;
+  minMembers: number;
+  maxMembers: number;
+  fee: number;
+  prizePool: number | null;
+}
+
+const tracksPath = (kegiatanId: string) => `/admin/kegiatan/${encodeURIComponent(kegiatanId)}/tracks`;
+
+export const listTracks = (kegiatanId: string) => data(request<{ data: AdminTrack[] }>(tracksPath(kegiatanId)));
+
+export const createTrack = (kegiatanId: string, body: TrackInput) =>
+  data(request<{ data: AdminTrack }>(tracksPath(kegiatanId), { method: "POST", body }));
+
+export const updateTrack = (kegiatanId: string, trackId: string, body: Partial<TrackInput>) =>
+  data(request<{ data: AdminTrack }>(`${tracksPath(kegiatanId)}/${encodeURIComponent(trackId)}`, { method: "PATCH", body }));
+
+export const deleteTrack = (kegiatanId: string, trackId: string) =>
+  request(`${tracksPath(kegiatanId)}/${encodeURIComponent(trackId)}`, { method: "DELETE" });
+
+// ---------- Pengajuan lomba publik (FR-36, FR-78) ----------
+
+export type SubmissionStatus = "MENUNGGU" | "DISETUJUI" | "DITOLAK";
+
+export interface AdminSubmissionRow {
+  id: string;
+  status: SubmissionStatus;
+  title: string;
+  organizer: string;
+  company: string;
+  workEmail: string;
+  createdAt: string;
+  reviewedAt: string | null;
+  rejectReason: string | null;
+  trackCount: number;
+}
+
+export interface AdminSubmissionTrack {
+  id: string;
+  name: string;
+  category: string | null;
+  description: string;
+  requirements: string;
+  minMembers: number;
+  maxMembers: number;
+  slotTim: number | null;
+  fee: number;
+  prizePool: number | null;
+  mode: "ONLINE" | "OFFLINE" | "HYBRID";
+  region: "JABODETABEK" | "JAWA" | "LUAR_JAWA" | null;
+  deadline: string;
+  registerUrl: string;
+  guidebookUrl: string | null;
+}
+
+export interface AdminSubmission {
+  id: string;
+  status: SubmissionStatus;
+  firstName: string;
+  lastName: string;
+  company: string;
+  organization: string | null;
+  workEmail: string;
+  phone: string;
+  title: string;
+  organizer: string;
+  tingkat: "KAMPUS" | "REGIONAL" | "NASIONAL" | "INTERNASIONAL";
+  description: string;
+  registrationOpenAt: string;
+  announcementAt: string;
+  /** Null bila pengaju tidak mengisi jadwal. */
+  timeline: { label: string; date: string }[] | null;
+  instagramUrl: string | null;
+  hasPoster: boolean;
+  rejectReason: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  /** Id lomba yang sudah dibuat dari pengajuan ini. */
+  kegiatanId: string | null;
+  tracks: AdminSubmissionTrack[];
+  /** Lomba yang judulnya mirip atau memakai tautan pendaftaran yang sama. Hanya peringatan. */
+  similar: { id: string; title: string; registerUrl: string; published: boolean; visibleUntil: string }[];
+}
+
+export const listSubmissions = (params: { status?: SubmissionStatus; q?: string; page?: number; limit?: number }) =>
+  request<Paged<AdminSubmissionRow>>(`/admin/submissions${qs({ limit: 20, ...params })}`);
+
+export const getSubmission = (id: string) =>
+  data(request<{ data: AdminSubmission }>(`/admin/submissions/${encodeURIComponent(id)}`));
+
+export const approveSubmission = (id: string, categoryId: number) =>
+  data(
+    request<{ data: { kegiatanId: string } }>(`/admin/submissions/${encodeURIComponent(id)}/approve`, {
+      method: "POST",
+      body: { categoryId },
+    }),
+  );
+
+export const rejectSubmission = (id: string, reason: string) =>
+  data(
+    request<{ data: { status: "DITOLAK" } }>(`/admin/submissions/${encodeURIComponent(id)}/reject`, {
+      method: "POST",
+      body: { reason },
+    }),
+  );
+
 export function kegiatanStatus(item: Pick<AdminKegiatan, "published" | "visibleUntil">, now = Date.now()): KegiatanStatus {
   if (new Date(item.visibleUntil).getTime() < now) return "SELESAI";
   return item.published ? "AKTIF" : "DRAF";

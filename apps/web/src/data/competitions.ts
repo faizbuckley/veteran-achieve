@@ -10,8 +10,9 @@ export interface CompetitionCategory {
   name: string;
 }
 
-/** Cabang lomba. Belum ada di backend. */
+/** Cabang lomba (FR-79), dari `tracks` di respons API. Kolom kosong diisi dari lomba induk. */
 export interface CompetitionBranch {
+  id: string;
   name: string;
   mode: CompetitionMode;
   tipePeserta: ParticipantType;

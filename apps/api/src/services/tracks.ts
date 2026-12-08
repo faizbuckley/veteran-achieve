@@ -35,6 +35,12 @@ const trackSelect = {
   slotTim: true, fee: true, prizePool: true, guidebookUrl: true,
 } satisfies Prisma.KegiatanTrackSelect;
 
+// Cabang yang tampil ke publik (kartu dan detail lomba). Tidak memuat data internal.
+export const publicTrackSelect = {
+  id: true, name: true, mode: true, region: true, deadline: true, registerUrl: true,
+  minMembers: true, maxMembers: true, fee: true, prizePool: true,
+} satisfies Prisma.KegiatanTrackSelect;
+
 // Lomba yang menjadi sumber cabang default (kolom dari tabel Kegiatan).
 export type EventForTrack = {
   title: string;
@@ -148,6 +154,16 @@ export async function updateTrack(kegiatanId: string, trackId: string, patch: z.
   const min = patch.minMembers ?? track.minMembers;
   const max = patch.maxMembers ?? track.maxMembers;
   if (min > max) throw badRequest("Input tidak valid", { minMembers: "Minimal anggota tidak boleh lebih besar dari maksimal" });
+  // Lobby yang masih aktif sudah memakai slot sesuai batas lama; batas baru tidak boleh di bawahnya.
+  if (patch.maxMembers !== undefined) {
+    const biggest = await prisma.lobby.aggregate({
+      where: { trackId, status: { not: "DISBANDED" } },
+      _max: { slots: true },
+    });
+    if ((biggest._max.slots ?? 0) > max) {
+      throw conflict(`Ada lobby aktif dengan ${biggest._max.slots} anggota. Maksimal cabang tidak bisa diturunkan di bawah itu.`);
+    }
+  }
   try {
     return await prisma.kegiatanTrack.update({ where: { id: trackId }, data: patch, select: trackSelect });
   } catch (err) {
