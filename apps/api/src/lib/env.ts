@@ -30,9 +30,10 @@ const schema = z.object({
   TURNSTILE_SECRET_KEY: z.string().default(""),
   // Daftar hostname yang boleh lolos captcha, dipisah koma. Kosong = semua verifikasi ditolak.
   TURNSTILE_HOSTNAMES: z.string().default(""),
-  // Email transaksional (konfirmasi, persetujuan, penolakan). Kosong = pesan hanya dicatat di log.
-  RESEND_API_KEY: z.string().default(""),
-  MAIL_FROM: z.string().default("Veteran Achieve <onboarding@resend.dev>"),
+  // Email transaksional (konfirmasi, persetujuan, penolakan) lewat Brevo. Kosong = pesan hanya dicatat di log.
+  BREVO_API_KEY: z.string().default(""),
+  // Pengirim, format "Nama <alamat@email>". Alamat wajib sudah diverifikasi di Brevo.
+  MAIL_FROM: z.string().default(""),
 });
 
 const parsed = schema.safeParse(process.env);
