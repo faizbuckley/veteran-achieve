@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { showToast } from "@/components/profile/Toast";
 import { useAdminData } from "@/hooks/useAdminData";
 import {
@@ -35,6 +35,7 @@ import {
 
 export function MentorApplicationReview({ id }: { id: string }) {
   const router = useRouter();
+  const params = useSearchParams();
   const loader = useCallback(() => getApplication(id), [id]);
   const { state, reload } = useAdminData(loader);
   const app = state.data;
@@ -43,7 +44,8 @@ export function MentorApplicationReview({ id }: { id: string }) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [rejecting, setRejecting] = useState(false);
+  // Tombol Tolak di Overview membuka halaman ini dengan ?aksi=tolak.
+  const [rejecting, setRejecting] = useState(() => params.get("aksi") === "tolak");
 
   if (!app) {
     return state.status === "error" ? <ErrorState message={state.message} onRetry={reload} /> : <LoadingState />;
@@ -227,7 +229,7 @@ export function MentorApplicationReview({ id }: { id: string }) {
         </Card>
       </div>
 
-      {rejecting && (
+      {rejecting && pending && (
         <ReasonDialog
           title={`Tolak pengajuan ${app.fullName}?`}
           description="Alasan wajib diisi dan disimpan di pengajuan. Pelamar bisa mendaftar ulang dengan bukti baru."

@@ -1,114 +1,189 @@
 "use client";
 
+import { useCallback } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FileText, GraduationCap, Trophy, Users, type LucideIcon } from "lucide-react";
 import { useAdminData } from "@/hooks/useAdminData";
-import { formatRupiah, getOverview, type OverviewAction } from "@/lib/admin";
+import { getOverview, type Overview, type OverviewPeriod } from "@/lib/admin";
 import { cn } from "@/lib/utils";
-import { planByCode } from "@/data/membership";
-import { Card, CardTitle, ErrorState, FOCUS_RING, LoadingState, PageHeader } from "./parts";
+import { CategoryCard, TrendCard } from "./OverviewCharts";
+import { count, delta, periodCopy } from "./OverviewParts";
+import { QueueCard } from "./OverviewQueue";
+import { PaymentsCard, SessionsCard } from "./OverviewSchedule";
+import { ErrorState, FOCUS_RING, FilterChip } from "./parts";
 
-const ACTION_LABEL: Record<OverviewAction["kind"], string> = {
-  MENTOR_APPLICATION: "Tinjau",
-  RESULT_REPORT: "Verifikasi",
-  FAILED_TRANSACTION: "Lihat",
-  DRAFT_LOMBA: "Lihat",
-};
+const PERIODS: { value: OverviewPeriod; label: string }[] = [
+  { value: "7d", label: "7 hari" },
+  { value: "month", label: "Bulan ini" },
+  { value: "3m", label: "3 bulan" },
+];
+
+const parsePeriod = (value: string | null): OverviewPeriod => (value === "7d" || value === "3m" ? value : "month");
 
 export function OverviewView() {
-  const { state, reload } = useAdminData(getOverview);
+  const router = useRouter();
+  const params = useSearchParams();
+  const period = parsePeriod(params.get("periode"));
+  const loader = useCallback(() => getOverview(period), [period]);
+  const { state, reload } = useAdminData(loader);
   const data = state.data;
+  // Saat ganti periode, data periode lama tetap tampil (diredupkan) sampai data baru datang.
+  const stale = state.status === "loading" && data !== undefined;
+
+  const choose = (next: OverviewPeriod) => {
+    if (next === period) return;
+    router.replace(next === "month" ? "/admin" : `/admin?periode=${next}`, { scroll: false });
+  };
 
   return (
     <>
-      <PageHeader title="Ringkasan admin" description="Yang perlu ditindak hari ini. Data diperbarui otomatis." />
+      <header className="flex w-full flex-wrap items-end justify-between gap-4">
+        <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1">
+          <h1 className="font-display text-3xl leading-10 font-bold tracking-[-0.4px] text-[#1c1316] md:text-[40px] md:leading-12">
+            Overview
+          </h1>
+          <p className="text-sm leading-5 text-[#5c4b50]">
+            Pantau lomba, tim, mentoring, dan antrean verifikasi di satu layar.
+            {data && !stale && state.status !== "error" ? ` ${periodCopy(data).dataLabel}` : ""}
+          </p>
+        </div>
+        <div role="group" aria-label="Periode" className="flex flex-wrap items-center gap-2">
+          <span className="text-xs leading-4 font-medium text-[#5c4b50]">Periode</span>
+          {PERIODS.map((p) => (
+            <FilterChip key={p.value} selected={period === p.value} onClick={() => choose(p.value)}>
+              {p.label}
+            </FilterChip>
+          ))}
+        </div>
+      </header>
 
-      {!data && state.status === "loading" && <LoadingState />}
-      {!data && state.status === "error" && <ErrorState message={state.message} onRetry={reload} />}
-
-      {data && (
-        <>
-          <div className="grid w-full grid-cols-2 gap-4 lg:grid-cols-4">
-            <Stat value={data.counts.pendingApplications} label="Pengajuan mentor menunggu" href="/admin/pengajuan-mentor" />
-            <Stat value={data.counts.pendingResults} label="Hasil lomba menunggu verifikasi" href="/admin/verifikasi-hasil" />
-            <Stat value={data.counts.failedTransactions24h} label="Transaksi gagal 24 jam terakhir" href="/admin/transaksi?status=FAILED" />
-            <Stat value={data.counts.activeLomba} label="Lomba aktif" href="/admin/lomba" />
+      {state.status === "error" ? (
+        <ErrorState message={state.message} onRetry={reload} />
+      ) : !data ? (
+        <OverviewSkeleton />
+      ) : (
+        <div
+          aria-busy={stale}
+          className={cn("flex w-full flex-col gap-5 transition-opacity", stale && "pointer-events-none opacity-60")}
+        >
+          <Metrics overview={data} />
+          <div className="grid w-full grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <TrendCard overview={data} />
+            <CategoryCard overview={data} />
           </div>
-
-          <div className="grid w-full grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <Card className="w-full gap-0">
-              <CardTitle>Perlu tindakan</CardTitle>
-              {data.actions.length === 0 ? (
-                <p className="pt-3 text-sm text-[#5c4b50]">Semua beres. Tidak ada yang menunggu tindakan.</p>
-              ) : (
-                <ul className="flex flex-col">
-                  {data.actions.map((action) => (
-                    <li
-                      key={`${action.kind}-${action.id}`}
-                      className="flex items-center gap-3 border-b border-[#eadfe2] py-3.5 last:border-b-0"
-                    >
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <p className="truncate text-sm leading-5 font-semibold text-[#1c1316]">{action.title}</p>
-                        <p className="truncate text-sm leading-5 text-[#5c4b50]">{action.subtitle}</p>
-                      </div>
-                      <Link
-                        href={action.href}
-                        className={cn(
-                          "inline-flex h-11 shrink-0 items-center rounded-full border border-[#9b1b3d] px-5 text-base font-semibold text-[#9b1b3d] hover:bg-[#fdf0f3]",
-                          FOCUS_RING,
-                        )}
-                      >
-                        {ACTION_LABEL[action.kind]}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-
-            <Card className="w-full">
-              <CardTitle>
-                Pembayaran berhasil ·{" "}
-                {new Date(data.payments.monthStart).toLocaleDateString("id-ID", { month: "long", timeZone: "Asia/Jakarta" })}
-              </CardTitle>
-              <p className="font-display text-[32px] leading-10 font-bold text-[#1c1316] md:text-[40px] md:leading-12">{formatRupiah(data.payments.total)}</p>
-              {data.payments.byPlan.length === 0 ? (
-                <p className="text-sm text-[#5c4b50]">Belum ada pembayaran berhasil bulan ini.</p>
-              ) : (
-                <dl className="flex flex-col border-t border-[#eadfe2]">
-                  {data.payments.byPlan.map((row) => (
-                    <div
-                      key={row.code}
-                      className="flex items-center justify-between gap-3 border-b border-[#eadfe2] py-2.5 text-sm last:border-b-0"
-                    >
-                      <dt className="flex min-w-0 flex-col">
-                        <span className="truncate font-semibold text-[#1c1316]">{planByCode(row.code)?.name ?? row.name}</span>
-                        <span className="text-xs text-[#5c4b50]">{row.count} transaksi</span>
-                      </dt>
-                      <dd className="shrink-0 font-semibold text-[#1c1316]">{formatRupiah(row.amount)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              <p className="text-xs text-[#5c4b50]">Status pembayaran dari konfirmasi payment gateway.</p>
-            </Card>
+          <div className="grid w-full grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <QueueCard overview={data} onChanged={reload} />
+            <div className="flex min-w-0 flex-col gap-5">
+              <SessionsCard overview={data} />
+              <PaymentsCard overview={data} />
+            </div>
           </div>
-        </>
+        </div>
       )}
     </>
   );
 }
 
-function Stat({ value, label, href }: { value: number; label: string; href: string }) {
+function Metrics({ overview }: { overview: Overview }) {
+  const { activeLomba, teamsFormed, sessions, queue } = overview.metrics;
+  const { compare } = periodCopy(overview);
+  return (
+    <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <MetricCard
+        href="/admin/lomba"
+        icon={Trophy}
+        label="Lomba aktif"
+        value={activeLomba.value}
+        note={delta(activeLomba.value, activeLomba.previous, compare)}
+      />
+      <MetricCard
+        href="/admin/pengguna"
+        icon={Users}
+        label="Tim terbentuk"
+        value={teamsFormed.value}
+        note={delta(teamsFormed.value, teamsFormed.previous, compare)}
+      />
+      <MetricCard
+        href="/admin/mentor"
+        icon={GraduationCap}
+        label="Sesi mentoring berjalan"
+        value={sessions.open}
+        note={sessions.today > 0 ? `${count(sessions.today)} sesi terjadwal hari ini` : "Belum ada sesi terjadwal hari ini"}
+      />
+      <MetricCard
+        href="/admin/pengajuan-mentor"
+        icon={FileText}
+        label="Antrean verifikasi"
+        value={queue.total}
+        note={`${count(queue.mentor)} mentor · ${count(queue.results)} hasil · ${count(queue.lomba)} lomba`}
+      />
+    </div>
+  );
+}
+
+function MetricCard({
+  href,
+  icon: Icon,
+  label,
+  value,
+  note,
+}: {
+  href: string;
+  icon: LucideIcon;
+  label: string;
+  value: number;
+  note: string;
+}) {
   return (
     <Link
       href={href}
       className={cn(
-        "flex h-full flex-col justify-between gap-2 rounded-2xl border border-[#eadfe2] bg-white p-5 transition hover:border-[#9b1b3d]/60",
+        "group flex flex-col items-start gap-3 rounded-2xl border border-[#eadfe2] bg-white p-5 transition duration-200 hover:border-[#f5b8c6] hover:shadow-[0_8px_12px_rgba(153,26,61,0.12)]",
         FOCUS_RING,
       )}
     >
-      <span className="font-display text-[32px] leading-10 font-bold text-[#1c1316]">{value}</span>
-      <span className="text-sm leading-5 text-[#5c4b50]">{label}</span>
+      <span className="flex size-10 items-center justify-center rounded-xl bg-[#fdf0f3] transition-colors group-hover:bg-[#fbdde4]">
+        <Icon aria-hidden="true" className="size-6 text-[#9b1b3d]" strokeWidth={2} />
+      </span>
+      <span className="flex w-full flex-col gap-1">
+        <span className="text-sm leading-5 text-[#5c4b50]">{label}</span>
+        <span className="font-display text-[28px] leading-9 font-bold tracking-[-0.14px] text-[#1c1316]">{count(value)}</span>
+        <span className="text-xs leading-4 font-medium text-[#7d6a70]">{note}</span>
+      </span>
+      <span className="flex items-center gap-1 text-sm leading-5 font-semibold text-[#5c4b50] transition-all group-hover:gap-2 group-hover:text-[#9b1b3d]">
+        Lihat detail <span aria-hidden="true">→</span>
+      </span>
     </Link>
+  );
+}
+
+function OverviewSkeleton() {
+  const block = "animate-pulse rounded-2xl border border-[#eadfe2] bg-white";
+  return (
+    <div role="status" aria-label="Memuat overview" className="flex w-full flex-col gap-5">
+      <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className={cn(block, "flex h-[206px] flex-col gap-3 p-5")}>
+            <span className="size-10 rounded-xl bg-[#fdf0f3]" />
+            <span className="h-4 w-24 rounded bg-[#f4ecee]" />
+            <span className="h-8 w-14 rounded bg-[#f4ecee]" />
+            <span className="h-3 w-32 rounded bg-[#f4ecee]" />
+          </div>
+        ))}
+      </div>
+      <div className="grid w-full grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className={cn(block, "h-[354px]")} />
+        <div className={cn(block, "h-[354px]")} />
+      </div>
+      <div className="grid w-full grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className={cn(block, "h-[493px]")} />
+        <div className="flex flex-col gap-5">
+          <div className={cn(block, "h-[323px]")} />
+          <div className={cn(block, "h-[150px]")} />
+        </div>
+      </div>
+      <span className="sr-only">Memuat overview...</span>
+    </div>
   );
 }

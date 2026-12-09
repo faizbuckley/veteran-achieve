@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { showToast } from "@/components/profile/Toast";
 import { useAdminData } from "@/hooks/useAdminData";
 import {
@@ -82,13 +82,15 @@ function ReviewBody({
   onChanged: () => void;
 }) {
   const router = useRouter();
+  const params = useSearchParams();
   // Kategori yang dipilih pengaju (per cabang, disimpan sebagai nama) jadi usulan awal untuk admin.
   const suggested = categories.find((c) => c.name === s.tracks[0]?.category);
   const [categoryId, setCategoryId] = useState(suggested ? String(suggested.id) : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [rejecting, setRejecting] = useState(false);
   const pending = s.status === "MENUNGGU";
+  // Tombol Tolak di Overview membuka halaman ini dengan ?aksi=tolak.
+  const [rejecting, setRejecting] = useState(() => pending && params.get("aksi") === "tolak");
 
   async function approve() {
     if (!categoryId) {
