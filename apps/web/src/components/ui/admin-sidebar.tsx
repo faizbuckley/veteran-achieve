@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils";
 
 
 export const ADMIN_NAV_ITEMS: NavItem[] = [
-  { label: "Ringkasan", href: "/admin", icon: Flag, exact: true },
+  { label: "Overview", href: "/admin", icon: Flag, exact: true },
   { label: "Pengajuan Mentor", href: "/admin/pengajuan-mentor", icon: FileText },
   { label: "Mentor & Tier", href: "/admin/mentor", icon: GraduationCap },
   { label: "Pengguna & Akses", href: "/admin/pengguna", icon: Users },

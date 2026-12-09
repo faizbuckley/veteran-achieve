@@ -77,32 +77,79 @@ const qs = (params: Record<string, string | number | boolean | undefined | null>
 
 const data = async <T>(promise: Promise<{ data: T }>) => (await promise).data;
 
-// ---------- Ringkasan ----------
+// ---------- Overview ----------
 
-export interface OverviewAction {
-  kind: "MENTOR_APPLICATION" | "RESULT_REPORT" | "FAILED_TRANSACTION" | "DRAFT_LOMBA";
+export type OverviewPeriod = "7d" | "month" | "3m";
+
+/** Nilai periode berjalan dan nilai di periode pembanding. */
+export interface Compared {
+  value: number;
+  previous: number;
+}
+
+export interface OverviewQueueLomba {
   id: string;
   title: string;
-  subtitle: string;
-  href: string;
+  organizer: string;
+  category: string | null;
+  deadline: string | null;
+  createdAt: string;
+  /** Kategori master yang cocok dengan pilihan pengaju; null berarti admin memilih di halaman Tinjau. */
+  suggestedCategoryId: number | null;
+}
+
+export interface OverviewQueueMentor {
+  id: string;
+  fullName: string;
+  fields: string[];
+  currentStatus: "BEKERJA" | "MAHASISWA";
+  campusName: string | null;
+  company: string | null;
+  createdAt: string;
+}
+
+export interface OverviewQueueResult {
+  id: string;
+  rank: ResultRank | null;
+  createdAt: string;
+  teamName: string;
+  kegiatanTitle: string;
+}
+
+export interface OverviewSession {
+  id: string;
+  state: "TERKONFIRMASI" | "SELESAI";
+  startsAt: string;
+  endsAt: string;
+  participant: string;
+  team: string | null;
+  mentor: string;
 }
 
 export interface Overview {
-  counts: {
-    pendingApplications: number;
-    pendingResults: number;
-    failedTransactions24h: number;
-    activeLomba: number;
+  period: OverviewPeriod;
+  generatedAt: string;
+  window: { from: string; to: string };
+  metrics: {
+    activeLomba: Compared;
+    teamsFormed: Compared;
+    sessions: { open: number; today: number };
+    queue: { total: number; lomba: number; mentor: number; results: number };
   };
-  actions: OverviewAction[];
-  payments: {
-    monthStart: string;
-    total: number;
-    byPlan: { code: string; name: string; count: number; amount: number }[];
+  trend: {
+    unit: "day" | "week" | "month";
+    buckets: { start: string; users: number; teams: number }[];
+    users: { current: number; previous: number };
+    teams: { current: number; previous: number };
   };
+  categories: { id: number | null; name: string; count: number }[];
+  queue: { lomba: OverviewQueueLomba[]; mentor: OverviewQueueMentor[]; results: OverviewQueueResult[] };
+  sessions: { weekStart: string; days: { date: string; count: number }[]; today: OverviewSession[] };
+  payments: { total: number; count: number; failed24h: number };
 }
 
-export const getOverview = () => data(request<{ data: Overview }>("/admin/overview"));
+export const getOverview = (period: OverviewPeriod) =>
+  data(request<{ data: Overview }>(`/admin/overview${qs({ period })}`));
 
 // ---------- Pengajuan mentor ----------
 

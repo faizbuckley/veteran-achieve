@@ -1,19 +1,21 @@
-// Route Panel Admin yang tidak punya rumah lain: ringkasan, daftar mentor, pengguna, dan transaksi.
+// Route Panel Admin yang tidak punya rumah lain: overview, daftar mentor, pengguna, dan transaksi.
 import { Router } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { pageQuery } from "../schemas/pagination.js";
 import {
-  getTransaction, listMentors, listTransactions, listUsers, overview, setAdminRole,
+  getTransaction, listMentors, listTransactions, listUsers, setAdminRole,
 } from "../services/admin.js";
+import { OVERVIEW_PERIODS, overview } from "../services/adminOverview.js";
 
 const q = z.string().trim().max(100).optional();
 
 export const adminRouter = Router();
 adminRouter.use(requireAuth, requireRole("ADMIN"));
 
-adminRouter.get("/overview", async (_req, res) => {
-  res.json({ data: await overview() });
+adminRouter.get("/overview", async (req, res) => {
+  const { period } = z.object({ period: z.enum(OVERVIEW_PERIODS).default("month") }).parse(req.query);
+  res.json({ data: await overview(period) });
 });
 
 adminRouter.get("/mentors", async (req, res) => {
