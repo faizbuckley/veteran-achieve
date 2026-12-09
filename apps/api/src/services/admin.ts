@@ -1,4 +1,4 @@
-// Panel Admin: ringkasan, daftar mentor, pengguna, dan transaksi (FR-36, FR-37, FR-70).
+// Panel Admin: daftar mentor, pengguna, dan transaksi (FR-36, FR-37, FR-70). Overview ada di adminOverview.ts.
 import type { MentorTier, PaymentStatus, Prisma, Role } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { badRequest, notFound } from "../lib/errors.js";
@@ -6,133 +6,14 @@ import { TIER_PRICE } from "./mentoring.js";
 import { jenisTransaksi } from "./membership.js";
 
 const HOUR = 3_600_000;
-const JAKARTA = 7 * HOUR;
 // Sama dengan aturan di services/membership.ts: Pending lebih dari 24 jam menjadi Kedaluwarsa (FR-31).
 const PENDING_TTL_MS = 24 * HOUR;
-
-const RANK_LABEL: Record<string, string> = {
-  JUARA_1: "Juara 1",
-  JUARA_2: "Juara 2",
-  JUARA_3: "Juara 3",
-  HARAPAN: "Harapan",
-  FINALIS: "Finalis",
-  PESERTA: "Peserta",
-};
-
-const shortDate = (at: Date) =>
-  at.toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" });
-
-/** Awal bulan berjalan, waktu Jakarta. */
-function monthStart(now: Date) {
-  const local = new Date(now.getTime() + JAKARTA);
-  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1) - JAKARTA);
-}
 
 export async function expireStaleTransactions(now = new Date()) {
   await prisma.transaction.updateMany({
     where: { status: "PENDING", createdAt: { lt: new Date(now.getTime() - PENDING_TTL_MS) } },
     data: { status: "EXPIRED" },
   });
-}
-
-// ---------- Ringkasan ----------
-
-export async function overview(now = new Date()) {
-  await expireStaleTransactions(now);
-  const dayAgo = new Date(now.getTime() - 24 * HOUR);
-  const start = monthStart(now);
-  const activeLombaWhere: Prisma.KegiatanWhereInput = { jenis: "LOMBA", published: true, visibleUntil: { gte: now } };
-
-  const [pendingApplications, pendingResults, failedTransactions24h, activeLomba, apps, results, failed, drafts, paid] =
-    await Promise.all([
-      prisma.mentorApplication.count({ where: { status: "PENDING" } }),
-      prisma.teamReport.count({ where: { kind: "RESULT", status: "PENDING" } }),
-      prisma.transaction.count({ where: { status: "FAILED", createdAt: { gte: dayAgo } } }),
-      prisma.kegiatan.count({ where: activeLombaWhere }),
-      prisma.mentorApplication.findMany({
-        where: { status: "PENDING" },
-        orderBy: { createdAt: "asc" },
-        take: 2,
-        select: { id: true, fullName: true, createdAt: true, fields: true },
-      }),
-      prisma.teamReport.findMany({
-        where: { kind: "RESULT", status: "PENDING" },
-        orderBy: { createdAt: "asc" },
-        take: 2,
-        select: { id: true, rank: true, lobby: { select: { teamName: true } }, kegiatan: { select: { title: true } } },
-      }),
-      prisma.transaction.findMany({
-        where: { status: "FAILED", createdAt: { gte: dayAgo } },
-        orderBy: { createdAt: "desc" },
-        take: 2,
-        select: { orderId: true, user: { select: { name: true } }, plan: { select: { name: true } } },
-      }),
-      prisma.kegiatan.findMany({
-        where: { jenis: "LOMBA", published: false, visibleUntil: { gte: now } },
-        orderBy: { createdAt: "desc" },
-        take: 2,
-        select: { id: true, title: true, organizer: true },
-      }),
-      prisma.transaction.groupBy({
-        by: ["planId"],
-        where: { status: "PAID", paidAt: { gte: start } },
-        _count: { _all: true },
-        _sum: { amount: true },
-      }),
-    ]);
-
-  // planId kosong berarti pembelian Sesi Mentoring (bukan paket membership).
-  const planIds = paid.flatMap((p) => (p.planId ? [p.planId] : []));
-  const plans = await prisma.plan.findMany({
-    where: { id: { in: planIds } },
-    select: { id: true, code: true, name: true },
-  });
-  const byPlan = paid
-    .map((row) => {
-      if (!row.planId) {
-        return { code: "SESI_MENTORING", name: "Sesi Mentoring", count: row._count._all, amount: row._sum.amount ?? 0 };
-      }
-      const plan = plans.find((p) => p.id === row.planId);
-      return { code: plan?.code ?? row.planId, name: plan?.name ?? "Paket", count: row._count._all, amount: row._sum.amount ?? 0 };
-    })
-    .sort((a, b) => b.amount - a.amount);
-
-  const actions = [
-    ...apps.map((a) => ({
-      kind: "MENTOR_APPLICATION" as const,
-      id: a.id,
-      title: `Pengajuan mentor · ${a.fullName}`,
-      subtitle: `Masuk ${shortDate(a.createdAt)}${a.fields.length ? ` · bidang ${a.fields.slice(0, 2).join(", ")}` : ""}`,
-      href: `/admin/pengajuan-mentor/${a.id}`,
-    })),
-    ...results.map((r) => ({
-      kind: "RESULT_REPORT" as const,
-      id: r.id,
-      title: `Hasil lomba · ${r.lobby.teamName}`,
-      subtitle: `${r.kegiatan.title}${r.rank ? ` · klaim ${RANK_LABEL[r.rank]}` : ""}`,
-      href: "/admin/verifikasi-hasil",
-    })),
-    ...failed.map((t) => ({
-      kind: "FAILED_TRANSACTION" as const,
-      id: t.orderId,
-      title: `Transaksi gagal · ${t.orderId}`,
-      subtitle: `${t.plan ? `Langganan ${t.plan.name}` : "Sesi Mentoring"} · ${t.user.name}`,
-      href: `/admin/transaksi/${encodeURIComponent(t.orderId)}`,
-    })),
-    ...drafts.map((k) => ({
-      kind: "DRAFT_LOMBA" as const,
-      id: k.id,
-      title: `Lomba belum terbit · ${k.title}`,
-      subtitle: k.organizer,
-      href: `/admin/lomba/${k.id}/ubah`,
-    })),
-  ];
-
-  return {
-    counts: { pendingApplications, pendingResults, failedTransactions24h, activeLomba },
-    actions,
-    payments: { monthStart: start, total: byPlan.reduce((sum, p) => sum + p.amount, 0), byPlan },
-  };
 }
 
 // ---------- Mentor ----------
