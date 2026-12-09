@@ -64,7 +64,7 @@ type Branch = {
 
 type Errors = Record<string, string>;
 
-/** Kolom identitas di server dan nama di form ini tidak sama; dipakai untuk memetakan error server. */
+/** Kolom identitas di server dan nama di form ini tidak sama */
 const SERVER_FIELD: Record<string, string> = {
   company: "institution",
   workEmail: "email",
@@ -87,7 +87,6 @@ const TRACK_SERVER_FIELD: Record<string, string> = {
 };
 const IDENTITY_FORM_KEYS = ["firstName", "lastName", "institution", "organization", "email", "phone"];
 
-/** Bentuk draf untuk API publik. Kategori dikirim sebagai namanya; admin memilih ulang saat menyetujui. */
 function toSubmissionDraft(identity: Identity, event: EventData, branches: Branch[], categoryNames: Map<string, string>): SubmissionDraft {
   return {
     firstName: identity.firstName,
@@ -114,9 +113,9 @@ function toSubmissionDraft(identity: Identity, event: EventData, branches: Branc
       fee: b.fee,
       prizePool: b.prize,
       mode: b.mode,
-      // Wilayah hanya untuk offline dan hybrid, sesuai aturan server.
+      // Wilayah hanya untuk offline dan hybrid
       region: b.mode === "ONLINE" ? "" : b.region,
-      // Tanggal tutup cabang kosong berarti sama dengan tanggal tutup acara.
+      // Tanggal tutup cabang kosong = tanggal tutup acara.
       deadline: b.deadline || event.deadline,
       registerUrl: b.link,
       guidebookUrl: "",
@@ -377,7 +376,7 @@ export function AjukanLombaView() {
           <img src="/img/sidebar/wordmark-vachieve.svg" alt="Veteran Achieve" width={121} height={28} className="block h-7 w-[121px]" />
         </Link>
         <Link href="/" className={SMALL_GHOST}>
-          Kembali ke landing
+          Kembali ke beranda
         </Link>
       </header>
 
