@@ -244,7 +244,7 @@ Kolom `data`: identitas (`firstName`, `lastName`, `company`, `organization?`, `w
 | POST | `/admin/submissions/:id/approve` | A | `{ categoryId }` wajib. Membuat lomba `published` beserta cabangnya. `409` bila sudah diproses atau belum dikonfirmasi, atau bila data belum lengkap menurut FR-45 |
 | POST | `/admin/submissions/:id/reject` | A | `{ reason }` 3-200 karakter, wajib. Mengirim tautan ajukan ulang ke email pengaju |
 
-Email dikirim lewat Resend bila `RESEND_API_KEY` terisi. Tanpa kunci, pesan hanya dicatat di log. Tautan di email memakai `WEB_ORIGIN`: `/submit/konfirmasi/:token`, `/submit/ajukan-ulang/:token`, dan `/kegiatan/:id`.
+Email dikirim lewat Brevo bila `BREVO_API_KEY` terisi, dengan pengirim dari `MAIL_FROM` (alamat harus sudah diverifikasi di Brevo). Tanpa kunci, pesan hanya dicatat di log. Tautan di email memakai `WEB_ORIGIN`: `/submit/konfirmasi/:token`, `/submit/ajukan-ulang/:token`, dan `/kegiatan/:id`.
 
 ## Admin
 

@@ -1,4 +1,4 @@
-// Email transaksional untuk pengajuan lomba (FR-78). Memakai Resend bila RESEND_API_KEY terisi.
+// Email transaksional untuk pengajuan lomba (FR-78). Memakai Brevo bila BREVO_API_KEY terisi.
 // Tanpa kunci (dev dan tes), pesan hanya dicatat ke log; di tes juga disimpan agar bisa dibaca.
 import { env } from "./env.js";
 
@@ -15,26 +15,35 @@ export function clearSentMail() {
   outbox.length = 0;
 }
 
+// MAIL_FROM berbentuk "Nama <alamat@email>" atau cukup "alamat@email".
+// Alamat ini harus sudah diverifikasi sebagai pengirim di Brevo.
+export function parseSender(value: string): { name: string; email: string } {
+  const match = value.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
+  if (match) return { name: match[1] || "Veteran Achieve", email: match[2].trim() };
+  return { name: "Veteran Achieve", email: value.trim() };
+}
+
 export async function sendMail(message: MailMessage): Promise<void> {
   if (process.env.NODE_ENV === "test") outbox.push({ ...message, at: new Date() });
 
-  if (!env.RESEND_API_KEY) {
+  if (!env.BREVO_API_KEY) {
     console.log(`[mail] belum dikonfigurasi, pesan untuk ${message.to}: ${message.subject}\n${message.text}`);
     return;
   }
 
-  const res = await fetch("https://api.resend.com/emails", {
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: {
-      authorization: `Bearer ${env.RESEND_API_KEY}`,
+      "api-key": env.BREVO_API_KEY,
       "content-type": "application/json",
+      accept: "application/json",
     },
     body: JSON.stringify({
-      from: env.MAIL_FROM,
-      to: [message.to],
+      sender: parseSender(env.MAIL_FROM),
+      to: [{ email: message.to }],
       subject: message.subject,
-      text: message.text,
+      textContent: message.text,
     }),
   });
-  if (!res.ok) throw new Error(`Resend menolak pengiriman email: ${res.status}`);
+  if (!res.ok) throw new Error(`Brevo menolak pengiriman email: ${res.status}`);
 }
