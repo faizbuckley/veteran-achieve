@@ -280,7 +280,9 @@ type SubmissionWithTracks = Prisma.CompetitionSubmissionGetPayload<{ include: { 
 
 function toKegiatanInput(row: SubmissionWithTracks, categoryId: number) {
   const [first] = row.tracks;
-  const tim = row.tracks.some((t) => t.maxMembers > 1);
+  // Cabang individu (maksimal 1) tidak ikut menentukan batas minimal tim; kalau dihitung, minimal jadi 1.
+  const teamTracks = row.tracks.filter((t) => t.maxMembers > 1);
+  const tim = teamTracks.length > 0;
   const deadline = new Date(Math.max(...row.tracks.map((t) => t.deadline.getTime())));
   return {
     jenis: "LOMBA" as const,
@@ -296,7 +298,7 @@ function toKegiatanInput(row: SubmissionWithTracks, categoryId: number) {
     deadline,
     announcementAt: row.announcementAt,
     tipePeserta: tim ? ("TIM" as const) : ("INDIVIDU" as const),
-    teamSizeMin: tim ? Math.min(...row.tracks.map((t) => t.minMembers)) : undefined,
+    teamSizeMin: tim ? Math.min(...teamTracks.map((t) => t.minMembers)) : undefined,
     teamSizeMax: tim ? Math.max(...row.tracks.map((t) => t.maxMembers)) : undefined,
     region: first.region,
     requirements: row.tracks.map((t) => `${t.name}: ${t.requirements}`).join("\n"),
