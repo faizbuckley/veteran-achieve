@@ -206,7 +206,7 @@ function RequestCard({ item, data }: { item: MentorRequest; data: OwnMentor }) {
         </p>
       )}
 
-      {dialog === "terima" && <AcceptDialog item={item} hasDefaultLink={data.checklist.meetUrl} onClose={() => setDialog(null)} />}
+      {dialog === "terima" && <AcceptDialog item={item} hasDefaultLink={data.hasDefaultMeetUrl} onClose={() => setDialog(null)} />}
       {dialog === "usul" && <ProposeDialog item={item} data={data} onClose={() => setDialog(null)} />}
       {dialog === "tolak" && <RejectDialog item={item} onClose={() => setDialog(null)} />}
     </article>

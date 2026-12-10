@@ -112,7 +112,7 @@ export function MentorApplicationReview({ id }: { id: string }) {
             </ul>
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
               <Info label="Bidang" value={app.fields.join(", ")} />
-              <Info label="Ketersediaan" value={app.availability} />
+              {app.availability && <Info label="Ketersediaan" value={app.availability} />}
               <Info label="Email" value={app.email} />
               <Info label="WhatsApp" value={app.whatsapp} />
             </dl>

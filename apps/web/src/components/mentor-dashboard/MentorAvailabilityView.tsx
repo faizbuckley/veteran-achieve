@@ -147,7 +147,6 @@ function Availability({ data }: { data: OwnMentor }) {
 function Checklist({ checklist }: { checklist: MentorChecklist }) {
   const hint: Partial<Record<keyof MentorChecklist, string>> = {
     competitions: "Pilih di bagian Lomba yang kamu bimbing di bawah.",
-    meetUrl: "Diambil dari formulir pendaftaran mentor.",
   };
   return (
     <section id="checklist" aria-label="Checklist profil mentor" className={cn(CARD, "flex scroll-mt-6 flex-col gap-2 p-4")}>

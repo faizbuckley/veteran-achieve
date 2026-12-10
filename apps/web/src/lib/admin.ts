@@ -175,8 +175,9 @@ export interface MentorApplicationSummary {
 export interface MentorApplicationDetail extends MentorApplicationSummary {
   motivation: string;
   achievements: { title: string; evidenceUrl: string | null }[];
-  availability: string;
-  meetUrl: string;
+  /** Hanya pengajuan lama (sebelum PRD v0.12); form baru tidak meminta jadwal dan link meeting. */
+  availability: string | null;
+  meetUrl: string | null;
   portfolioUrl: string | null;
   nim: string | null;
   campusEmail: string | null;
