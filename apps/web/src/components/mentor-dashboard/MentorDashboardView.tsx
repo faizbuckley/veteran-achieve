@@ -80,7 +80,7 @@ function Dashboard({ data }: { data: OwnMentor }) {
           Notifikasi mentor
         </Link>
         {missing.length > 0 && (
-          <Link href="/mentor/ketersediaan#checklist" className={BUTTON_SM.secondary}>
+          <Link href="/mentor/lengkapi-profil" className={BUTTON_SM.secondary}>
             Buka checklist profil
           </Link>
         )}

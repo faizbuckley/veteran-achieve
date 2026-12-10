@@ -11,6 +11,7 @@ import {
   adminMentoringRouter, adminPayoutRouter, mentorRouter as mentorDirectoryRouter,
   mentorSessionRouter, mentoringRouter, mentoringSessionRouter,
 } from "./mentoring.js";
+import { mentorPortalRouter } from "./mentorPortal.js";
 import { adminReportRouter, reportRouter } from "./reports.js";
 import { membershipRouter, paymentRouter } from "./membership.js";
 import { adminRouter } from "./admin.js";
@@ -32,6 +33,8 @@ apiRouter.use("/admin/submissions", adminSubmissionRouter);
 apiRouter.use("/mentor-applications", mentorRouter);
 apiRouter.use("/admin/mentor-applications", adminMentorApplicationRouter);
 apiRouter.use("/admin/mentors", adminMentorRouter);
+// Halaman mentor ("/mentors/me/…") didaftarkan sebelum direktori supaya tidak tertangkap "/mentors/:id".
+apiRouter.use("/mentors/me", mentorPortalRouter);
 apiRouter.use("/mentors", mentorDirectoryRouter);
 apiRouter.use("/mentorings", mentoringRouter);
 apiRouter.use("/mentoring-sessions", mentoringSessionRouter);
