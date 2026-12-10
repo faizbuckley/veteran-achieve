@@ -125,6 +125,7 @@ export async function listApplications(query: z.infer<typeof applicationListQuer
       OR: [
         { fullName: { contains: query.q, mode: "insensitive" } },
         { email: { contains: query.q, mode: "insensitive" } },
+        { campusEmail: { contains: query.q, mode: "insensitive" } },
       ],
     }),
   };

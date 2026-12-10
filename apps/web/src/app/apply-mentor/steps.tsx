@@ -160,7 +160,11 @@ export function StepIdentity({ form }: { form: FormApi }) {
             type="email"
             autoComplete="email"
             placeholder="nama@gmail.com"
-            helper="Untuk kabar hasil peninjauan."
+            helper={
+              status === "upnvj"
+                ? "Untuk kabar hasil peninjauan. Login tetap pakai akun kampus."
+                : "Untuk kabar hasil peninjauan, dan dipakai login Google setelah disetujui."
+            }
           />
           <TextField
             form={form}

@@ -113,7 +113,16 @@ export function MentorApplicationReview({ id }: { id: string }) {
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
               <Info label="Bidang" value={app.fields.join(", ")} />
               <Info label="Ketersediaan" value={app.availability} />
-              <Info label="Email" value={app.email} />
+              {/* Mahasiswa UPNVJ login dan jadi mentor lewat akun kampus; email pribadi cuma tujuan kabar (FR-36, FR-92). */}
+              {app.campusEmail ? (
+                <>
+                  <Info label="Akun login (kampus)" value={app.campusEmail} />
+                  {app.nim && <Info label="NIM" value={app.nim} />}
+                  <Info label="Email pribadi (tujuan kabar)" value={app.email} />
+                </>
+              ) : (
+                <Info label="Email login & tujuan kabar" value={app.email} />
+              )}
               <Info label="WhatsApp" value={app.whatsapp} />
             </dl>
             <div className="flex flex-wrap gap-2 pt-1">
