@@ -216,10 +216,18 @@ html[data-reveal-on="full"] [data-reveal="scale"]:not([data-revealed]) {
   transform: translate3d(0, 64px, 0) scale(0.92);
 }
 
-html[data-reveal-on="full"] [data-reveal="left"]:not([data-revealed]) {
-  transform: translate3d(-56px, 0, 0);
+@media (min-width: 1024px) {
+  html[data-reveal-on="full"] [data-reveal="left"]:not([data-revealed]) {
+    transform: translate3d(-56px, 0, 0);
+  }
+
+  html[data-reveal-on="full"] [data-reveal="right"]:not([data-revealed]) {
+    transform: translate3d(56px, 0, 0);
+  }
 }
 
-html[data-reveal-on="full"] [data-reveal="right"]:not([data-revealed]) {
-  transform: translate3d(56px, 0, 0);
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
 }

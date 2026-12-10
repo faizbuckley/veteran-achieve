@@ -213,6 +213,7 @@ function checkEvent(v: EventData, branches: Branch[], poster: File | null): Erro
     if (!b.minMembers) e[k("minMembers")] = "Pilih jumlah.";
     if (!b.maxMembers) e[k("maxMembers")] = "Pilih jumlah.";
     else if (b.minMembers && Number(b.maxMembers) < Number(b.minMembers)) e[k("maxMembers")] = "Tidak boleh kurang dari minimal.";
+    else if (b.minMembers && Number(b.maxMembers) > 1 && Number(b.minMembers) < 2) e[k("minMembers")] = "Lomba tim minimal 2 anggota. Untuk lomba individu, isi minimal dan maksimal 1.";
     if (b.quota && !/^\d+$/.test(b.quota.trim())) e[k("quota")] = "Isi angka saja.";
     if (!b.mode) e[k("mode")] = "Pilih format.";
     else if (b.mode !== "ONLINE" && !b.region) e[k("region")] = "Pilih wilayah untuk lomba offline atau hybrid.";

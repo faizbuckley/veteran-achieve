@@ -510,7 +510,7 @@ function MentorCardIllustration() {
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-white text-slate-900 selection:bg-[#FCE7EC] selection:text-[#8B1E3F]">
+    <div className="min-h-screen overflow-x-clip bg-white text-slate-900 selection:bg-[#FCE7EC] selection:text-[#8B1E3F]">
       <RevealBoot />
       <RevealOnScroll />
       <Navbar />

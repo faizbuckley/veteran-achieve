@@ -48,6 +48,12 @@ function missingFields(draft: SubmissionDraft, step: 1 | 2): Record<string, stri
       for (const name of TRACK_REQUIRED) {
         if (!track[name].trim()) errors[`tracks.${index}.${name}`] = "Wajib diisi";
       }
+      const min = Number(track.minMembers);
+      const max = Number(track.maxMembers);
+      if (min && max) {
+        if (min > max) errors[`tracks.${index}.maxMembers`] = "Tidak boleh kurang dari minimal anggota";
+        else if (max > 1 && min < 2) errors[`tracks.${index}.minMembers`] = "Lomba tim minimal 2 anggota. Untuk lomba individu, isi minimal dan maksimal 1.";
+      }
       if (track.mode !== "ONLINE" && track.mode !== "" && !track.region) {
         errors[`tracks.${index}.region`] = "Wajib diisi untuk lomba offline atau hybrid";
       }
