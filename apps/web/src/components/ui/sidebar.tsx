@@ -71,11 +71,11 @@ const MENTOR_ENTRY: NavItem = { label: "Mode Mentor", href: "/mentor", icon: Lay
 // Menu khusus mentor.
 const MENTOR_NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", href: "/mentor", icon: Flag, exact: true },
-  { label: "Lomba Dibimbing", href: "/mentor/lomba", icon: Trophy, soon: true },
-  { label: "Permintaan Sesi", href: "/mentor#permintaan", icon: FileText },
+  { label: "Lomba Dibimbing", href: "/mentor/lomba", icon: Trophy },
+  { label: "Permintaan Sesi", href: "/mentor/permintaan", icon: FileText },
   { label: "Ketersediaan", href: "/mentor/ketersediaan", icon: Calendar },
-  { label: "Riwayat Sesi", href: "/mentor/riwayat", icon: Clock, soon: true },
-  { label: "Honor", href: "/mentor/honor", icon: Wallet, soon: true },
+  { label: "Riwayat Sesi", href: "/mentor/riwayat", icon: Clock },
+  { label: "Honor", href: "/mentor/honor", icon: Wallet },
 ];
 
 export const PANEL =

@@ -688,11 +688,18 @@ export async function withdrawSession(sessionId: string, buyerId: string) {
 }
 
 // Mentor membatalkan sesi: jatah sesi kembali ke pembeli (FR-80).
-export async function mentorCancel(sessionId: string, mentorUserId: string) {
+export async function mentorCancel(sessionId: string, mentorUserId: string, reason?: string) {
   const s = await sessionForMentor(sessionId, mentorUserId);
   if (s.state === "SELESAI" || s.state === "HANGUS") throw conflict("Sesi sudah selesai");
   await prisma.mentoringSession.delete({ where: { id: sessionId } });
-  await notify(prisma, [s.mentoring.createdById], "SESSION_CANCELED_BY_MENTOR", "Sesi dibatalkan mentor", "Mentor membatalkan sesi. Kamu bisa memilih slot lain.");
+  const note = reason?.trim();
+  await notify(
+    prisma,
+    [s.mentoring.createdById],
+    "SESSION_CANCELED_BY_MENTOR",
+    "Sesi dibatalkan mentor",
+    `Mentor membatalkan sesi. Kamu bisa memilih slot lain.${note ? ` Alasan mentor: ${note}` : ""}`,
+  );
 }
 
 // Mentor menandai sesi selesai, atau pembeli tidak hadir. Honor tetap dihitung (FR-32, FR-67).

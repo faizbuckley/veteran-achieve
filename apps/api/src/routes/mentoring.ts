@@ -83,7 +83,8 @@ mentorSessionRouter.post("/:id/propose", async (req, res) => {
   res.json({ data: await proposeSession(String(req.params.id), req.user!.id, body.slotId) });
 });
 mentorSessionRouter.post("/:id/cancel", async (req, res) => {
-  await mentorCancel(String(req.params.id), req.user!.id);
+  const body = parse(z.object({ reason: z.string().trim().max(300).optional() }), req.body);
+  await mentorCancel(String(req.params.id), req.user!.id, body.reason);
   res.status(204).end();
 });
 mentorSessionRouter.post("/:id/complete", async (req, res) => {

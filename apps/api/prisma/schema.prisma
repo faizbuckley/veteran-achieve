@@ -550,6 +550,10 @@ model Mentor {
   topic2Key    String?
   topic2Note   String?
   reason       String? // alasan tier dari admin, tampil di profil (FR-70, FR-75)
+  // Rekening tujuan transfer honor; hanya terlihat oleh mentor pemilik dan admin (FR-67).
+  bankName          String?
+  bankAccountNo     String?
+  bankAccountHolder String?
 
   slots        MentorSlot[]
   sessions     MentoringSession[]
