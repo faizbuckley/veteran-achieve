@@ -6,6 +6,7 @@ import { type MentorTier, type MentoringStage, type Prisma } from "@prisma/clien
 import { prisma } from "../lib/prisma.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { notify } from "./notify.js";
+import { calendarStatus, dropSessionEvent } from "./calendar.js";
 import { releaseMentoringPayment } from "./membership.js";
 
 // Harga per paket 2 sesi mengikuti tier mentor dan tetap, ditetapkan platform (FR-66, FR-71).
@@ -284,6 +285,7 @@ export async function ownMentor(userId: string) {
       },
     },
   });
+  const calendar = await calendarStatus(mentor.id);
   const buyers = buyerRows
     .map((m) => ({
       mentoringId: m.id,
@@ -335,6 +337,7 @@ export async function ownMentor(userId: string) {
     })),
     schedule: schedule.map((s) => ({ id: s.id, stage: s.stage, slot: s.slot, buyerName: s.mentoring.createdBy.name })),
     buyers,
+    calendar,
     topics: [
       { key: mentor.topic1Key, note: mentor.topic1Note },
       { key: mentor.topic2Key, note: mentor.topic2Note },
@@ -658,6 +661,7 @@ export async function setSessionMeetUrl(sessionId: string, mentorUserId: string,
   const s = await sessionForMentor(sessionId, mentorUserId);
   if (s.state !== "TERKONFIRMASI") throw conflict("Link meeting hanya bisa diubah untuk sesi yang terkonfirmasi");
   if (s.slot.endsAt.getTime() <= Date.now()) throw conflict("Sesi sudah lewat");
+  await dropSessionEvent(sessionId);
   const updated = await prisma.mentoringSession.update({
     where: { id: sessionId },
     data: { meetUrl },
@@ -735,6 +739,7 @@ export async function withdrawSession(sessionId: string, buyerId: string) {
 export async function mentorCancel(sessionId: string, mentorUserId: string) {
   const s = await sessionForMentor(sessionId, mentorUserId);
   if (s.state === "SELESAI" || s.state === "HANGUS") throw conflict("Sesi sudah selesai");
+  await dropSessionEvent(sessionId);
   await prisma.mentoringSession.delete({ where: { id: sessionId } });
   await notify(prisma, [s.mentoring.createdById], "SESSION_CANCELED_BY_MENTOR", "Sesi dibatalkan mentor", "Mentor membatalkan sesi. Kamu bisa memilih slot lain.");
 }

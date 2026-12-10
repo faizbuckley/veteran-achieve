@@ -1,6 +1,7 @@
 // Kartu sesi per pembeli di Dashboard Mentor (FR-84) dan ganti link meeting sesi terkonfirmasi (FR-26).
 import { after, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
+import { encryptToken, decryptToken } from "../src/lib/googleCalendar.js";
 import { createUser, prisma, request, startApi, stopApi, subscribePro } from "./helpers.js";
 import { lobbyWorld } from "./lobby-helpers.js";
 
@@ -109,5 +110,84 @@ describe("kartu sesi per pembeli di dashboard mentor (FR-84)", () => {
     assert.equal(seen.body.data.sessions[0].meetUrl, "https://meet.google.com/xxx-yyyy-zzz");
     const notif = await prisma.notification.findFirst({ where: { userId: buyer.user.id, type: "SESSION_MEET_URL" } });
     assert.ok(notif, "pembeli dikabari");
+  });
+});
+
+describe("link Meet otomatis dari Google Calendar mentor (FR-26)", () => {
+  async function confirmedSession() {
+    const mentor = await readyMentor("ACE");
+    const { buyer, mentoringId } = await activePackage(mentor);
+    const slot = await slotAt(mentor.mentorId, soon(3));
+    const asked = await requestSession(buyer.cookie, mentoringId, "IDE", slot.id);
+    await request("POST", `/mentor-sessions/${asked.body.data.id}/accept`, { cookie: mentor.cookie, body: {} });
+    // Mentor lama tanpa link default: sesi terkonfirmasi tanpa link.
+    await prisma.mentoringSession.update({ where: { id: asked.body.data.id }, data: { meetUrl: "" } });
+    return { mentor, buyer, mentoringId, sessionId: asked.body.data.id as string };
+  }
+  const connect = (mentorId: string) =>
+    prisma.mentorCalendar.create({ data: { mentorId, googleEmail: "mentor@gmail.com", refreshToken: encryptToken("refresh-token-asli") } });
+
+  test("refresh token disimpan terenkripsi dan bisa dibuka lagi", () => {
+    const stored = encryptToken("1//refresh");
+    assert.equal(stored.includes("1//refresh"), false);
+    assert.equal(decryptToken(stored), "1//refresh");
+  });
+
+  test("tanpa Calendar tersambung, generate ditolak dengan kode yang jelas", async () => {
+    const { mentor, sessionId } = await confirmedSession();
+    const res = await request("POST", `/mentor-sessions/${sessionId}/generate-meet`, { cookie: mentor.cookie });
+    assert.equal(res.status, 409);
+    assert.equal(res.body.error.code, "CALENDAR_NOT_CONNECTED");
+    const me = await request("GET", "/mentors/me", { cookie: mentor.cookie });
+    assert.equal(me.body.data.calendar.connected, false);
+  });
+
+  test("generate membuat link Meet sekali, pembeli melihatnya dan dikabari", async () => {
+    const { mentor, buyer, mentoringId, sessionId } = await confirmedSession();
+    await connect(mentor.mentorId);
+    const me = await request("GET", "/mentors/me", { cookie: mentor.cookie });
+    assert.deepEqual([me.body.data.calendar.connected, me.body.data.calendar.email], [true, "mentor@gmail.com"]);
+    assert.equal(JSON.stringify(me.body.data).includes("refresh"), false, "token tidak ikut terkirim");
+
+    const first = await request("POST", `/mentor-sessions/${sessionId}/generate-meet`, { cookie: mentor.cookie });
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    assert.match(first.body.data.meetUrl, /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/);
+    assert.equal(first.body.data.reused, false);
+    const again = await request("POST", `/mentor-sessions/${sessionId}/generate-meet`, { cookie: mentor.cookie });
+    assert.equal(again.body.data.meetUrl, first.body.data.meetUrl);
+    assert.equal(again.body.data.reused, true);
+
+    const seen = await request("GET", `/mentorings/${mentoringId}`, { cookie: buyer.cookie });
+    assert.equal(seen.body.data.sessions[0].meetUrl, first.body.data.meetUrl);
+    assert.ok(await prisma.notification.findFirst({ where: { userId: buyer.user.id, type: "SESSION_MEET_URL" } }));
+
+    // Ganti manual melepas event otomatis.
+    await request("PUT", `/mentor-sessions/${sessionId}/meet-url`, { cookie: mentor.cookie, body: { meetUrl: "https://zoom.us/j/123456" } });
+    const row = await prisma.mentoringSession.findUnique({ where: { id: sessionId } });
+    assert.equal(row?.calendarEventId, null);
+    assert.equal(row?.meetUrl, "https://zoom.us/j/123456");
+  });
+
+  test("mentor lain tidak bisa generate; putus sambungan menghapus token", async () => {
+    const { mentor, sessionId } = await confirmedSession();
+    await connect(mentor.mentorId);
+    const other = await readyMentor("BUDDY");
+    assert.equal((await request("POST", `/mentor-sessions/${sessionId}/generate-meet`, { cookie: other.cookie })).status, 403);
+    assert.equal((await request("DELETE", "/mentors/me/calendar", { cookie: mentor.cookie })).status, 204);
+    assert.equal(await prisma.mentorCalendar.count({ where: { mentorId: mentor.mentorId } }), 0);
+  });
+
+  test("tombol sambungkan mengarah ke izin Google dengan scope calendar.events", async () => {
+    const mentor = await readyMentor("ACE");
+    const res = await request("GET", "/auth/google/calendar?returnTo=/mentor", { cookie: mentor.cookie, redirect: "manual" });
+    assert.equal(res.status, 302);
+    const url = new URL(res.headers.get("location")!);
+    assert.equal(url.host, "accounts.google.com");
+    assert.match(url.searchParams.get("scope")!, /calendar\.events/);
+    assert.equal(url.searchParams.get("access_type"), "offline");
+    assert.equal(url.searchParams.get("include_granted_scopes"), "true");
+    assert.match(url.searchParams.get("redirect_uri")!, /\/google\/calendar\/callback$/);
+    const peserta = await createUser({});
+    assert.equal((await request("GET", "/auth/google/calendar", { cookie: peserta.cookie, redirect: "manual" })).status, 403);
   });
 });

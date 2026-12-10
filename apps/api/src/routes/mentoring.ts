@@ -10,6 +10,8 @@ import {
   removeSlot, requestSession, respondProposal, reviewSession, setAvailability, setCompetitions, setNote,
   setTopics, withdrawSession,
 } from "../services/mentoring.js";
+import { generateMeet } from "../services/calendar.js";
+import { rateLimit } from "../middleware/rateLimit.js";
 
 const id = z.string().min(1);
 const dateInput = z.coerce.date({ error: "Tanggal tidak valid" });
@@ -81,6 +83,10 @@ mentorSessionRouter.post("/:id/accept", async (req, res) => {
 mentorSessionRouter.put("/:id/meet-url", async (req, res) => {
   const body = parse(z.strictObject({ meetUrl: z.url().max(300) }), req.body);
   res.json({ data: await setSessionMeetUrl(String(req.params.id), req.user!.id, body.meetUrl) });
+});
+// Link Meet otomatis dari Google Calendar mentor (FR-26).
+mentorSessionRouter.post("/:id/generate-meet", rateLimit(20), async (req, res) => {
+  res.json({ data: await generateMeet(String(req.params.id), req.user!.id) });
 });
 mentorSessionRouter.post("/:id/propose", async (req, res) => {
   const body = parse(z.strictObject({ slotId: id }), req.body);

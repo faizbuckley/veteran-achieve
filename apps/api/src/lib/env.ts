@@ -14,6 +14,16 @@ const schema = z.object({
   GOOGLE_CALLBACK_URL: z
     .string()
     .default("http://localhost:4000/api/auth/google/callback"),
+  // Link Meet otomatis lewat Google Calendar mentor (FR-26). Redirect URI ini wajib didaftarkan di OAuth Client.
+  // Kosong = diturunkan dari GOOGLE_CALLBACK_URL (…/google/callback menjadi …/google/calendar/callback).
+  GOOGLE_CALENDAR_CALLBACK_URL: z.string().default(""),
+  // Kunci enkripsi refresh token Calendar. Kosong = diturunkan dari JWT_SECRET.
+  CALENDAR_TOKEN_KEY: z.string().default(""),
+  // "true" = tidak memanggil Google; link Meet palsu untuk tes dan demo lokal. Jangan dipakai di produksi.
+  CALENDAR_FAKE: z
+    .string()
+    .default("")
+    .transform((v) => v === "true"),
   ADMIN_EMAILS: z
     .string()
     .default("")

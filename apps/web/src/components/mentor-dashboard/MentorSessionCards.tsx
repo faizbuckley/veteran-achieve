@@ -1,20 +1,27 @@
 "use client";
 
-import { useState } from "react";
-import { CalendarClock, CircleAlert, CircleHelp, Clock, Video } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CalendarCheck, CalendarClock, CircleAlert, CircleHelp, Clock, Copy, Video } from "lucide-react";
 import { showToast } from "@/components/profile/Toast";
 import { Alert, Badge, CAPTION, CARD_BOX } from "@/components/mentoring/parts";
 import { dateLabel, deadlineLabel, rangeLabel, startLabel } from "@/components/mentoring/time";
 import { reloadMentor, useNow } from "@/hooks/useMentorDashboard";
+import { ApiError } from "@/lib/lobbies";
 import {
+  calendarConnectUrl,
   completeSession,
+  disconnectCalendar,
+  generateMeet,
   setSessionMeetUrl,
+  type GeneratedMeet,
   type MentorBuyer,
   type MentorBuyerSession,
   type SessionStage,
 } from "@/lib/mentor-dashboard";
 import { cn } from "@/lib/utils";
-import { BUTTON, BUTTON_SM, H4 } from "./parts";
+import { BUTTON, BUTTON_SM, H4, MentorDialog } from "./parts";
+
+type Calendar = { connected: boolean; email: string | null };
 
 /** Judul kartu sama dengan sisi pembeli di /mentoring. */
 const STAGE_COPY: Record<SessionStage, { title: string; subtitle: string; number: 1 | 2 }> = {
@@ -36,7 +43,7 @@ const isHttpsLink = (value: string) => {
 };
 
 /** Semua sesi per pembeli, dalam kartu yang sama dengan sisi pembeli (FR-84). */
-export function MentorSessionCards({ buyers }: { buyers: MentorBuyer[] }) {
+export function MentorSessionCards({ buyers, calendar }: { buyers: MentorBuyer[]; calendar: Calendar }) {
   const [showHistory, setShowHistory] = useState(false);
   const active = buyers.filter((b) => b.status === "ACTIVE");
   const history = buyers.filter((b) => b.status !== "ACTIVE");
@@ -52,12 +59,14 @@ export function MentorSessionCards({ buyers }: { buyers: MentorBuyer[] }) {
         </p>
       </div>
 
+      <CalendarBar calendar={calendar} />
+
       {active.length === 0 ? (
         <div className={cn(CARD_BOX, "p-5 text-sm leading-5 text-[#5c4b50]")}>
           Belum ada pembeli aktif. Kartu sesi muncul di sini setelah pembayaran Sesi Mentoring berhasil.
         </div>
       ) : (
-        active.map((buyer) => <BuyerBlock key={buyer.mentoringId} buyer={buyer} />)
+        active.map((buyer) => <BuyerBlock key={buyer.mentoringId} buyer={buyer} calendar={calendar} />)
       )}
 
       {history.length > 0 && (
@@ -67,14 +76,14 @@ export function MentorSessionCards({ buyers }: { buyers: MentorBuyer[] }) {
               {showHistory ? "Sembunyikan riwayat" : `Lihat riwayat (${history.length} pembeli)`}
             </button>
           </div>
-          {showHistory && history.map((buyer) => <BuyerBlock key={buyer.mentoringId} buyer={buyer} />)}
+          {showHistory && history.map((buyer) => <BuyerBlock key={buyer.mentoringId} buyer={buyer} calendar={calendar} />)}
         </>
       )}
     </section>
   );
 }
 
-function BuyerBlock({ buyer }: { buyer: MentorBuyer }) {
+function BuyerBlock({ buyer, calendar }: { buyer: MentorBuyer; calendar: Calendar }) {
   const meta = [buyer.buyerFaculty, buyer.competition ?? "Tanpa lomba"].filter(Boolean).join(" · ");
   const hasIde = buyer.sessions.some((s) => s.stage === "IDE");
   const note = buyer.buyerNote?.trim();
@@ -111,6 +120,7 @@ function BuyerBlock({ buyer }: { buyer: MentorBuyer }) {
             session={buyer.sessions.find((s) => s.stage === stage)}
             buyer={buyer}
             hasIdeSession={hasIde}
+            calendar={calendar}
           />
         ))}
       </div>
@@ -123,11 +133,13 @@ function MentorSessionCard({
   session,
   buyer,
   hasIdeSession,
+  calendar,
 }: {
   stage: SessionStage;
   session: MentorBuyerSession | undefined;
   buyer: MentorBuyer;
   hasIdeSession: boolean;
+  calendar: Calendar;
 }) {
   const copy = STAGE_COPY[stage];
   const now = useNow();
@@ -198,7 +210,7 @@ function MentorSessionCard({
   // ---------- Terkonfirmasi ----------
   if (session.state === "TERKONFIRMASI") {
     const ended = now > 0 && new Date(slot.endsAt).getTime() <= now;
-    return card(<Badge tone="brand">Terkonfirmasi</Badge>, <ConfirmedBody session={session} ended={ended} />);
+    return card(<Badge tone="brand">Terkonfirmasi</Badge>, <ConfirmedBody session={session} ended={ended} calendar={calendar} title={`${copy.title} · ${buyer.buyerName}`} />);
   }
 
   // ---------- Pembeli tidak hadir ----------
@@ -223,9 +235,35 @@ function MentorSessionCard({
   );
 }
 
-function ConfirmedBody({ session, ended }: { session: MentorBuyerSession; ended: boolean }) {
+function ConfirmedBody({
+  session,
+  ended,
+  calendar,
+  title,
+}: {
+  session: MentorBuyerSession;
+  ended: boolean;
+  calendar: Calendar;
+  title: string;
+}) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [generated, setGenerated] = useState<GeneratedMeet | null>(null);
+
+  async function generate() {
+    setGenerating(true);
+    try {
+      setGenerated(await generateMeet(session.id));
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Link Meet belum berhasil dibuat.");
+      if (error instanceof ApiError && (error.code === "CALENDAR_RECONNECT" || error.code === "CALENDAR_NOT_CONNECTED")) {
+        await reloadMentor();
+      }
+    } finally {
+      setGenerating(false);
+    }
+  }
   const { meetUrl, slot } = session;
 
   async function mark(attended: boolean) {
@@ -251,8 +289,10 @@ function ConfirmedBody({ session, ended }: { session: MentorBuyerSession; ended:
               {meetUrl.replace(/^https?:\/\//, "")}
             </a>
           </>
+        ) : calendar.connected ? (
+          "Link meeting belum dibuat. Generate link Google Meet dari kalendermu supaya pembeli bisa bergabung."
         ) : (
-          "Link meeting belum diisi. Isi sekarang supaya pembeli bisa bergabung."
+          "Link meeting belum ada. Sambungkan Google Calendar untuk membuat link Meet otomatis, atau isi manual."
         )}
       </Alert>
 
@@ -283,9 +323,26 @@ function ConfirmedBody({ session, ended }: { session: MentorBuyerSession; ended:
                 </button>
               </>
             ) : (
-              <button type="button" onClick={() => setEditing(true)} className={BUTTON.primary}>
-                Isi link meeting
-              </button>
+              <>
+                {calendar.connected ? (
+                  <button
+                    type="button"
+                    disabled={generating}
+                    onClick={() => void generate()}
+                    className={cn(BUTTON.primary, DISABLED)}
+                  >
+                    <Video aria-hidden="true" className="mr-2 size-5" />
+                    {generating ? "Membuat link…" : "Generate link Meet"}
+                  </button>
+                ) : (
+                  <a href={calendarConnectUrl()} className={BUTTON.primary}>
+                    Sambungkan Google Calendar
+                  </a>
+                )}
+                <button type="button" disabled={generating} onClick={() => setEditing(true)} className={cn(BUTTON.ghost, DISABLED)}>
+                  Isi manual
+                </button>
+              </>
             )}
           </div>
           <p className={CAPTION}>
@@ -293,7 +350,131 @@ function ConfirmedBody({ session, ended }: { session: MentorBuyerSession; ended:
           </p>
         </>
       )}
+
+      {generated && (
+        <MeetDialog
+          title={title}
+          meet={generated}
+          onClose={() => {
+            setGenerated(null);
+            void reloadMentor();
+          }}
+        />
+      )}
     </>
+  );
+}
+
+/** Pop up detail link sesi setelah generate. Kartu diperbarui setelah OK. */
+function MeetDialog({ title, meet, onClose }: { title: string; meet: GeneratedMeet; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(meet.meetUrl);
+      setCopied(true);
+    } catch {
+      showToast("Link belum tersalin. Salin manual dari kotak di atas.");
+    }
+  }
+
+  return (
+    <MentorDialog
+      title="Link Meet siap"
+      description={title}
+      onClose={onClose}
+      actions={
+        <button type="button" onClick={onClose} className={BUTTON.primary}>
+          OK
+        </button>
+      }
+    >
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#eadfe2] p-4 text-sm leading-5">
+        <div className="flex items-start gap-3">
+          <CalendarCheck aria-hidden="true" className="size-5 shrink-0 text-[#9b1b3d]" />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="font-semibold text-[#1c1316]">Jadwal</p>
+            <p className="text-[#5c4b50]">{rangeLabel(meet.slot)}</p>
+          </div>
+        </div>
+        <div className="flex items-start gap-3">
+          <Video aria-hidden="true" className="size-5 shrink-0 text-[#9b1b3d]" />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className="font-semibold text-[#1c1316]">Link Google Meet</p>
+            <a href={meet.meetUrl} target="_blank" rel="noreferrer" className={cn(LINK, "break-all")}>
+              {meet.meetUrl.replace(/^https?:\/\//, "")}
+            </a>
+          </div>
+          <button type="button" onClick={() => void copy()} className={cn(BUTTON_SM.secondary, "shrink-0 gap-1.5")}>
+            <Copy aria-hidden="true" className="size-4" />
+            {copied ? "Tersalin" : "Salin"}
+          </button>
+        </div>
+      </div>
+      <p className="text-sm leading-5 text-[#5c4b50]">
+        {meet.reused
+          ? "Link ini sudah dibuat sebelumnya dan tetap dipakai."
+          : "Pembeli sudah dikabari lewat notifikasi. Event sesi juga tersimpan di Google Calendar kamu."}
+      </p>
+    </MentorDialog>
+  );
+}
+
+const CALENDAR_RESULT: Record<string, string> = {
+  connected: "Google Calendar tersambung. Sekarang kamu bisa generate link Meet.",
+  denied: "Izin Google Calendar dibatalkan. Kamu tetap bisa isi link manual.",
+  scope_missing: "Centang izin kalender di layar Google supaya link Meet bisa dibuat.",
+};
+
+/** Status sambungan Google Calendar + hasil kembali dari layar izin Google. */
+function CalendarBar({ calendar }: { calendar: Calendar }) {
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const result = url.searchParams.get("calendar");
+    if (!result) return;
+    showToast(CALENDAR_RESULT[result] ?? "Google Calendar belum tersambung. Coba lagi, atau isi link manual.");
+    url.searchParams.delete("calendar");
+    window.history.replaceState(null, "", url.toString());
+  }, []);
+
+  async function disconnect() {
+    setBusy(true);
+    try {
+      await disconnectCalendar();
+      await reloadMentor();
+      showToast("Google Calendar diputus. Link yang sudah dibuat tetap berlaku.");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Belum bisa memutus Google Calendar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={cn(CARD_BOX, "flex flex-wrap items-center gap-3 px-4 py-3")}>
+      <CalendarCheck aria-hidden="true" className={cn("size-5 shrink-0", calendar.connected ? "text-[#9b1b3d]" : "text-[#7d6a70]")} />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm leading-5">
+        <p className="font-semibold text-[#1c1316]">
+          {calendar.connected ? "Google Calendar tersambung" : "Google Calendar belum tersambung"}
+        </p>
+        <p className="break-words text-[#5c4b50]">
+          {calendar.connected
+            ? `${calendar.email} · link Meet dibuat otomatis lewat tombol Generate di kartu sesi.`
+            : "Sambungkan sekali supaya tombol Generate link Meet bisa membuat link di kalendermu."}
+        </p>
+      </div>
+      {calendar.connected ? (
+        <button type="button" disabled={busy} onClick={() => void disconnect()} className={BUTTON_SM.secondary}>
+          {busy ? "Memutus…" : "Putuskan"}
+        </button>
+      ) : (
+        <a href={calendarConnectUrl()} className={BUTTON_SM.primary}>
+          Sambungkan
+        </a>
+      )}
+    </div>
   );
 }
 
