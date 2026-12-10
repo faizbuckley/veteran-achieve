@@ -196,6 +196,9 @@ Pembelian dibuka untuk semua pengguna. Satu pengguna hanya punya satu Sesi Mento
 | POST | `/mentor-sessions/:id/cancel` | M | FR-80 | `204`. Jatah sesi kembali ke pembeli |
 | POST | `/mentor-sessions/:id/complete` | M | FR-32, 67 | `{ attended }` setelah jadwal lewat. `SELESAI` atau `HANGUS`. Honor tetap dihitung. Sesi yang tidak ditandai 48 jam setelah jadwal otomatis `SELESAI` (FR-32) |
 | PUT | `/mentor-sessions/:id/meet-url` | M | FR-26, 84 | `{ meetUrl }` mengisi atau mengganti link meeting sesi `TERKONFIRMASI` yang belum lewat. Pembeli dapat notifikasi. `409` untuk status lain |
+| POST | `/mentor-sessions/:id/generate-meet` | M | FR-26 | Buat event di Google Calendar mentor dengan link Meet untuk sesi `TERKONFIRMASI`. `{ meetUrl, slot, reused }`. `409 CALENDAR_NOT_CONNECTED` / `CALENDAR_RECONNECT`, `502 CALENDAR_FAILED` |
+| GET | `/auth/google/calendar` | M | FR-26 | Redirect ke izin Google (`calendar.events`, offline). `?returnTo=/mentor`. Callback `/auth/google/calendar/callback` kembali ke web dengan `?calendar=connected` |
+| DELETE | `/mentors/me/calendar` | M | FR-26 | `204`. Putus sambungan Calendar dan cabut token |
 | POST | `/mentorings` | U | FR-25, 82 | `{ mentorId, lobbyId? }`. `201` `{ id, status: "PENDING_PAYMENT", price, tier, orderId, paymentUrl, discount, amount }`. Membuat transaksi `PENDING` yang tertaut ke paket. Kupon Champion dipakai otomatis bila ada (`discount`, `amount` = harga − kupon). `409` bila masih ada Sesi Mentoring aktif. Harga mengikuti tier |
 | GET | `/mentorings` | U | FR-25 | Paket saya beserta sesinya |
 | GET | `/mentorings/:id` | U (pembeli) atau A | FR-26, 83 | Paket, sesi, `meetUrl` setelah terkonfirmasi, dan catatan |
