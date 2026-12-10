@@ -61,6 +61,15 @@ describe("pengajuan lomba: cabang (FR-79)", () => {
     assert.ok(issuesOf(body({ tracks: [track({ minMembers: 5, maxMembers: 3 })] })).includes("tracks.0.minMembers"));
   });
 
+  test("cabang tim (maksimal > 1) wajib minimal 2 anggota, sama seperti aturan lomba tim", () => {
+    assert.ok(issuesOf(body({ tracks: [track({ minMembers: 1, maxMembers: 3 })] })).includes("tracks.0.minMembers"));
+    assert.deepEqual(issuesOf(body({ tracks: [track({ minMembers: 2, maxMembers: 3 })] })), []);
+  });
+
+  test("cabang individu boleh 1 sampai 1 anggota", () => {
+    assert.deepEqual(issuesOf(body({ tracks: [track({ minMembers: 1, maxMembers: 1 })] })), []);
+  });
+
   test("nama cabang ganda dalam satu pengajuan ditolak, huruf besar kecil diabaikan", () => {
     const paths = issuesOf(body({ tracks: [track({ name: "Final" }), track({ name: "final" })] }));
     assert.ok(paths.includes("tracks.1.name"));
