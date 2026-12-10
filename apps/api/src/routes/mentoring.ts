@@ -5,7 +5,7 @@ import { requireAuth, requireRole } from "../middleware/auth.js";
 import { badRequest, zodFields } from "../lib/errors.js";
 import { pageQuery } from "../schemas/pagination.js";
 import {
-  TOPICS, acceptSession, activatePackage, addSlot, completeSession, getMentor, getMentoring, listMentors,
+  TOPICS, acceptSession, activatePackage, addSlot, completeSession, getMentor, getMentoring, listMentors, setSessionMeetUrl,
   listPayouts, markPayoutPaid, mentorCancel, myMentorings, ownMentor, proposeSession, purchase,
   removeSlot, requestSession, respondProposal, reviewSession, setAvailability, setCompetitions, setNote,
   setTopics, withdrawSession,
@@ -77,6 +77,10 @@ mentorSessionRouter.use(requireAuth, requireRole("MENTOR"));
 mentorSessionRouter.post("/:id/accept", async (req, res) => {
   const body = parse(z.object({ meetUrl: z.url().max(300).optional() }), req.body);
   res.json({ data: await acceptSession(String(req.params.id), req.user!.id, body.meetUrl) });
+});
+mentorSessionRouter.put("/:id/meet-url", async (req, res) => {
+  const body = parse(z.strictObject({ meetUrl: z.url().max(300) }), req.body);
+  res.json({ data: await setSessionMeetUrl(String(req.params.id), req.user!.id, body.meetUrl) });
 });
 mentorSessionRouter.post("/:id/propose", async (req, res) => {
   const body = parse(z.strictObject({ slotId: id }), req.body);

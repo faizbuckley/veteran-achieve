@@ -38,6 +38,7 @@ import {
   MentorHeading,
   StatCard,
 } from "./parts";
+import { MentorSessionCards } from "./MentorSessionCards";
 
 export function MentorDashboardView() {
   return (
@@ -152,6 +153,8 @@ function Dashboard({ data }: { data: OwnMentor }) {
 
         <UpcomingSessions schedule={data.schedule} />
       </div>
+
+      <MentorSessionCards buyers={data.buyers ?? []} />
 
       <WeekSchedule schedule={data.schedule} />
     </>

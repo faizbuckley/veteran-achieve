@@ -269,6 +269,35 @@ export async function ownMentor(userId: string) {
     orderBy: { slot: { startsAt: "asc" } },
     select: { id: true, stage: true, slot: { select: { startsAt: true, endsAt: true } }, mentoring: { select: { createdBy: { select: { name: true } } } } },
   });
+  // Kartu sesi per pembeli di dashboard mentor (FR-84). Privasi pembeli: hanya nama, fakultas, lomba, catatan.
+  const buyerRows = await prisma.mentoring.findMany({
+    where: { mentorId: mentor.id, status: { in: ["ACTIVE", "COMPLETED", "HANGUS"] } },
+    orderBy: [{ activatedAt: "desc" }, { id: "asc" }],
+    take: 30,
+    select: {
+      id: true, status: true, messageDeadline: true, buyerNote: true, buyerNoteUpdatedAt: true,
+      kegiatan: { select: { title: true } },
+      createdBy: { select: { name: true, faculty: { select: { name: true } } } },
+      sessions: {
+        orderBy: { stage: "asc" },
+        select: { id: true, stage: true, state: true, respondBy: true, meetUrl: true, rating: true, proposedSlotId: true, slot: { select: { startsAt: true, endsAt: true } } },
+      },
+    },
+  });
+  const buyers = buyerRows
+    .map((m) => ({
+      mentoringId: m.id,
+      status: m.status,
+      messageDeadline: m.messageDeadline,
+      buyerName: m.createdBy.name,
+      buyerFaculty: m.createdBy.faculty?.name ?? null,
+      competition: m.kegiatan?.title ?? null,
+      buyerNote: m.buyerNote,
+      buyerNoteUpdatedAt: m.buyerNoteUpdatedAt,
+      sessions: m.sessions.map((s) => ({ ...s, meetUrl: s.meetUrl || null })),
+    }))
+    // Paket aktif di atas, riwayat di bawah.
+    .sort((a, b) => Number(b.status === "ACTIVE") - Number(a.status === "ACTIVE"));
   const earned = await prisma.mentoringSession.findMany({
     where: { mentorId: mentor.id, state: { in: ["SELESAI", "HANGUS"] }, completedAt: { gte: period.start, lt: period.end } },
     select: { honor: true },
@@ -305,6 +334,7 @@ export async function ownMentor(userId: string) {
       buyerNoteUpdatedAt: r.mentoring.buyerNoteUpdatedAt,
     })),
     schedule: schedule.map((s) => ({ id: s.id, stage: s.stage, slot: s.slot, buyerName: s.mentoring.createdBy.name })),
+    buyers,
     topics: [
       { key: mentor.topic1Key, note: mentor.topic1Note },
       { key: mentor.topic2Key, note: mentor.topic2Note },
@@ -620,6 +650,20 @@ export async function acceptSession(sessionId: string, mentorUserId: string, mee
     select: { id: true, state: true, meetUrl: true },
   });
   await notify(prisma, [s.mentoring.createdById], "SESSION_ACCEPTED", "Sesi terkonfirmasi", "Mentor menerima permintaan sesimu. Jadwal tetap, link meeting sudah tersedia.");
+  return updated;
+}
+
+// Mentor mengisi atau mengganti link meeting sesi yang sudah terkonfirmasi (FR-26, FR-84).
+export async function setSessionMeetUrl(sessionId: string, mentorUserId: string, meetUrl: string) {
+  const s = await sessionForMentor(sessionId, mentorUserId);
+  if (s.state !== "TERKONFIRMASI") throw conflict("Link meeting hanya bisa diubah untuk sesi yang terkonfirmasi");
+  if (s.slot.endsAt.getTime() <= Date.now()) throw conflict("Sesi sudah lewat");
+  const updated = await prisma.mentoringSession.update({
+    where: { id: sessionId },
+    data: { meetUrl },
+    select: { id: true, state: true, meetUrl: true },
+  });
+  await notify(prisma, [s.mentoring.createdById], "SESSION_MEET_URL", "Link meeting diperbarui", "Mentor memperbarui link meeting sesimu. Cek di halaman Sesi Mentoring.");
   return updated;
 }
 
