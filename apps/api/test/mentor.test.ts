@@ -231,7 +231,7 @@ describe("persetujuan dan penolakan (FR-36, FR-70)", () => {
   test("menyetujui menetapkan tier dan kuota, lalu akun yang sudah ada jadi mentor", async () => {
     const created = await applyOk();
     const account = await createUser({ campusId: base.campus.id });
-    await prisma.user.update({ where: { id: account.user.id }, data: { email: "budi.mentor@gmail.com" } });
+    await prisma.user.update({ where: { id: account.user.id }, data: { email: "budi@mahasiswa.upnvj.ac.id" } });
 
     const res = await request("POST", `/admin/mentor-applications/${created.id}/approve`, {
       cookie: admin.cookie, body: { tier: "ACE", weeklyQuota: 3 },
@@ -248,7 +248,8 @@ describe("persetujuan dan penolakan (FR-36, FR-70)", () => {
   });
 
   test("pengajuan dari luar kampus menjadi mentor saat pertama kali login", async () => {
-    const created = await applyOk();
+    const res = await apply({ status: "working", company: "Gojek", jobRole: "Product Manager" });
+    const created = res.body.data as { id: string };
     await request("POST", `/admin/mentor-applications/${created.id}/approve`, {
       cookie: admin.cookie, body: { tier: "VETERAN", weeklyQuota: 2 },
     });
@@ -322,7 +323,7 @@ describe("tier dan kuota mentor (FR-70)", () => {
   test("admin mengubah tier dan kuota mentor yang sudah ada", async () => {
     const created = await applyOk();
     const account = await createUser({ campusId: base.campus.id });
-    await prisma.user.update({ where: { id: account.user.id }, data: { email: "budi.mentor@gmail.com" } });
+    await prisma.user.update({ where: { id: account.user.id }, data: { email: "budi@mahasiswa.upnvj.ac.id" } });
     await request("POST", `/admin/mentor-applications/${created.id}/approve`, {
       cookie: admin.cookie, body: { tier: "BUDDY", weeklyQuota: 1 },
     });
