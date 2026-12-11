@@ -39,7 +39,6 @@ export interface MentorChecklist {
   availability: boolean;
   topics: boolean;
   competitions: boolean;
-  meetUrl: boolean;
 }
 
 /** GET /mentors/me. */
@@ -63,6 +62,8 @@ export interface OwnMentor {
   competitions: { id: string; title: string }[];
   slots: MentorSlot[];
   checklist: MentorChecklist;
+  /** Mentor lama yang masih punya link meeting dari form pendaftaran. */
+  hasDefaultMeetUrl: boolean;
 }
 
 export const STAGE_LABEL: Record<SessionStage, string> = {
@@ -75,7 +76,6 @@ export const CHECKLIST_LABEL: Record<keyof MentorChecklist, string> = {
   availability: "Minimal satu slot kosong di masa depan",
   topics: "Topik untuk kedua sesi",
   competitions: "Lomba yang kamu bimbing",
-  meetUrl: "Link meeting default",
 };
 
 export function isMentor(user: AuthUser | null) {

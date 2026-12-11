@@ -317,8 +317,9 @@ export async function ownMentor(userId: string) {
       availability: mentor.slots.some((s) => s.startsAt > now && !s.session),
       topics: Boolean(mentor.topic1Key && mentor.topic2Key),
       competitions: mentor.competitions.length > 0,
-      meetUrl: Boolean(mentor.meetUrl),
     },
+    // Link meeting diisi per sesi saat menerima (FR-80); link lama dari form hanya jadi cadangan.
+    hasDefaultMeetUrl: Boolean(mentor.meetUrl),
     period,
   };
 }

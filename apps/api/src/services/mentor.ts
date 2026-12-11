@@ -4,7 +4,7 @@ import { prisma } from "../lib/prisma.js";
 import { conflict, notFound } from "../lib/errors.js";
 import { MAX_PHOTO_BYTES, MIME, sniffKind } from "../lib/uploads.js";
 import {
-  type ApproveInput, type MentorApplicationInput, TIME_SLOTS,
+  type ApproveInput, type MentorApplicationInput,
 } from "../schemas/mentor.js";
 import type { z } from "zod";
 import type { applicationListQuery } from "../schemas/mentor.js";
@@ -57,10 +57,6 @@ export async function createApplication(
       fields: input.fields,
       motivation: input.motivation,
       achievements: [{ title: input.achievements, evidenceUrl: input.proofLink || null }],
-      availability:
-        input.availability ||
-        `${input.days.join(", ")} · ${input.timeSlot ? TIME_SLOTS[input.timeSlot] : ""}`,
-      meetUrl: input.meetUrl,
       portfolioUrl: input.proofLink || null,
       consent: true,
     },
@@ -197,7 +193,7 @@ type Tx = Prisma.TransactionClient;
 export async function linkMentor(
   tx: Tx,
   userId: string,
-  app: { fields: string[]; motivation: string; meetUrl: string },
+  app: { fields: string[]; motivation: string; meetUrl: string | null },
   input: { tier: ApproveInput["tier"]; weeklyQuota: number; reason?: string | null },
 ) {
   await tx.userRole.upsert({
@@ -212,7 +208,7 @@ export async function linkMentor(
       userId,
       expertise: app.fields,
       bio: app.motivation,
-      meetUrl: app.meetUrl,
+      meetUrl: app.meetUrl ?? "", // link meeting diisi per sesi saat mentor menerima (FR-80)
       tier: input.tier,
       weeklyQuota: input.weeklyQuota,
       reason: input.reason ?? null,

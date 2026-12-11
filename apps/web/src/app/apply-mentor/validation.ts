@@ -2,7 +2,7 @@
 export const STEP_TITLES = [
   "Data diri",
   "Keahlian & pengalaman",
-  "Jadwal & dokumen",
+  "Dokumen & persetujuan",
 ] as const;
 
 export type Step = 1 | 2 | 3;
@@ -40,8 +40,7 @@ export const FIELD_NAME_LENGTH = { min: 2, max: 40 } as const;
 export const MIN_MOTIVATION = 50;
 const MIN_ACHIEVEMENTS = 10;
 
-export const MAX_LENGTH = { short: 100, long: 1000, url: 300, availability: 120 } as const;
-const MIN_AVAILABILITY = 5;
+export const MAX_LENGTH = { short: 100, long: 1000, url: 300 } as const;
 
 export type FileKind = "photo" | "pdf";
 
@@ -81,8 +80,6 @@ export type MentorApplication = {
   achievements: string;
   proof: File | null;
   proofLink: string;
-  availability: string;
-  meetUrl: string;
   cv: File | null;
   consent: boolean;
 };
@@ -109,8 +106,6 @@ export function createEmptyApplication(): MentorApplication {
     achievements: "",
     proof: null,
     proofLink: "",
-    availability: "",
-    meetUrl: "",
     cv: null,
     consent: false,
   };
@@ -138,14 +133,6 @@ export function parseLink(value: string): URL | null {
   } catch {
     return null;
   }
-}
-
-export function parseMeetLink(value: string): URL | null {
-  const url = parseLink(value);
-  if (!url || url.protocol !== "https:" || url.pathname.length <= 1) return null;
-  const host = url.hostname;
-  const ok = host === "meet.google.com" || host === "zoom.us" || host.endsWith(".zoom.us");
-  return ok ? url : null;
 }
 
 function isWhatsAppNumber(value: string) {
@@ -241,16 +228,6 @@ export function validateStep(step: Step, data: MentorApplication): FormErrors {
 
   if (step === 3) {
     require(
-      "availability",
-      text("availability").length >= MIN_AVAILABILITY,
-      "Tulis hari dan jam yang biasanya tersedia.",
-    );
-    require(
-      "meetUrl",
-      Boolean(parseMeetLink(data.meetUrl)),
-      "Isi tautan Google Meet atau Zoom. Contoh: https://meet.google.com/abc-defg-hij",
-    );
-    require(
       "cv",
       Boolean(data.cv || parseLink(data.proofLink)),
       "Unggah CV (PDF) atau isi tautan portofolio di langkah 2.",
@@ -265,7 +242,7 @@ const STEP_OF: Record<string, Step> = {
   status: 1, nim: 1, campusEmail: 1, campusName: 1, semester: 1, company: 1,
   jobRole: 1, fullName: 1, email: 1, whatsapp: 1, gender: 1, photo: 1,
   fields: 2, motivation: 2, achievements: 2, proof: 2, proofLink: 2,
-  availability: 3, meetUrl: 3, days: 3, timeSlot: 3, cv: 3, consent: 3,
+  cv: 3, consent: 3,
 };
 
 export function firstFieldWithError(
@@ -301,8 +278,6 @@ export function toFormData(data: MentorApplication): FormData {
   const proofLink = parseLink(data.proofLink);
   if (proofLink) put("proofLink", proofLink.href);
 
-  put("availability", data.availability);
-  put("meetUrl", parseMeetLink(data.meetUrl)?.href ?? data.meetUrl);
   put("consent", String(data.consent));
 
   if (data.photo) body.append("photo", data.photo);

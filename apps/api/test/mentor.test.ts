@@ -37,9 +37,6 @@ const fields = (overrides: Record<string, string | string[]> = {}) => ({
   motivation: MOTIVASI,
   achievements: "Juara 2 Hackathon Nasional 2025",
   proofLink: "https://linkedin.com/in/budi",
-  days: ["Sab", "Min"],
-  timeSlot: "sore",
-  meetUrl: "https://meet.google.com/abc-defg-hij",
   consent: "true",
   ...overrides,
 });
@@ -109,43 +106,22 @@ describe("pengajuan dari luar (FR-23)", () => {
     assert.ok(res.body.error.fields.jobRole);
   });
 
-  test("bidang, motivasi, dan jadwal diisi dengan batas yang sama dengan form", async () => {
-    const res = await apply({
-      fields: [], motivation: "terlalu pendek", achievements: "x", days: [], timeSlot: "tengah malam",
-    });
+  test("bidang dan motivasi diisi dengan batas yang sama dengan form", async () => {
+    const res = await apply({ fields: [], motivation: "terlalu pendek", achievements: "x" });
 
     assert.equal(res.status, 400);
-    for (const key of ["fields", "motivation", "achievements", "days", "timeSlot"]) {
+    for (const key of ["fields", "motivation", "achievements"]) {
       assert.ok(res.body.error.fields[key], key);
     }
   });
 
-  test("jadwal boleh ditulis bebas sebagai pengganti hari dan rentang waktu", async () => {
-    const { days: _days, timeSlot: _slot, ...rest } = fields({ availability: "Sen–Rab 19.00–21.00 WIB" });
-    const res = await requestForm("POST", "/mentor-applications", {
-      fields: rest, files: { cv: named(PDF(), "cv.pdf") },
-    });
+  test("form tidak lagi meminta jadwal dan link video call (PRD v0.12)", async () => {
+    const res = await apply();
 
     assert.equal(res.status, 201, JSON.stringify(res.body));
     const row = await prisma.mentorApplication.findUniqueOrThrow({ where: { id: res.body.data.id } });
-    assert.equal(row.availability, "Sen–Rab 19.00–21.00 WIB");
-  });
-
-  test("jadwal bebas yang terlalu pendek ditolak", async () => {
-    const { days: _days, timeSlot: _slot, ...rest } = fields({ availability: "Sen" });
-    const res = await requestForm("POST", "/mentor-applications", {
-      fields: rest, files: { cv: named(PDF(), "cv.pdf") },
-    });
-
-    assert.equal(res.status, 400);
-    assert.ok(res.body.error.fields.availability);
-  });
-
-  test("tautan meeting harus Google Meet atau Zoom", async () => {
-    const res = await apply({ meetUrl: "https://example.com/rapat" });
-
-    assert.equal(res.status, 400);
-    assert.ok(res.body.error.fields.meetUrl);
+    assert.equal(row.availability, null);
+    assert.equal(row.meetUrl, null);
   });
 
   test("persetujuan harus dicentang", async () => {

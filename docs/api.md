@@ -185,7 +185,7 @@ Pembelian dibuka untuk semua pengguna. Satu pengguna hanya punya satu Sesi Mento
 | POST | `/mentor-applications` | - / U | FR-23, 50 | Formulir multipart (lihat di bawah). Tanpa login, atau dengan login bagi mahasiswa UPNVJ (pengajuan terhubung ke akun). `201` `{ id, status: "PENDING" }`. Satu pengajuan menunggu per email. Berkas: `photo` (JPG/PNG, maks. 2 MB), `cv` (PDF, maks. 5 MB), `proof` (PDF, maks. 5 MB). Rate limit 60 per menit |
 | GET | `/mentors` | - | FR-24 | Hanya mentor yang sudah lengkap (topik, lomba, kuota, slot). Filter `kegiatanId`, `tier`. Kartu berisi harga, `availability` (`TERSEDIA`, `PENUH`, `JEDA`), `freeThisWeek`, `teamsGuided` |
 | GET | `/mentors/:id` | - | FR-75 | Profil lengkap: `topics`, `reason`, `competitions`, `freeSlots` |
-| GET | `/mentors/me` | M | FR-84 | Dashboard: `cards`, `requests`, `schedule`, `payouts`, `checklist` |
+| GET | `/mentors/me` | M | FR-84 | Dashboard: `cards`, `requests`, `schedule`, `payouts`, `checklist`, `hasDefaultMeetUrl` |
 | PUT | `/mentors/me/availability` | M | FR-73 | `{ weeklyQuota?, paused? }`, kuota 0 sampai 50. `paused` menutup penerimaan permintaan |
 | PUT | `/mentors/me/topics` | M | FR-81 | `{ topic1: { key, note? }, topic2: { key, note? } }`. Key: `KENALAN_BRAINSTORM`, `REVIEW_PROPOSAL`, `REVIEW_DECK`, `REVIEW_DESAIN`, `LATIHAN_PRESENTASI`, `KONSULTASI_BEBAS` |
 | PUT | `/mentors/me/competitions` | M | FR-65 | `{ kegiatanIds }` menggantikan daftar lomba yang dikuasai |
@@ -270,7 +270,7 @@ Email dikirim lewat Brevo bila `BREVO_API_KEY` terisi, dengan pengirim dari `MAI
 
 ### Formulir pendaftaran mentor
 
-Nama field sama dengan form FE (`apply-mentor/validation.ts`). Field berulang (`fields`, `days`) dikirim sebagai kunci berulang.
+Nama field sama dengan form FE (`apply-mentor/validation.ts`). Field berulang (`fields`) dikirim sebagai kunci berulang.
 
 | Field | Aturan |
 |---|---|
@@ -286,10 +286,9 @@ Nama field sama dengan form FE (`apply-mentor/validation.ts`). Field berulang (`
 | `motivation` | Minimal 50, maks. 1000 karakter |
 | `achievements` | Minimal 10, maks. 1000 karakter |
 | `proofLink` | Tautan `http`/`https`. Boleh menggantikan berkas bukti dan CV (dipakai juga sebagai portofolio) |
-| `days` | Minimal satu: `Sen`, `Sel`, `Rab`, `Kam`, `Jum`, `Sab`, `Min` |
-| `timeSlot` | `pagi`, `siang`, `sore`, `malam` |
-| `meetUrl` | Tautan Google Meet (`https://meet.google.com/…`) atau Zoom |
 | `consent` | Harus `true` |
+
+Sejak PRD v0.12 form tidak lagi meminta jadwal (`availability`, `days`, `timeSlot`) dan link video call (`meetUrl`). Jadwal diatur mentor di Dashboard Mentor (FR-73), dan link meeting diisi per sesi saat mentor menerima permintaan (FR-80). Field lama yang masih dikirim klien diabaikan.
 
 Jenis berkas dicek dari isinya (tanda awal PDF, PNG, atau JPEG), bukan dari nama atau tipe yang dikirim klien. Berkas disimpan di Postgres (tabel `MentorFile`, kolom BYTEA), jadi tetap ada setelah deploy ulang. Berkas tidak pernah dilayani publik; hanya admin yang bisa mengunduh lewat route admin.
 
