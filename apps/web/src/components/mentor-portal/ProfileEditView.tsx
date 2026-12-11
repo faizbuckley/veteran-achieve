@@ -300,6 +300,20 @@ function ProfileForm({ profile, onSaved }: { profile: MentorProfile; onSaved: ()
             </div>
             <ErrorText>{errors.expertise ?? customError}</ErrorText>
           </div>
+
+          {/* TODO: Connect to backend API when available (unggah CV atau portofolio mentor). */}
+          <button
+            type="button"
+            onClick={() => showToast("Unggah CV atau portofolio belum tersedia di server.")}
+            className="flex items-center gap-3 rounded-xl border border-dashed border-[#f5b8c6] bg-[#fdf0f3]/70 p-4 text-left outline-none transition hover:bg-[#fdf0f3] focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img alt="" src="/img/mentor/upload.svg" width={40} height={40} className="size-10 shrink-0 rounded-lg bg-white p-2" />
+            <span className="flex min-w-0 flex-col">
+              <span className="text-base leading-6 font-semibold text-[#1c1316]">Unggah CV atau portofolio</span>
+              <span className="text-xs leading-4 font-medium text-[#7d6a70]">PDF, maks. 5 MB. Tarik file ke sini atau klik.</span>
+            </span>
+          </button>
         </section>
 
         <aside aria-labelledby="judul-tier" className={cn(CARD, "flex w-full flex-col gap-3 p-5 lg:w-[340px] lg:shrink-0")}>
@@ -312,7 +326,9 @@ function ProfileForm({ profile, onSaved }: { profile: MentorProfile; onSaved: ()
           {profile.reason?.trim() && (
             <p className="text-sm leading-5 text-[#5c4b50]">Alasan tier (publik): “{profile.reason.trim()}”</p>
           )}
-          <p className="text-xs leading-4 font-medium text-[#7d6a70]">Tier dan harga hanya bisa diubah admin.</p>
+          <p className="text-xs leading-4 font-medium text-[#7d6a70]">
+            Ingin naik tier? Tambahkan bukti prestasi baru; admin akan meninjau.
+          </p>
         </aside>
       </div>
 

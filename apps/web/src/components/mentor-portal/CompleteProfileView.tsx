@@ -23,13 +23,13 @@ function items(checklist: MentorChecklist, bankComplete: boolean): Item[] {
   return [
     { key: "quota", label: "Kapasitas mingguan", href: "/mentor/ketersediaan#judul-kapasitas", done: checklist.weeklyQuota },
     { key: "slot", label: "Jadwal ketersediaan", href: "/mentor/ketersediaan", done: checklist.availability },
-    { key: "topic", label: "Topik Sesi 1 dan 2", href: "/mentor/ketersediaan#judul-topik", done: checklist.topics },
-    { key: "meet", label: "Link video call", href: "/mentor/profil", done: checklist.meetUrl },
+    { key: "topic", label: "Topik Sesi Ideate dan Review", href: "/mentor/ketersediaan#judul-topik", done: checklist.topics },
+    { key: "meet", label: "Link video call", href: "/mentor/profil#judul-rekening", done: checklist.meetUrl },
     { key: "comp", label: "Lomba yang dikuasai", href: "/mentor/lomba", done: checklist.competitions },
     {
       key: "bank",
       label: "Rekening untuk honor",
-      href: "/mentor/profil",
+      href: "/mentor/profil#judul-rekening",
       done: bankComplete,
       note: "Dibutuhkan untuk transfer honor. Tidak memengaruhi tampil di Cari Mentor.",
     },
@@ -82,7 +82,7 @@ function Checklist({ mentor }: { mentor: OwnMentor }) {
             </ul>
             <div>
               <Link href="/mentor" className={cn(BUTTON.primary, "min-h-10 px-4 text-sm")}>
-                Buka dashboard
+                Simpan dan buka dashboard
               </Link>
             </div>
           </section>

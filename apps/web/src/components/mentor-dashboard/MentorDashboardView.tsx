@@ -3,27 +3,28 @@
 import Link from "next/link";
 import { useState } from "react";
 import { showToast, Toaster } from "@/components/profile/Toast";
+import { AcceptDialog, ProposeDialog, RejectDialog } from "@/components/mentor-portal/RequestDialogs";
+import { QueryBoundary } from "@/components/mentor-portal/parts";
 import { reloadMentor, useNow } from "@/hooks/useMentorDashboard";
+import { useMentorQuery } from "@/hooks/useMentorQuery";
 import {
   CHECKLIST_LABEL,
+  DAY,
   STAGE_LABEL,
-  acceptRequest,
-  cancelSession,
   completeSession,
   formatDeadline,
   formatRemaining,
   formatRupiah,
   formatSlotRange,
-  proposeTime,
   weekStart,
-  DAY,
   type MentorChecklist,
-  type MentorRequest,
-  type MentorScheduleItem,
   type OwnMentor,
 } from "@/lib/mentor-dashboard";
+import { rescheduleSession } from "@/lib/mentor-calendar";
 import { TIER_LABEL, formatRating, formatSlot } from "@/lib/mentors";
+import { getHistory, getPortalRequests, type PortalRequest } from "@/lib/mentor-portal";
 import { cn } from "@/lib/utils";
+import { BuyerSessions, CancelReasonDialog } from "./BuyerSessions";
 import {
   AcceptanceToggle,
   BUTTON,
@@ -33,7 +34,6 @@ import {
   CARD,
   EmptyState,
   H4,
-  MentorDialog,
   MentorGate,
   MentorHeading,
   StatCard,
@@ -50,11 +50,15 @@ export function MentorDashboardView() {
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
+const waiting = (item: PortalRequest) => item.state === "MENUNGGU_MENTOR" || item.state === "USULAN_WAKTU";
+
 function Dashboard({ data }: { data: OwnMentor }) {
   const now = useNow();
   const { cards } = data;
   const missing = (Object.keys(data.checklist) as (keyof MentorChecklist)[]).filter((key) => !data.checklist[key]);
-  const firstRequest = data.requests[0];
+  const requestsQuery = useMentorQuery(getPortalRequests);
+  const historyQuery = useMentorQuery(getHistory);
+  const firstRequest = requestsQuery.state.status === "ready" ? requestsQuery.state.data.find(waiting) : undefined;
 
   return (
     <>
@@ -80,20 +84,15 @@ function Dashboard({ data }: { data: OwnMentor }) {
           Notifikasi mentor
         </Link>
         {missing.length > 0 && (
-          <Link href="/mentor/lengkapi-profil" className={BUTTON_SM.secondary}>
+          <Link
+            href="/mentor/lengkapi-profil"
+            title={`Belum lengkap: ${missing.map((key) => CHECKLIST_LABEL[key].toLowerCase()).join(", ")}`}
+            className={BUTTON_SM.secondary}
+          >
             Buka checklist profil
           </Link>
         )}
       </div>
-
-      {missing.length > 0 && (
-        <section className="flex flex-col gap-1 rounded-2xl border border-[#ebc55c] bg-[#fff6db] p-4">
-          <p className="text-sm leading-5 font-semibold text-[#6b4b00]">Profilmu belum tampil di Cari Mentor</p>
-          <p className="text-sm leading-5 text-[#6b4b00]">
-            Lengkapi dulu: {missing.map((key) => CHECKLIST_LABEL[key].toLowerCase()).join(", ")}.
-          </p>
-        </section>
-      )}
 
       <AcceptanceToggle paused={data.paused} />
 
@@ -124,36 +123,65 @@ function Dashboard({ data }: { data: OwnMentor }) {
         />
       </section>
 
-      {firstRequest && <BuyerNote note={firstRequest.buyerNote} updatedAt={firstRequest.buyerNoteUpdatedAt} />}
+      {firstRequest && (
+        <BuyerNote author={firstName(firstRequest.buyerName)} note={firstRequest.buyerNote} updatedAt={firstRequest.buyerNoteUpdatedAt} />
+      )}
 
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-        <section id="permintaan" aria-labelledby="judul-permintaan" className="flex min-w-0 flex-1 scroll-mt-6 flex-col gap-3">
-          <h2 id="judul-permintaan" className={H4}>
-            Permintaan menunggu
-          </h2>
-          {data.requests.length === 0 ? (
-            <EmptyState
-              title="Belum ada permintaan baru"
-              body={
-                data.paused
-                  ? "Jeda hanya menutup pembelian baru. Pembeli aktif tetap dapat memesan sesi berikutnya."
-                  : "Permintaan muncul di sini saat tim memilih slotmu. Buka lebih banyak slot agar mudah ditemukan."
-              }
-              action={
-                <Link href="/mentor/ketersediaan" className={BUTTON.secondary}>
-                  Atur ketersediaan
-                </Link>
-              }
+      <QueryBoundary query={requestsQuery}>
+        {(requests) => (
+          <>
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+              <section id="permintaan" aria-labelledby="judul-permintaan" className="flex min-w-0 flex-1 scroll-mt-6 flex-col gap-3">
+                <h2 id="judul-permintaan" className={H4}>
+                  Permintaan menunggu
+                </h2>
+                {requests.filter(waiting).length === 0 ? (
+                  <EmptyState
+                    title="Belum ada permintaan baru"
+                    body={
+                      data.paused
+                        ? "Jeda hanya menutup pembelian baru. Pembeli aktif tetap dapat memesan sesi berikutnya."
+                        : "Permintaan muncul di sini saat tim memilih slotmu. Buka lebih banyak slot agar mudah ditemukan."
+                    }
+                    action={
+                      <Link href="/mentor/ketersediaan" className={BUTTON.secondary}>
+                        Atur ketersediaan
+                      </Link>
+                    }
+                  />
+                ) : (
+                  requests
+                    .filter(waiting)
+                    .map((item) => <RequestCard key={item.id} item={item} data={data} reload={requestsQuery.reload} />)
+                )}
+              </section>
+
+              <UpcomingSessions requests={requests} />
+            </div>
+
+            <QueryBoundary query={historyQuery}>
+              {(history) => (
+                <BuyerSessions
+                  requests={requests}
+                  history={history}
+                  reload={() => {
+                    requestsQuery.reload();
+                    historyQuery.reload();
+                  }}
+                />
+              )}
+            </QueryBoundary>
+
+            <WeekSchedule
+              requests={requests}
+              reload={() => {
+                requestsQuery.reload();
+                historyQuery.reload();
+              }}
             />
-          ) : (
-            data.requests.map((item) => <RequestCard key={item.id} item={item} data={data} />)
-          )}
-        </section>
-
-        <UpcomingSessions schedule={data.schedule} />
-      </div>
-
-      <WeekSchedule schedule={data.schedule} />
+          </>
+        )}
+      </QueryBoundary>
     </>
   );
 }
@@ -161,26 +189,24 @@ function Dashboard({ data }: { data: OwnMentor }) {
 type Action = "terima" | "usul" | "tolak" | null;
 
 /** Satu permintaan sesi dari tim. */
-function RequestCard({ item, data }: { item: MentorRequest; data: OwnMentor }) {
+function RequestCard({ item, data, reload }: { item: PortalRequest; data: OwnMentor; reload: () => void }) {
   const [dialog, setDialog] = useState<Action>(null);
-  const waiting = item.state === "MENUNGGU_MENTOR";
-  const proposed = item.proposedSlotId ? data.slots.find((s) => s.id === item.proposedSlotId) : null;
+  const isWaiting = item.state === "MENUNGGU_MENTOR";
+  const close = () => setDialog(null);
 
   return (
     <article className={cn(CARD, "flex flex-col gap-2.5 p-5")}>
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5 text-sm leading-5">
-          <p className="font-semibold text-[#1c1316]">{item.buyerName}</p>
+          <p className="font-semibold text-[#1c1316]">{[item.teamName, item.competitionTitle].filter(Boolean).join(" · ")}</p>
           <p className="text-[#5c4b50]">
             {STAGE_LABEL[item.stage]} · {formatSlot(item.slot.startsAt)} WIB
           </p>
         </div>
-        <Badge tone="warn">{waiting ? "Menunggu kamu" : "Menunggu tim"}</Badge>
+        <Badge tone="warn">{isWaiting ? "Menunggu kamu" : "Menunggu tim"}</Badge>
       </div>
-      {item.buyerNote?.trim() && (
-        <p className="text-sm leading-5 text-[#5c4b50]">Catatan tim: “{item.buyerNote.trim()}”</p>
-      )}
-      {waiting ? (
+      {item.buyerNote?.trim() && <p className="text-sm leading-5 text-[#5c4b50]">Catatan tim: “{item.buyerNote.trim()}”</p>}
+      {isWaiting ? (
         <>
           {item.respondBy && (
             <p className="text-xs leading-4 font-medium text-[#7d6a70]">
@@ -201,204 +227,25 @@ function RequestCard({ item, data }: { item: MentorRequest; data: OwnMentor }) {
         </>
       ) : (
         <p className="text-xs leading-4 font-medium text-[#7d6a70]">
-          Kamu mengusulkan {proposed ? `${formatSlot(proposed.startsAt)} WIB` : "waktu lain"}.
+          Kamu mengusulkan {item.proposedStartsAt ? `${formatSlot(item.proposedStartsAt)} WIB` : "waktu lain"}.
           {item.respondBy && ` Tim perlu menjawab sebelum ${formatDeadline(item.respondBy)}.`}
         </p>
       )}
 
-      {dialog === "terima" && <AcceptDialog item={item} hasDefaultLink={data.checklist.meetUrl} onClose={() => setDialog(null)} />}
-      {dialog === "usul" && <ProposeDialog item={item} data={data} onClose={() => setDialog(null)} />}
-      {dialog === "tolak" && <RejectDialog item={item} onClose={() => setDialog(null)} />}
+      {dialog === "terima" && <AcceptDialog item={item} hasDefaultLink={data.checklist.meetUrl} onClose={close} onDone={reload} />}
+      {dialog === "usul" && <ProposeDialog item={item} mentor={data} onClose={close} onDone={reload} />}
+      {dialog === "tolak" && <RejectDialog item={item} onClose={close} onDone={reload} />}
     </article>
   );
 }
 
-function useAction(onClose: () => void) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  async function run(action: () => Promise<unknown>, success: string) {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      await reloadMentor();
-      showToast(success);
-      onClose();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Belum berhasil. Coba lagi.");
-      setBusy(false);
-    }
-  }
-  return { busy, error, run };
-}
-
-function ErrorText({ children }: { children: string | null }) {
-  return children ? (
-    <p role="alert" className="text-sm leading-5 font-medium text-[#b42318]">
-      {children}
-    </p>
-  ) : null;
-}
-
-const isMeetLink = (value: string) => {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && url.pathname.length > 1;
-  } catch {
-    return false;
-  }
-};
-
-function AcceptDialog({ item, hasDefaultLink, onClose }: { item: MentorRequest; hasDefaultLink: boolean; onClose: () => void }) {
-  const { busy, error, run } = useAction(onClose);
-  const [link, setLink] = useState("");
-  const trimmed = link.trim();
-  const invalid = trimmed !== "" && !isMeetLink(trimmed);
-  const missing = !hasDefaultLink && trimmed === "";
-
-  return (
-    <MentorDialog
-      title="Terima permintaan"
-      description={`${item.buyerName} · ${STAGE_LABEL[item.stage]} · ${formatSlotRange(item.slot)}`}
-      onClose={onClose}
-      actions={
-        <>
-          <button type="button" onClick={onClose} className={BUTTON.ghost}>
-            Batal
-          </button>
-          <button
-            type="button"
-            disabled={busy || invalid || missing}
-            onClick={() => void run(() => acceptRequest(item.id, trimmed || undefined), "Sesi terkonfirmasi. Link meeting dibagikan ke tim.")}
-            className={cn(BUTTON.primary, "disabled:pointer-events-none disabled:opacity-50")}
-          >
-            {busy ? "Menyimpan…" : "Terima sesi"}
-          </button>
-        </>
-      }
-    >
-      <BuyerNote note={item.buyerNote} updatedAt={item.buyerNoteUpdatedAt} />
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm leading-5 font-semibold">
-          Link meeting{!hasDefaultLink && <span className="text-[#b42318]"> *</span>}
-        </span>
-        <input
-          type="url"
-          value={link}
-          onChange={(e) => setLink(e.target.value)}
-          placeholder="https://meet.google.com/…"
-          aria-invalid={invalid}
-          className="min-h-12 rounded-xl border border-[#eadfe2] bg-white px-4 text-sm outline-none focus-visible:border-[#9b1b3d] focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/20 aria-invalid:border-[#b42318]"
-        />
-        <span className="text-xs leading-4 text-[#7d6a70]">
-          {invalid
-            ? "Tautan belum benar. Contoh: https://meet.google.com/abc-defg-hij"
-            : hasDefaultLink
-              ? "Kosongkan untuk memakai link meeting di profilmu. Link dibagikan setelah sesi dikonfirmasi."
-              : "Link meeting dibagikan kepada pembeli setelah sesi dikonfirmasi."}
-        </span>
-      </label>
-      <ErrorText>{error}</ErrorText>
-    </MentorDialog>
-  );
-}
-
-function ProposeDialog({ item, data, onClose }: { item: MentorRequest; data: OwnMentor; onClose: () => void }) {
-  const { busy, error, run } = useAction(onClose);
-  const now = useNow();
-  const taken = new Set(data.requests.map((r) => r.proposedSlotId).filter(Boolean));
-  const options = data.slots.filter(
-    (s) => !s.booked && !taken.has(s.id) && new Date(s.startsAt).getTime() > now && s.startsAt !== item.slot.startsAt,
-  );
-  const [choice, setChoice] = useState<string | null>(null);
-
-  return (
-    <MentorDialog
-      title="Usulkan waktu lain"
-      description={`${item.buyerName} meminta ${formatSlot(item.slot.startsAt)} WIB. Pilih slot terbukamu sebagai usulan; tim bisa menerima atau memilih waktu lain.`}
-      onClose={onClose}
-      actions={
-        <>
-          <button type="button" onClick={onClose} className={BUTTON.ghost}>
-            Batal
-          </button>
-          <button
-            type="button"
-            disabled={busy || !choice}
-            onClick={() => void run(() => proposeTime(item.id, choice!), "Usulan waktu terkirim ke tim.")}
-            className={cn(BUTTON.primary, "disabled:pointer-events-none disabled:opacity-50")}
-          >
-            {busy ? "Mengirim…" : "Kirim usulan"}
-          </button>
-        </>
-      }
-    >
-      {options.length === 0 ? (
-        <p className="text-sm leading-5 text-[#5c4b50]">
-          Belum ada slot kosong lain.{" "}
-          <Link href="/mentor/ketersediaan" className="font-semibold text-[#9b1b3d] underline-offset-2 hover:underline">
-            Buka slot baru
-          </Link>{" "}
-          dulu, lalu kirim usulan.
-        </p>
-      ) : (
-        <div role="radiogroup" aria-label="Slot usulan" className="flex flex-wrap gap-2">
-          {options.map((slot) => (
-            <button
-              key={slot.id}
-              type="button"
-              role="radio"
-              aria-checked={choice === slot.id}
-              onClick={() => setChoice(slot.id)}
-              className={cn(
-                "min-h-10 rounded-full border px-3.5 text-sm font-medium outline-none transition focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/30",
-                choice === slot.id
-                  ? "border-[#9b1b3d] bg-[#fdf0f3] text-[#7a1530]"
-                  : "border-[#eadfe2] bg-white text-[#5c4b50] hover:border-[#9b1b3d]/50",
-              )}
-            >
-              {formatSlot(slot.startsAt)}
-            </button>
-          ))}
-        </div>
-      )}
-      <ErrorText>{error}</ErrorText>
-    </MentorDialog>
-  );
-}
-
-/** Tolak permintaan dengan alasan. */
-function RejectDialog({ item, onClose }: { item: MentorRequest; onClose: () => void }) {
-  const { busy, error, run } = useAction(onClose);
-  return (
-    <MentorDialog
-      title="Tolak permintaan"
-      description={`${item.buyerName} · ${STAGE_LABEL[item.stage]} · ${formatSlot(item.slot.startsAt)} WIB. Jatah sesi tim dikembalikan dan slotnya dibuka lagi.`}
-      onClose={onClose}
-      actions={
-        <>
-          <button type="button" onClick={onClose} className={BUTTON.ghost}>
-            Batal
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void run(() => cancelSession(item.id), "Permintaan ditolak. Tim sudah diberi tahu.")}
-            className={cn(BUTTON.primary, "disabled:pointer-events-none disabled:opacity-50")}
-          >
-            {busy ? "Memproses…" : "Tolak permintaan"}
-          </button>
-        </>
-      }
-    >
-      <ErrorText>{error}</ErrorText>
-    </MentorDialog>
-  );
-}
-
 /** Sesi terdekat yang sudah terkonfirmasi. */
-function UpcomingSessions({ schedule }: { schedule: MentorScheduleItem[] }) {
+function UpcomingSessions({ requests }: { requests: PortalRequest[] }) {
+  const now = useNow();
   const [all, setAll] = useState(false);
+  const schedule = requests
+    .filter((r) => r.state === "TERKONFIRMASI" && new Date(r.slot.endsAt).getTime() > now)
+    .sort((a, b) => new Date(a.slot.startsAt).getTime() - new Date(b.slot.startsAt).getTime());
   const shown = all ? schedule : schedule.slice(0, 3);
   return (
     <section aria-labelledby="judul-mendatang" className={cn(CARD, "flex w-full flex-col p-5 lg:w-95 lg:shrink-0")}>
@@ -414,7 +261,7 @@ function UpcomingSessions({ schedule }: { schedule: MentorScheduleItem[] }) {
               <div className="flex min-w-0 flex-col gap-0.5 text-sm leading-5">
                 <p className="font-semibold text-[#1c1316]">{formatSlot(s.slot.startsAt)} WIB</p>
                 <p className="text-[#5c4b50]">
-                  {s.buyerName} · {STAGE_LABEL[s.stage]}
+                  {s.teamName} · {STAGE_LABEL[s.stage]}
                 </p>
               </div>
               <Badge>Terkonfirmasi</Badge>
@@ -431,44 +278,24 @@ function UpcomingSessions({ schedule }: { schedule: MentorScheduleItem[] }) {
   );
 }
 
-function WeekSchedule({ schedule }: { schedule: MentorScheduleItem[] }) {
+function WeekSchedule({ requests, reload }: { requests: PortalRequest[]; reload: () => void }) {
   const now = useNow();
   const start = weekStart(now);
-  const thisWeek = schedule.filter((s) => {
-    const t = new Date(s.slot.startsAt).getTime();
-    return t >= start && t < start + 7 * DAY;
-  });
-
-  return (
-    <section aria-labelledby="judul-minggu-ini" className={cn(CARD, "flex flex-col gap-2 p-4")}>
-      <h2 id="judul-minggu-ini" className={H4}>
-        Jadwal sesi minggu ini
-      </h2>
-      {thisWeek.length === 0 ? (
-        <p className="text-sm leading-5 text-[#5c4b50]">Belum ada sesi terkonfirmasi minggu ini.</p>
-      ) : (
-        <ul className="flex flex-col divide-y divide-[#eadfe2]">
-          {thisWeek.map((s) => (
-            <ScheduleRow key={s.id} item={s} ended={new Date(s.slot.endsAt).getTime() <= now} />
-          ))}
-        </ul>
-      )}
-      <p className="text-sm leading-5 text-[#5c4b50]">
-        Jika mentor belum menandai sesi dan tidak ada laporan CS, sesi otomatis Selesai 48 jam setelah jadwal.
-      </p>
-    </section>
-  );
-}
-
-function ScheduleRow({ item, ended }: { item: MentorScheduleItem; ended: boolean }) {
-  const [confirmCancel, setConfirmCancel] = useState(false);
+  const thisWeek = requests
+    .filter((r) => {
+      const t = new Date(r.slot.startsAt).getTime();
+      return r.state === "TERKONFIRMASI" && t >= start && t < start + 7 * DAY;
+    })
+    .sort((a, b) => new Date(a.slot.startsAt).getTime() - new Date(b.slot.startsAt).getTime());
+  const unmarkedIdea = thisWeek.find((s) => s.stage === "IDE" && new Date(s.slot.endsAt).getTime() <= now);
   const [busy, setBusy] = useState(false);
 
-  async function mark(attended: boolean) {
+  async function mark(item: PortalRequest, attended: boolean) {
     setBusy(true);
     try {
       await completeSession(item.id, attended);
       await reloadMentor();
+      reload();
       showToast(attended ? "Sesi ditandai selesai." : "Sesi ditandai: pembeli tidak hadir.");
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Sesi belum bisa ditandai.");
@@ -478,53 +305,100 @@ function ScheduleRow({ item, ended }: { item: MentorScheduleItem; ended: boolean
   }
 
   return (
+    <section aria-labelledby="judul-minggu-ini" className={cn(CARD, "flex flex-col gap-3 p-4")}>
+      <h2 id="judul-minggu-ini" className={H4}>
+        Jadwal sesi minggu ini
+      </h2>
+      {unmarkedIdea && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-base leading-6 font-semibold text-[#1c1316]">Sesi Ideate belum ditandai</p>
+          <button type="button" disabled={busy} onClick={() => void mark(unmarkedIdea, true)} className={BUTTON_SM.secondary}>
+            Tandai Sesi Ideate selesai
+          </button>
+        </div>
+      )}
+      {thisWeek.length === 0 ? (
+        <p className="text-sm leading-5 text-[#5c4b50]">Belum ada sesi terkonfirmasi minggu ini.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-[#eadfe2]">
+          {thisWeek.map((s) => (
+            <ScheduleRow
+              key={s.id}
+              item={s}
+              ended={new Date(s.slot.endsAt).getTime() <= now}
+              busy={busy}
+              onMark={(attended) => void mark(s, attended)}
+              reload={reload}
+            />
+          ))}
+        </ul>
+      )}
+      <div>
+        <Link href="/mentor/honor" className={BUTTON_SM.secondary}>
+          Buka rekap honor
+        </Link>
+      </div>
+      <p className="text-sm leading-5 text-[#7d6a70]">
+        Jika mentor belum menandai sesi dan tidak ada laporan CS, sesi otomatis Selesai 48 jam setelah jadwal.
+      </p>
+    </section>
+  );
+}
+
+function ScheduleRow({
+  item,
+  ended,
+  busy,
+  onMark,
+  reload,
+}: {
+  item: PortalRequest;
+  ended: boolean;
+  busy: boolean;
+  onMark: (attended: boolean) => void;
+  reload: () => void;
+}) {
+  const [cancelling, setCancelling] = useState(false);
+  const [rescheduling, setRescheduling] = useState(false);
+
+  // TODO: Connect to backend API when available (jadwal ulang karena mentor berhalangan).
+  async function reschedule() {
+    setRescheduling(true);
+    try {
+      await rescheduleSession(item.id);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Belum berhasil. Coba lagi.");
+    } finally {
+      setRescheduling(false);
+    }
+  }
+
+  return (
     <li className="flex flex-col gap-2 py-3">
-      <p className="text-base leading-6 font-semibold text-[#1c1316]">{item.buyerName}</p>
+      <p className="text-sm leading-5 text-[#7d6a70]">
+        {firstName(item.buyerName)}
+        {item.buyerFaculty && ` · ${item.buyerFaculty}`}
+      </p>
       <p className="text-sm leading-5 text-[#5c4b50]">
         {STAGE_LABEL[item.stage]} · {formatSlotRange(item.slot)}
       </p>
-      <p className="text-base leading-6 font-semibold text-[#1c1316]">Terkonfirmasi</p>
+      <p className="text-base leading-6 font-semibold text-[#1c1316]">{ended ? "Perlu ditandai" : "Terkonfirmasi"}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" disabled={!ended || busy} onClick={() => void mark(true)} className={BUTTON_SM.primary}>
+        <button type="button" disabled={!ended || busy} onClick={() => onMark(true)} className={BUTTON_SM.primary}>
           Tandai selesai
         </button>
-        <button type="button" disabled={!ended || busy} onClick={() => void mark(false)} className={BUTTON_SM.secondary}>
+        <button type="button" disabled={!ended || busy} onClick={() => onMark(false)} className={BUTTON_SM.secondary}>
           Pembeli tidak hadir
         </button>
-        <button type="button" disabled={busy} onClick={() => setConfirmCancel(true)} className={BUTTON_SM.secondary}>
+        <button type="button" disabled={ended || busy || rescheduling} onClick={() => void reschedule()} className={BUTTON_SM.secondary}>
+          Berhalangan, jadwalkan ulang
+        </button>
+        <button type="button" disabled={busy} onClick={() => setCancelling(true)} className={BUTTON_SM.secondary}>
           Batalkan sesi
         </button>
       </div>
       {!ended && <p className="text-xs leading-4 text-[#7d6a70]">Tandai selesai aktif setelah sesi berakhir.</p>}
-      {confirmCancel && <CancelDialog item={item} onClose={() => setConfirmCancel(false)} />}
+      {cancelling && <CancelReasonDialog item={item} onClose={() => setCancelling(false)} onDone={reload} />}
     </li>
-  );
-}
-
-function CancelDialog({ item, onClose }: { item: MentorScheduleItem; onClose: () => void }) {
-  const { busy, error, run } = useAction(onClose);
-  return (
-    <MentorDialog
-      title="Batalkan sesi?"
-      description={`${item.buyerName} · ${STAGE_LABEL[item.stage]} · ${formatSlotRange(item.slot)}. Jatah sesi kembali ke tim dan mereka diberi tahu.`}
-      onClose={onClose}
-      actions={
-        <>
-          <button type="button" onClick={onClose} className={BUTTON.ghost}>
-            Kembali
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void run(() => cancelSession(item.id), "Sesi dibatalkan. Tim sudah diberi tahu.")}
-            className={cn(BUTTON.primary, "disabled:pointer-events-none disabled:opacity-50")}
-          >
-            {busy ? "Memproses…" : "Batalkan sesi"}
-          </button>
-        </>
-      }
-    >
-      <ErrorText>{error}</ErrorText>
-    </MentorDialog>
   );
 }
