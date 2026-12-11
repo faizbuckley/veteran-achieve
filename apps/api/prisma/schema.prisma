@@ -577,6 +577,16 @@ model Mentor {
   competitions MentorCompetition[]
   mentorings   Mentoring[]
   payouts      MentorPayout[]
+  calendar     MentorCalendar?
+}
+
+// Google Calendar mentor untuk membuat link Meet otomatis (FR-26). Refresh token disimpan terenkripsi.
+model MentorCalendar {
+  mentorId     String   @id
+  mentor       Mentor   @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+  googleEmail  String
+  refreshToken String // AES-256-GCM, kunci dari CALENDAR_TOKEN_KEY atau JWT_SECRET
+  connectedAt  DateTime @default(now())
 }
 
 model MentorSlot {
@@ -591,29 +601,30 @@ model MentorSlot {
 }
 
 model MentoringSession {
-  id             String         @id @default(cuid())
-  mentoringId    String
-  mentoring      Mentoring      @relation(fields: [mentoringId], references: [id], onDelete: Cascade)
-  stage          MentoringStage
-  slotId         String         @unique // satu slot hanya satu sesi
-  slot           MentorSlot     @relation(fields: [slotId], references: [id])
-  proposedSlotId String? // usulan waktu lain dari mentor (FR-80)
-  mentorId       String
-  mentor         Mentor         @relation(fields: [mentorId], references: [id])
-  bookedById     String // pembeli
-  bookedBy       User           @relation(fields: [bookedById], references: [id])
-  state          SessionState   @default(MENUNGGU_MENTOR)
-  requestedAt    DateTime       @default(now())
-  respondBy      DateTime? // batas respons mentor atau pembeli, 24 jam (FR-80)
-  meetUrl        String? // link meeting dari mentor (FR-26)
-  completedAt    DateTime?
-  honor          Int? // honor mentor untuk sesi ini (FR-67)
-  payoutId       String?
-  payout         MentorPayout?  @relation(fields: [payoutId], references: [id])
-  rating         Int? // 1-5, sekali per sesi (FR-27)
-  review         String?
-  reviewedAt     DateTime?
-  createdAt      DateTime       @default(now())
+  id              String         @id @default(cuid())
+  mentoringId     String
+  mentoring       Mentoring      @relation(fields: [mentoringId], references: [id], onDelete: Cascade)
+  stage           MentoringStage
+  slotId          String         @unique // satu slot hanya satu sesi
+  slot            MentorSlot     @relation(fields: [slotId], references: [id])
+  proposedSlotId  String? // usulan waktu lain dari mentor (FR-80)
+  mentorId        String
+  mentor          Mentor         @relation(fields: [mentorId], references: [id])
+  bookedById      String // pembeli
+  bookedBy        User           @relation(fields: [bookedById], references: [id])
+  state           SessionState   @default(MENUNGGU_MENTOR)
+  requestedAt     DateTime       @default(now())
+  respondBy       DateTime? // batas respons mentor atau pembeli, 24 jam (FR-80)
+  meetUrl         String? // link meeting dari mentor (FR-26)
+  calendarEventId String? // event Google Calendar mentor bila link dibuat otomatis (FR-26)
+  completedAt     DateTime?
+  honor           Int? // honor mentor untuk sesi ini (FR-67)
+  payoutId        String?
+  payout          MentorPayout?  @relation(fields: [payoutId], references: [id])
+  rating          Int? // 1-5, sekali per sesi (FR-27)
+  review          String?
+  reviewedAt      DateTime?
+  createdAt       DateTime       @default(now())
 
   @@unique([mentoringId, stage])
   @@index([bookedById])
