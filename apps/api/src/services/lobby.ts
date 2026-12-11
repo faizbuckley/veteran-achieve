@@ -8,9 +8,9 @@ import {
 import { publicWhere } from "./kegiatan.js";
 import {
   admit, disband, findBlocker, inTransaction, type LockedLobby, lockLobby, lockUser,
-  markLooking, removeMember,
+  markLooking, minTeam, removeMember, statusFor,
 } from "./lobby-core.js";
-import type { CreateLobbyInput } from "../schemas/lobby.js";
+import { KICK_LABEL, type CreateLobbyInput, type KickInput, type LobbyUpdateInput } from "../schemas/lobby.js";
 import { notify } from "./notify.js";
 import { resolveTrack } from "./tracks.js";
 
@@ -77,13 +77,72 @@ async function requireRoom(tx: Tx, userId: string, kegiatanId: string) {
   }
 }
 
-// Deskripsi tim: hanya host, dan hanya selama tim belum terkunci atau bubar.
-export const updateDescription = (lobbyId: string, hostId: string, description: string) =>
+// FR-93: host mengubah lobby. Nama dan deskripsi bebas selama belum bubar (termasuk Terkunci);
+// kapasitas dan role slot kosong hanya sebelum Terkunci, tidak boleh di bawah jumlah anggota.
+export const updateLobby = (lobbyId: string, hostId: string, input: LobbyUpdateInput) =>
   inTransaction(async (tx) => {
     const lobby = await lockLobby(tx, lobbyId);
     assertHost(lobby, hostId);
-    assertActive(lobby);
-    await tx.lobby.update({ where: { id: lobbyId }, data: { description } });
+    if (lobby.status === "DISBANDED") throw conflict("Lobby sudah bubar");
+
+    const changes: string[] = [];
+    const data: Prisma.LobbyUpdateInput = {};
+    if (input.teamName !== undefined && input.teamName !== lobby.teamName) {
+      data.teamName = input.teamName;
+      changes.push(`nama tim menjadi "${input.teamName}"`);
+    }
+    if (input.description !== undefined && input.description !== lobby.description) {
+      data.description = input.description;
+      changes.push("deskripsi");
+    }
+
+    const sameRoles = (a: string[], b: string[]) => a.length === b.length && a.every((r, i) => r === b[i]);
+    const slotsChanged = input.slots !== undefined && input.slots !== lobby.slots;
+    const rolesChanged = input.openRoles !== undefined && !sameRoles(input.openRoles, lobby.openRoles);
+    if (slotsChanged || rolesChanged) {
+      if (lobby.status === "LOCKED") {
+        throw conflict("Kapasitas dan role tidak bisa diubah setelah tim terkunci");
+      }
+      const accepted = lobby.members.filter((m) => m.status === "ACCEPTED");
+      const slots = input.slots ?? lobby.slots;
+      if (slots < accepted.length) {
+        throw badRequest("Input tidak valid", {
+          slots: `Tidak boleh kurang dari jumlah anggota sekarang (${accepted.length})`,
+        });
+      }
+      if (slots > lobby.track.maxMembers) {
+        throw badRequest("Input tidak valid", { slots: `Maksimal ${lobby.track.maxMembers} untuk cabang ini` });
+      }
+      const openRoles = input.openRoles ?? lobby.openRoles;
+      const empty = slots - accepted.length;
+      if (openRoles.length !== empty) {
+        throw badRequest("Input tidak valid", {
+          openRoles: empty === 0 ? "Tidak ada slot kosong" : `Isi ${empty} role untuk slot yang masih kosong`,
+        });
+      }
+      const status = statusFor(accepted.length, slots, minTeam(lobby));
+      // rolesNeeded = role semua slot selain host: anggota yang sudah ada + slot kosong.
+      const memberRoles = accepted.filter((m) => m.userId !== lobby.hostId).map((m) => m.role!);
+      Object.assign(data, { slots, openRoles, rolesNeeded: [...memberRoles, ...openRoles], status });
+
+      // Permintaan dan undangan yang role-nya tidak lagi dicari (atau slot habis) otomatis ditolak.
+      const stale = lobby.members.filter(
+        (m) => m.status === "PENDING" && (status === "FULL" || !findRole(openRoles, m.role ?? "")),
+      );
+      const reason = status === "FULL" ? "Slot tim sudah penuh" : "Role ini tidak lagi dicari host";
+      for (const m of stale) {
+        await tx.lobbyMember.update({ where: { id: m.id }, data: { status: "REJECTED", rejectReason: reason } });
+      }
+      await notify(tx, stale.filter((m) => m.origin === "REQUEST").map((m) => m.userId), "LOBBY_REJECTED", "Permintaan belum diterima", `Tim ${lobby.teamName} belum bisa menerimamu: ${reason}.`);
+      if (slotsChanged) changes.push(`kapasitas ${lobby.slots} ke ${slots} anggota`);
+      if (rolesChanged) changes.push("role yang dicari");
+    }
+
+    if (changes.length === 0) return lobbyId;
+    await tx.lobby.update({ where: { id: lobbyId }, data });
+    await tx.lobbyLog.create({
+      data: { lobbyId, actorId: hostId, type: "EDIT", message: `Host mengubah ${changes.join(", ")}.` },
+    });
     return lobbyId;
   });
 
@@ -261,19 +320,37 @@ export const leave = (lobbyId: string, userId: string) =>
     await removeMember(tx, lobby, userId, "LEFT");
   });
 
-export const kick = (lobbyId: string, hostId: string, userId: string) =>
+// FR-17 + FR-94: kick hanya sebelum Terkunci, wajib alasan dan keterangan. Anggota yang
+// dikeluarkan dapat notifikasi berisi alasan, dan kejadiannya tercatat di riwayat lobby.
+export const kick = (lobbyId: string, hostId: string, userId: string, input: KickInput = {}) =>
   inTransaction(async (tx) => {
     const lobby = await lockLobby(tx, lobbyId);
     assertHost(lobby, hostId);
     assertActive(lobby);
     if (userId === hostId) throw conflict("Host tidak bisa mengeluarkan diri sendiri");
     const member = memberOf(lobby, userId);
+    // Membatalkan undangan yang belum dijawab tidak butuh alasan.
     if (member?.status === "PENDING" && member.origin === "INVITE") {
       await tx.lobbyMember.update({ where: { id: member.id }, data: { status: "KICKED" } });
       return;
     }
     if (member?.status !== "ACCEPTED") throw notFound("Anggota tidak ditemukan");
+    const fields: Record<string, string> = {};
+    if (!input.reason) fields.reason = "Pilih alasan";
+    if (!input.note) fields.note = "Tulis keterangan minimal 10 karakter";
+    if (!input.reason || !input.note) throw badRequest("Alasan wajib diisi", fields);
+
     await removeMember(tx, lobby, userId, "KICKED");
+    await tx.lobbyMember.update({
+      where: { id: member.id },
+      data: { kickReason: input.reason, kickNote: input.note },
+    });
+    const name = (await tx.user.findUnique({ where: { id: userId }, select: { name: true } }))?.name ?? "Anggota";
+    const label = KICK_LABEL[input.reason];
+    await tx.lobbyLog.create({
+      data: { lobbyId, actorId: hostId, type: "KICK", message: `Host mengeluarkan ${name}. Alasan: ${label}. ${input.note}` },
+    });
+    await notify(tx, [userId], "LOBBY_KICKED", "Kamu dikeluarkan dari tim", `Host tim ${lobby.teamName} mengeluarkanmu. Alasan: ${label}. Keterangan: ${input.note}`);
   });
 
 // FR-18: Siap aktif sejak anggota mencapai minimal lomba (READY atau FULL).
