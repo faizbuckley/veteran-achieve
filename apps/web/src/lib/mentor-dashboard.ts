@@ -29,6 +29,33 @@ export interface MentorScheduleItem {
   buyerName: string;
 }
 
+export type MentorSessionState = RequestState | "TERKONFIRMASI" | "SELESAI" | "HANGUS";
+
+/** Satu sesi dalam paket pembeli, dilihat dari sisi mentor. */
+export interface MentorBuyerSession {
+  id: string;
+  stage: SessionStage;
+  state: MentorSessionState;
+  respondBy: string | null;
+  meetUrl: string | null;
+  rating: number | null;
+  proposedSlotId: string | null;
+  slot: SlotTime;
+}
+
+/** Paket Sesi Mentoring milik satu pembeli. Privasi: hanya nama, fakultas, lomba, catatan (FR-84). */
+export interface MentorBuyer {
+  mentoringId: string;
+  status: "ACTIVE" | "COMPLETED" | "HANGUS";
+  messageDeadline: string | null;
+  buyerName: string;
+  buyerFaculty: string | null;
+  competition: string | null;
+  buyerNote: string | null;
+  buyerNoteUpdatedAt: string | null;
+  sessions: MentorBuyerSession[];
+}
+
 export interface MentorSlot extends SlotTime {
   id: string;
   booked: boolean;
@@ -59,6 +86,10 @@ export interface OwnMentor {
   };
   requests: MentorRequest[];
   schedule: MentorScheduleItem[];
+  /** Kartu sesi per pembeli; opsional supaya aman bila API lama belum mengirimnya. */
+  buyers?: MentorBuyer[];
+  /** Sambungan Google Calendar untuk link Meet otomatis (FR-26). */
+  calendar?: { connected: boolean; email: string | null };
   topics: { key: TopicKey | null; note: string | null }[];
   competitions: { id: string; title: string }[];
   slots: MentorSlot[];
@@ -193,3 +224,26 @@ export function formatRemaining(ms: number) {
 }
 
 export const formatRupiah = (value: number) => `Rp${value.toLocaleString("id-ID")}`;
+
+/** Isi atau ganti link meeting sesi yang sudah terkonfirmasi. */
+export const setSessionMeetUrl = (sessionId: string, meetUrl: string) =>
+  request(`/mentor-sessions/${encodeURIComponent(sessionId)}/meet-url`, { method: "PUT", body: { meetUrl } });
+
+/** Hasil generate link Meet dari Google Calendar mentor. */
+export interface GeneratedMeet {
+  id: string;
+  stage: SessionStage;
+  slot: SlotTime;
+  meetUrl: string;
+  reused: boolean;
+  htmlLink?: string | null;
+}
+
+export const generateMeet = async (sessionId: string) =>
+  (await request<One<GeneratedMeet>>(`/mentor-sessions/${encodeURIComponent(sessionId)}/generate-meet`, { method: "POST" }))!.data;
+
+export const disconnectCalendar = () => request("/mentors/me/calendar", { method: "DELETE" });
+
+/** Halaman izin Google Calendar (navigasi penuh, bukan fetch). */
+export const calendarConnectUrl = (returnTo = "/mentor#sesi-pembeli") =>
+  `/api/auth/google/calendar?returnTo=${encodeURIComponent(returnTo)}`;

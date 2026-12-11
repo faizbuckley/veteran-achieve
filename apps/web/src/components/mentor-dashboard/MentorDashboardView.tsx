@@ -38,6 +38,7 @@ import {
   MentorHeading,
   StatCard,
 } from "./parts";
+import { MentorSessionCards } from "./MentorSessionCards";
 
 export function MentorDashboardView() {
   return (
@@ -153,6 +154,8 @@ function Dashboard({ data }: { data: OwnMentor }) {
         <UpcomingSessions schedule={data.schedule} />
       </div>
 
+      <MentorSessionCards buyers={data.buyers ?? []} calendar={data.calendar ?? { connected: false, email: null }} />
+
       <WeekSchedule schedule={data.schedule} />
     </>
   );
@@ -254,7 +257,8 @@ function AcceptDialog({ item, hasDefaultLink, onClose }: { item: MentorRequest; 
   const [link, setLink] = useState("");
   const trimmed = link.trim();
   const invalid = trimmed !== "" && !isMeetLink(trimmed);
-  const missing = !hasDefaultLink && trimmed === "";
+  // Link boleh kosong: mentor bisa generate link Meet di kartu sesi setelah menerima (FR-26).
+  const missing = false;
 
   return (
     <MentorDialog
@@ -280,7 +284,7 @@ function AcceptDialog({ item, hasDefaultLink, onClose }: { item: MentorRequest; 
       <BuyerNote note={item.buyerNote} updatedAt={item.buyerNoteUpdatedAt} />
       <label className="flex flex-col gap-1.5">
         <span className="text-sm leading-5 font-semibold">
-          Link meeting{!hasDefaultLink && <span className="text-[#b42318]"> *</span>}
+          Link meeting <span className="font-normal text-[#7d6a70]">(opsional)</span>
         </span>
         <input
           type="url"
@@ -295,7 +299,7 @@ function AcceptDialog({ item, hasDefaultLink, onClose }: { item: MentorRequest; 
             ? "Tautan belum benar. Contoh: https://meet.google.com/abc-defg-hij"
             : hasDefaultLink
               ? "Kosongkan untuk memakai link meeting di profilmu. Link dibagikan setelah sesi dikonfirmasi."
-              : "Link meeting dibagikan kepada pembeli setelah sesi dikonfirmasi."}
+              : "Boleh dikosongkan. Setelah diterima, buat link Google Meet lewat tombol Generate di kartu sesi."}
         </span>
       </label>
       <ErrorText>{error}</ErrorText>
