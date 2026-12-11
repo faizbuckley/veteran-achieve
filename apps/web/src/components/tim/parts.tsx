@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { Code, Flag, Lightbulb, MapPin, Trophy, X } from "lucide-react";
-import { STATUS_LABEL, type LobbyStatus } from "@/lib/lobbies";
+import { STATUS_LABEL, type LobbyDetail, type LobbyStatus } from "@/lib/lobbies";
 import { cn } from "@/lib/utils";
 
 export const fieldClass =
@@ -93,5 +93,27 @@ export function Dialog({
       </div>
       <div className="flex flex-col gap-3">{children}</div>
     </dialog>
+  );
+}
+
+const historyTime = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta",
+});
+
+// Riwayat lobby (FR-93, FR-94): perubahan data lobby dan anggota yang dikeluarkan, terbaru dulu.
+export function LobbyHistory({ history }: { history: LobbyDetail["history"] }) {
+  if (!history || history.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-brand-100 bg-card p-5">
+      <h2 className="text-xl font-semibold">Riwayat lobby</h2>
+      <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
+        {history.map((entry) => (
+          <li key={entry.id} className="flex flex-col gap-0.5">
+            <span className="text-xs">{historyTime.format(new Date(entry.createdAt))} WIB</span>
+            <span>{entry.message}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

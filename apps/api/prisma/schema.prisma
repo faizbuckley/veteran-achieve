@@ -71,6 +71,19 @@ enum MemberOrigin {
   INVITE
 }
 
+// Kategori alasan kick (FR-94). Keterangan bebas tetap wajib di LobbyMember.kickNote.
+enum KickReason {
+  TIDAK_AKTIF
+  TIDAK_COCOK
+  TIDAK_KOMITMEN
+  LAINNYA
+}
+
+enum LobbyLogType {
+  EDIT
+  KICK
+}
+
 enum MemberStatus {
   PENDING
   ACCEPTED
@@ -233,6 +246,7 @@ model User {
   bookedSessions         MentoringSession[]
   mentoringsCreated      Mentoring[]           @relation("MentoringCreatedBy")
   lobbyMessages          LobbyMessage[]        @relation("LobbyMessageAuthor")
+  lobbyLogs              LobbyLog[]            @relation("LobbyLogActor")
   teamReports            TeamReport[]          @relation("ReportedBy")
   notifications          Notification[]
   kegiatanCreated        Kegiatan[]
@@ -464,6 +478,7 @@ model Lobby {
   mentorings  Mentoring[]
   teamReports TeamReport[]
   messages    LobbyMessage[]
+  logs        LobbyLog[]
 
   @@index([kegiatanId, status])
   @@index([hostId])
@@ -482,6 +497,8 @@ model LobbyMember {
   vote         VoteChoice? // keputusan H-1: lanjut atau bubar (FR-58)
   note         String? // catatan perkenalan saat meminta gabung (FR-14)
   rejectReason String? // alasan saat host menolak (FR-15)
+  kickReason   KickReason? // kategori alasan saat host mengeluarkan anggota (FR-94)
+  kickNote     String? // keterangan wajib dari host saat mengeluarkan anggota (FR-94)
   ready        Boolean      @default(false)
   joinedAt     DateTime? // saat diterima; menentukan penerus bila host keluar
   createdAt    DateTime     @default(now())
@@ -807,6 +824,20 @@ model MentorFile {
 }
 
 // Chat teks sederhana di ruang lobby (FR-22). Diambil dengan polling.
+// Riwayat lobby (FR-93, FR-94): perubahan data lobby dan anggota yang dikeluarkan host.
+model LobbyLog {
+  id        String       @id @default(cuid())
+  lobbyId   String
+  lobby     Lobby        @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+  actorId   String
+  actor     User         @relation("LobbyLogActor", fields: [actorId], references: [id])
+  type      LobbyLogType
+  message   String
+  createdAt DateTime     @default(now())
+
+  @@index([lobbyId, createdAt])
+}
+
 model LobbyMessage {
   id        String   @id @default(cuid())
   lobbyId   String

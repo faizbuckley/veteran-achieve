@@ -110,7 +110,7 @@ Aturan lengkap dan transisi status ada di [lobby.md](lobby.md). Semua aksi `POST
 |---|---|---|---|---|
 | GET | `/lobbies` | U | FR-13, 48 | `q` mencari nama tim atau judul lomba, tidak peka huruf besar-kecil. Hanya `OPEN` dan `READY`. Lobby dengan 3 permintaan kedaluwarsa sejak host terakhir menjawab disembunyikan (FR-57); `slowResponder` menandai lobby itu. `kegiatanId`, `trackId` (cabang), `role` (tulisan persis seperti di `openRoles`), `facultyId` dan `studyProgramId` (milik host), `page`, `limit` |
 | POST | `/lobbies` | U | FR-12, 21, 79 | `{ kegiatanId, teamName, slots, rolesNeeded, description?, trackId? }`; `rolesNeeded` berisi `slots - 1` role; `description` maksimal 500 karakter, kosong jika tidak diisi. `trackId` wajib bila lomba punya lebih dari satu cabang (400); `slots` tidak boleh melebihi `maxMembers` cabang. Lomba tanpa cabang memakai cabang default. `201` |
-| PATCH | `/lobbies/:id` | U (host) | - | `{ description }`. Hanya host, dan hanya selama tim belum `LOCKED` atau `DISBANDED` (409) |
+| PATCH / POST | `/lobbies/:id` / `/lobbies/:id/edit` | H | FR-93 | `{ teamName?, description?, slots?, openRoles? }`, minimal satu. Nama dan deskripsi boleh diubah sampai `DISBANDED`; `slots` dan `openRoles` hanya sebelum `LOCKED` (409), `slots` tidak boleh di bawah jumlah anggota atau di atas batas cabang, `openRoles` harus sebanyak slot kosong (400). Permintaan untuk role yang dihapus atau saat jadi `FULL` otomatis ditolak. Tercatat di `history` |
 | GET | `/lobbies/:id` | U | FR-20 | Detail; dipakai polling |
 | GET | `/lobbies/by-code/:code` | - | tautan | Pratinjau: `id, teamName, status, slots, filledSlots, openRoles, kegiatan`. Rate limit |
 | POST | `/lobbies/:id/join-requests` | U | FR-14 | `{ role, note }`. `note` 20-300 karakter, tanpa kontak pribadi. `201`. Membuat tanda ikut lomba `LOOKING` |
@@ -122,7 +122,7 @@ Aturan lengkap dan transisi status ada di [lobby.md](lobby.md). Semua aksi `POST
 | POST | `/lobbies/:id/invites/reject` | U | FR-16 | Oleh yang diundang |
 | POST | `/lobbies/:id/invite-code/regenerate` | H | tautan | Kode lama tidak berlaku |
 | POST | `/lobbies/:id/leave` | U | FR-17 | Anggota keluar, atau peminta membatalkan permintaan. Host keluar = status host pindah |
-| POST | `/lobbies/:id/kick/:userId` | H | FR-17 | Keluarkan anggota, atau batalkan undangan |
+| POST | `/lobbies/:id/kick/:userId` | H | FR-17, FR-94 | `{ reason, note }` wajib untuk anggota: `reason` salah satu `TIDAK_AKTIF`, `TIDAK_COCOK`, `TIDAK_KOMITMEN`, `LAINNYA`; `note` 10-300 karakter. Hanya sebelum `LOCKED`. Yang dikeluarkan dapat notifikasi `LOBBY_KICKED` dan melihat `me.kick`; tercatat di `history` (hanya anggota). Membatalkan undangan tanpa body |
 | POST | `/lobbies/:id/ready` | U | FR-18 | `{ ready: true \| false }` (default `true`). Aktif saat `READY` atau `FULL` |
 | POST | `/lobbies/:id/lock` | H | FR-18 | Mengunci tim (`LOCKED`) saat semua anggota sudah Siap. Tidak otomatis |
 | POST | `/lobbies/:id/disband` | H | FR-19 | |
