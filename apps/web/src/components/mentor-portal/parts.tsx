@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Toaster } from "@/components/profile/Toast";
-import { MentorGate, BUTTON, CARD, H4 } from "@/components/mentor-dashboard/parts";
+import { BuyerNote, MentorGate, BUTTON, CARD, H4 } from "@/components/mentor-dashboard/parts";
 import type { OwnMentor } from "@/lib/mentor-dashboard";
 import { cn } from "@/lib/utils";
 
@@ -145,28 +145,9 @@ export function DataTable<T>({
 export const CELL_STRONG = "text-sm leading-5 font-semibold text-[#1c1316]";
 export const CELL = "min-w-0 text-sm leading-5 text-[#1c1316]";
 
-/** Catatan pembeli, gaya sticky note krem. */
+/** Catatan pembeli. Satu komponen dengan dashboard. */
 export function StickyNote({ author, note, updatedAt }: { author: string; note: string | null; updatedAt: string | null }) {
-  const edited = updatedAt
-    ? `Diubah ${new Date(updatedAt).toLocaleString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-        timeZone: "Asia/Jakarta",
-      }).replace(":", ".")}`
-    : "Belum ada pembaruan";
-  return (
-    <section aria-label={`Catatan dari ${author}`} className="flex flex-col gap-2.5 rounded-lg border border-[#ebc55c] bg-[#fdf4ec] px-5 py-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <p className="text-base leading-6 font-semibold text-[#1c1316]">Catatan dari {author}</p>
-        <p className="text-xs leading-4 font-medium text-[#7d6a70]">{edited}</p>
-      </div>
-      <p className="text-base leading-6 whitespace-pre-line text-[#1c1316]">{note?.trim() || "Belum ada catatan."}</p>
-    </section>
-  );
+  return <BuyerNote author={author} note={note} updatedAt={updatedAt} />;
 }
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;

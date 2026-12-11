@@ -1,19 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import { showToast } from "@/components/profile/Toast";
 import { Badge, EmptyState, MentorHeading } from "@/components/mentor-dashboard/parts";
 import { useMentorQuery } from "@/hooks/useMentorQuery";
 import { STAGE_LABEL } from "@/lib/mentor-dashboard";
 import { formatDay, getHistory, type HistoryItem } from "@/lib/mentor-portal";
 import { CELL, CELL_STRONG, DataTable, FilterChips, PortalPage, QueryBoundary } from "./parts";
 
-type Filter = "SEMUA" | HistoryItem["state"];
+// TODO: Connect to backend API when available
+// Refund (mentor tidak hadir) belum punya status di backend: sesi hanya SELESAI atau HANGUS.
+type Filter = "SEMUA" | "REFUND" | HistoryItem["state"];
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: "SEMUA", label: "Semua" },
   { key: "SELESAI", label: "Selesai" },
+  { key: "REFUND", label: "Refund" },
   { key: "HANGUS", label: "Hangus" },
 ];
+
+// TODO: Connect to backend API when available
+// Balasan mentor atas ulasan pembeli belum punya endpoint.
+const replyToReview = () => showToast("Balas ulasan belum tersedia di server.");
 
 export function HistoryView() {
   return (
@@ -22,7 +30,7 @@ export function HistoryView() {
         <>
           <MentorHeading
             title="Riwayat sesi"
-            description="Sesi yang selesai, atau hangus karena pembeli tidak hadir. Ulasan pembeli tampil di profil publikmu."
+            description="Sesi yang selesai, di-refund karena kamu tidak hadir, atau hangus karena pembeli tidak hadir. Ulasan pembeli tampil di profil publikmu."
           />
           <History />
         </>
@@ -59,11 +67,11 @@ function History() {
               rowKey={(r) => r.id}
               columns={[
                 { label: "Tanggal", width: "w-[140px]" },
-                { label: "Pembeli", width: "w-[170px]" },
+                { label: "Pembeli", width: "w-[186px]" },
                 { label: "Lomba" },
-                { label: "Sesi", width: "w-[160px]" },
-                { label: "Status", width: "w-[140px]" },
-                { label: "Ulasan", width: "w-[150px]" },
+                { label: "Sesi", width: "w-[176px]" },
+                { label: "Status", width: "w-[156px]" },
+                { label: "Ulasan", width: "w-[170px]" },
               ]}
               cells={(r) => [
                 <p key="tgl" className={CELL_STRONG}>
@@ -82,9 +90,22 @@ function History() {
                 <Badge key="status" tone={r.state === "SELESAI" ? "brand" : "neutral"}>
                   {r.state === "SELESAI" ? "Selesai" : "Hangus"}
                 </Badge>,
-                <p key="ulasan" className={CELL}>
-                  {r.rating ? `★ ${r.rating}${r.review?.trim() ? ` · “${r.review.trim()}”` : ""}` : "—"}
-                </p>,
+                r.rating ? (
+                  <div key="ulasan" className="flex min-w-0 flex-col items-start">
+                    <p className={CELL}>{`★ ${r.rating}${r.review?.trim() ? ` · “${r.review.trim()}”` : ""}`}</p>
+                    <button
+                      type="button"
+                      onClick={replyToReview}
+                      className="rounded text-sm leading-5 text-[#9b1b3d] underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40"
+                    >
+                      Balas ulasan
+                    </button>
+                  </div>
+                ) : (
+                  <p key="ulasan" className={CELL}>
+                    —
+                  </p>
+                ),
               ]}
             />
           );
