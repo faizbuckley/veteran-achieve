@@ -109,7 +109,7 @@ export async function resolveUser(payload: TokenPayload): Promise<User> {
           userId: created.id,
           expertise: application.fields,
           bio: application.motivation,
-          meetUrl: application.meetUrl,
+          meetUrl: application.meetUrl ?? "",
           tier: application.tier ?? "BUDDY",
           weeklyQuota: application.weeklyQuota ?? 0,
           reason: application.reason,

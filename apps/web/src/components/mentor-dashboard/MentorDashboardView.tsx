@@ -232,7 +232,7 @@ function RequestCard({ item, data, reload }: { item: PortalRequest; data: OwnMen
         </p>
       )}
 
-      {dialog === "terima" && <AcceptDialog item={item} hasDefaultLink={data.checklist.meetUrl} onClose={close} onDone={reload} />}
+      {dialog === "terima" && <AcceptDialog item={item} hasDefaultLink={data.hasDefaultMeetUrl} onClose={close} onDone={reload} />}
       {dialog === "usul" && <ProposeDialog item={item} mentor={data} onClose={close} onDone={reload} />}
       {dialog === "tolak" && <RejectDialog item={item} onClose={close} onDone={reload} />}
     </article>

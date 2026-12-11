@@ -513,8 +513,8 @@ model MentorApplication {
   fields        String[]          @default([]) // bidang yang dilamar
   motivation    String
   achievements  Json // [{ title, evidenceUrl }]
-  availability  String // ringkasan jadwal dari form
-  meetUrl       String
+  availability  String? // tidak lagi diisi di form (v0.12); jadwal diatur mentor di Dashboard Mentor
+  meetUrl       String? // tidak lagi diisi di form (v0.12); link meeting diisi per sesi (FR-80)
   portfolioUrl  String?
   tier          MentorTier?
   files         MentorFile[]

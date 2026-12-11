@@ -24,7 +24,6 @@ function items(checklist: MentorChecklist, bankComplete: boolean): Item[] {
     { key: "quota", label: "Kapasitas mingguan", href: "/mentor/ketersediaan#judul-kapasitas", done: checklist.weeklyQuota },
     { key: "slot", label: "Jadwal ketersediaan", href: "/mentor/ketersediaan", done: checklist.availability },
     { key: "topic", label: "Topik Sesi Ideate dan Review", href: "/mentor/ketersediaan#judul-topik", done: checklist.topics },
-    { key: "meet", label: "Link video call", href: "/mentor/profil#judul-rekening", done: checklist.meetUrl },
     { key: "comp", label: "Lomba yang dikuasai", href: "/mentor/lomba", done: checklist.competitions },
     {
       key: "bank",

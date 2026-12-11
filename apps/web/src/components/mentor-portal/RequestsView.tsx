@@ -197,7 +197,7 @@ function RequestTable({ items, mentor, reload }: { items: PortalRequest[]; mento
       <Hint>Satu slot hanya untuk satu pembeli. Jika kamu menerima, slot lain yang bertabrakan otomatis tertutup.</Hint>
 
       {action?.kind === "terima" && (
-        <AcceptDialog item={action.item} hasDefaultLink={mentor.checklist.meetUrl} onClose={close} onDone={reload} />
+        <AcceptDialog item={action.item} hasDefaultLink={mentor.hasDefaultMeetUrl} onClose={close} onDone={reload} />
       )}
       {action?.kind === "usul" && <ProposeDialog item={action.item} mentor={mentor} onClose={close} onDone={reload} />}
       {action?.kind === "tolak" && <RejectDialog item={action.item} onClose={close} onDone={reload} />}
