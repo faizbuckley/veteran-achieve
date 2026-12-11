@@ -19,6 +19,7 @@ import {
   generateMeetLink,
   getCalendarConnection,
   saveMeetLink,
+  calendarResultMessage,
   type CalendarConnection,
 } from "@/lib/mentor-calendar";
 import { formatSlot } from "@/lib/mentors";
@@ -84,11 +85,13 @@ function groupBuyers(requests: PortalRequest[], history: HistoryItem[]) {
   return { active: all.filter((b) => !finished.includes(b)), finished: finished.length };
 }
 
-/** Status Google Calendar. Selama endpoint belum ada, hasilnya "belum tersambung". */
+/** Status Google Calendar mentor, plus kabar hasil setelah kembali dari halaman izin Google. */
 function useCalendar() {
   const [state, setState] = useState<CalendarConnection | null>(null);
   useEffect(() => {
     let live = true;
+    const message = calendarResultMessage();
+    if (message) showToast(message);
     void getCalendarConnection().then((value) => live && setState(value));
     return () => {
       live = false;
@@ -157,7 +160,11 @@ export function BuyerSessions({
             calendar={calendar}
             reload={reload}
             onConnect={connect}
-            onMeetReady={(item, link) => setMeetReady({ item, link })}
+            onMeetReady={(item, link) => {
+              setMeetReady({ item, link });
+              void reloadMentor();
+              reload();
+            }}
           />
         ))
       )}
@@ -451,7 +458,7 @@ const isMeetLink = (value: string) => {
   }
 };
 
-/** Isi atau ganti link meeting. Server belum menyimpan link untuk sesi terkonfirmasi, jadi galatnya ditampilkan apa adanya. */
+/** Isi atau ganti link meeting untuk sesi terkonfirmasi (PUT /mentor-sessions/:id/meet-url). */
 function ManualLinkDialog({ item, onClose, onDone }: { item: PortalRequest; onClose: () => void; onDone: () => void }) {
   const [link, setLink] = useState(item.meetUrl ?? "");
   const [busy, setBusy] = useState(false);
