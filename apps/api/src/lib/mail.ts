@@ -1,4 +1,4 @@
-// Email transaksional untuk pengajuan lomba (FR-78). Memakai Brevo bila BREVO_API_KEY terisi.
+// Email transaksional: pengajuan lomba (FR-78) dan hasil pengajuan mentor (FR-92). Memakai Brevo bila BREVO_API_KEY terisi.
 // Tanpa kunci (dev dan tes), pesan hanya dicatat ke log; di tes juga disimpan agar bisa dibaca.
 import { env } from "./env.js";
 
