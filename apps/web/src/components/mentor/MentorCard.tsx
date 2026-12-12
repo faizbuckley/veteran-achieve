@@ -12,7 +12,7 @@ export function MentorCard({ mentor, href }: { mentor: MentorCardData; href: str
     <Link
       href={href}
       aria-label={`Lihat profil mentor ${mentor.name}`}
-      className="group flex flex-col gap-3.5 rounded-2xl border border-[#eadfe2] bg-white p-5 outline-none transition duration-200 hover:-translate-y-0.5 hover:border-[#f5b8c6] focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40 motion-reduce:transform-none"
+      className="group flex min-w-0 flex-col gap-3.5 rounded-2xl border border-[#eadfe2] bg-white p-5 outline-none transition duration-200 hover:-translate-y-0.5 hover:border-[#f5b8c6] focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40 motion-reduce:transform-none"
     >
       <div className="flex items-center gap-3">
         <MentorAvatar name={mentor.name} avatarUrl={mentor.avatarUrl} />
@@ -46,7 +46,7 @@ export function MentorCard({ mentor, href }: { mentor: MentorCardData; href: str
       {mentor.expertise.length > 0 && (
         <ul aria-label="Keahlian" className="flex flex-wrap gap-1.5">
           {mentor.expertise.map((skill) => (
-            <li key={skill}>
+            <li key={skill} className="min-w-0">
               <Pill>{skill}</Pill>
             </li>
           ))}

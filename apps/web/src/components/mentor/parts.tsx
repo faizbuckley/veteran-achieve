@@ -29,7 +29,7 @@ export function Pill({ children, className }: { children: ReactNode; className?:
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs leading-4 font-medium whitespace-nowrap",
+        "inline-flex max-w-full shrink-0 items-center rounded-full px-2.5 py-1 text-xs leading-4 font-medium wrap-anywhere",
         className ?? "bg-[#fbf7f7] text-[#5c4b50]",
       )}
     >
@@ -61,10 +61,10 @@ export function MentorAvatar({
 
 export function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
   return (
-    <nav aria-label="Jejak halaman" className="text-sm leading-5">
+    <nav aria-label="Jejak halaman" className="text-sm leading-5 wrap-anywhere">
       <ol className="flex flex-wrap items-center gap-1.5">
         {items.map((item, index) => (
-          <li key={item.label} className="flex items-center gap-1.5">
+          <li key={item.label} className="flex min-w-0 items-center gap-1.5">
             {index > 0 && (
               <span aria-hidden="true" className="text-[#7d6a70]">
                 /
@@ -125,7 +125,7 @@ export function InfoRow({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-center gap-3 text-sm leading-5">
       <dt className="flex-1 font-normal text-[#5c4b50]">{label}</dt>
-      <dd className="text-right font-semibold text-[#1c1316]">{value}</dd>
+      <dd className="min-w-0 text-right font-semibold text-[#1c1316]">{value}</dd>
     </div>
   );
 }

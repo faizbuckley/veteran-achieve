@@ -85,7 +85,7 @@ export function JadwalSesiView() {
   }, [reload]);
 
   return (
-    <div className="relative isolate">
+    <div className="relative isolate break-words">
       <PageBackdrop />
       <Toaster />
       <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
@@ -159,7 +159,7 @@ function Content({ mentoring, mentor, all, reload }: Loaded & { reload: () => Pr
           height={112}
           className="pointer-events-none absolute -top-[21px] right-0 max-sm:hidden"
         />
-        <div className="relative flex flex-col gap-0.5 text-sm leading-5 text-[#1c1316]">
+        <div className="relative flex min-w-0 flex-col gap-0.5 text-sm leading-5 text-[#1c1316]">
           <p className="font-semibold">Sesi Mentoring · {TIER_LABEL[mentoring.tier]}</p>
           <p>{mentoring.mentorName}</p>
         </div>
@@ -253,7 +253,7 @@ function Content({ mentoring, mentor, all, reload }: Loaded & { reload: () => Pr
           />
         </div>
 
-        <aside className="flex flex-col gap-4">
+        <aside className="flex min-w-0 flex-col gap-4">
           <section aria-label="Mentor" className={`${CARD_BOX} flex flex-col gap-3 p-5`}>
             <div className="flex items-center gap-3">
               <MentorAvatar name={mentoring.mentorName} avatarUrl={mentor?.avatarUrl ?? null} size="sm" />
@@ -297,7 +297,7 @@ function Content({ mentoring, mentor, all, reload }: Loaded & { reload: () => Pr
                       href={`/mentoring?id=${encodeURIComponent(m.id)}`}
                       className="flex justify-between gap-2 rounded-xl border border-[#eadfe2] px-3 py-2 outline-none hover:border-[#f5b8c6] focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40"
                     >
-                      <span className="font-semibold text-[#1c1316]">{m.mentorName}</span>
+                      <span className="min-w-0 font-semibold text-[#1c1316]">{m.mentorName}</span>
                       <span className="text-[#5c4b50]">{MENTORING_STATUS_LABEL[m.status]}</span>
                     </Link>
                   </li>
@@ -383,7 +383,7 @@ function NoteCard({
         </>
       ) : (
         <>
-          <p className="text-sm leading-5 whitespace-pre-line text-[#5c4b50]">{note || "Belum ada catatan."}</p>
+          <p className="w-full text-sm leading-5 whitespace-pre-line text-[#5c4b50]">{note || "Belum ada catatan."}</p>
           <p className="text-xs leading-4 font-medium text-[#5c4b50]">
             {mentoring.buyerNoteUpdatedAt
               ? `Diperbarui ${deadlineLabel(mentoring.buyerNoteUpdatedAt)}`
