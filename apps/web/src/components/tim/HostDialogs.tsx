@@ -42,6 +42,42 @@ export function RejectDialog({ person, run, busy, onClose }: ActionProps & { per
   );
 }
 
+// `successor`: anggota terlama yang akan jadi host baru; null bila host sendirian (lobby bubar).
+export function LeaveDialog({
+  teamName,
+  successor,
+  run,
+  busy,
+  onClose,
+}: ActionProps & { teamName: string; successor: string | null }) {
+  return (
+    <Dialog title="Keluar dari lobby" onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <p className="text-sm text-muted-foreground">
+          Keluar dari {teamName}? {successor ? `Host akan pindah ke ${successor}.` : "Lobby akan bubar."}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="pill"
+            className="px-6 font-semibold"
+            disabled={busy}
+            onClick={async () => {
+              // Bila gagal, pesannya tampil di halaman.
+              await run("leave");
+              onClose();
+            }}
+          >
+            Keluar dari lobby
+          </Button>
+          <Button variant="pill-outline" className="px-6 font-semibold" disabled={busy} onClick={onClose}>
+            Batal
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
 export function InviteDialog({ roles, run, busy, onClose }: ActionProps & { roles: string[] }) {
   const options = [...new Set(roles)];
   const [role, setRole] = useState(options[0] ?? "");
