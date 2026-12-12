@@ -111,7 +111,7 @@ export function MentoringPaymentView({ id }: { id: string }) {
   }
 
   return (
-    <div className="relative isolate">
+    <div className="relative isolate break-words">
       <PageBackdrop />
       <Toaster />
       <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
