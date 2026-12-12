@@ -3,7 +3,14 @@
 // "Lobby Saya": tampilan host.
 import Link from "next/link";
 import { useCallback, useState } from "react";
-import { EditLobbyDialog, InviteDialog, KickDialog, ProfileDialog, RejectDialog } from "@/components/tim/HostDialogs";
+import {
+  EditLobbyDialog,
+  InviteDialog,
+  KickDialog,
+  LeaveDialog,
+  ProfileDialog,
+  RejectDialog,
+} from "@/components/tim/HostDialogs";
 import { LobbyHistory } from "@/components/tim/parts";
 import type { LobbyViewProps } from "@/components/tim/LobbyView";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -15,7 +22,7 @@ const outline = cn(buttonVariants({ variant: "pill-outline" }), "self-start px-6
 const listRoles = new Intl.ListFormat("id-ID", { type: "conjunction" });
 
 type OpenDialog =
-  | { type: "invite" | "edit" }
+  | { type: "invite" | "edit" | "leave" }
   | { type: "profile" | "reject"; person: Person }
   | { type: "kick"; person: Pick<Person, "userId" | "name"> };
 
@@ -29,6 +36,8 @@ export function HostLobby({ lobby, run, busy }: LobbyViewProps) {
   const locked = lobby.status === "LOCKED";
   const allReady = lobby.members.every((m) => m.ready);
   const hostReady = lobby.members.find((m) => m.isHost)?.ready ?? false;
+  // Backend mengurutkan anggota dari yang terlama gabung; itulah penerus host.
+  const successor = lobby.members.find((m) => !m.isHost)?.name ?? null;
 
   return (
     <>
@@ -141,23 +150,36 @@ export function HostLobby({ lobby, run, busy }: LobbyViewProps) {
       ))}
 
       {!locked && (
-        <Button
-          variant="pill-outline"
-          className="self-start px-6 font-semibold"
-          disabled={busy}
-          onClick={() => {
-            if (window.confirm(`Bubarkan ${lobby.teamName}? Tindakan ini tidak bisa dibatalkan.`)) {
-              void run("disband");
-            }
-          }}
-        >
-          Bubarkan lobby
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="pill-outline"
+            className="px-6 font-semibold"
+            disabled={busy}
+            onClick={() => setDialog({ type: "leave" })}
+          >
+            Keluar dari lobby
+          </Button>
+          <Button
+            variant="pill-outline"
+            className="px-6 font-semibold"
+            disabled={busy}
+            onClick={() => {
+              if (window.confirm(`Bubarkan ${lobby.teamName}? Tindakan ini tidak bisa dibatalkan.`)) {
+                void run("disband");
+              }
+            }}
+          >
+            Bubarkan lobby
+          </Button>
+        </div>
       )}
 
       <LobbyHistory history={lobby.history} />
 
       {dialog?.type === "invite" && <InviteDialog roles={lobby.openRoles} run={run} busy={busy} onClose={close} />}
+      {dialog?.type === "leave" && (
+        <LeaveDialog teamName={lobby.teamName} successor={successor} run={run} busy={busy} onClose={close} />
+      )}
       {dialog?.type === "profile" && <ProfileDialog userId={dialog.person.userId} onClose={close} />}
       {dialog?.type === "reject" && <RejectDialog person={dialog.person} run={run} busy={busy} onClose={close} />}
       {dialog?.type === "kick" && <KickDialog person={dialog.person} run={run} busy={busy} onClose={close} />}
