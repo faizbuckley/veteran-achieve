@@ -2,7 +2,7 @@
 import { after, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { createUser, prisma, request, startApi, stopApi, subscribePro } from "./helpers.js";
-import { lobbyWorld } from "./lobby-helpers.js";
+import { createdLobby, lobbyWorld } from "./lobby-helpers.js";
 
 let w: Awaited<ReturnType<typeof lobbyWorld>>;
 let admin: Awaited<ReturnType<typeof createUser>>;
@@ -40,17 +40,26 @@ const slotAt = (mentorId: string, startsAt: Date) =>
   prisma.mentorSlot.create({ data: { mentorId, startsAt, endsAt: new Date(startsAt.getTime() + HOUR) } });
 
 // Paket aktif untuk mentor ini pada lomba w.event, lalu satu sesi diminta di slot yang diberikan.
-async function requestedSession(mentor: { mentorId: string }, startsAt: Date) {
+// Dengan lobbyId, pembeli adalah anggota lobby itu, jadi sesinya punya konteks lomba (mengunci lomba, FR-65).
+async function requestedSession(
+  mentor: { mentorId: string },
+  startsAt: Date,
+  ctx?: { buyer: Awaited<ReturnType<typeof createUser>>; lobbyId: string },
+) {
   await prisma.mentorCompetition.upsert({
     where: { mentorId_kegiatanId: { mentorId: mentor.mentorId, kegiatanId: w.event.id } },
     update: {},
     create: { mentorId: mentor.mentorId, kegiatanId: w.event.id },
   });
-  const buyer = await createUser({});
-  const created = await request("POST", "/mentorings", { cookie: buyer.cookie, body: { mentorId: mentor.mentorId } });
+  // Slot dibuat dulu: pembelian hanya menerima mentor yang punya slot kosong ke depan (listedWhere).
+  const slot = await slotAt(mentor.mentorId, startsAt);
+  const buyer = ctx?.buyer ?? (await createUser({}));
+  const created = await request("POST", "/mentorings", {
+    cookie: buyer.cookie,
+    body: { mentorId: mentor.mentorId, ...(ctx && { lobbyId: ctx.lobbyId }) },
+  });
   assert.equal(created.status, 201, JSON.stringify(created.body));
   await request("POST", `/admin/mentorings/${created.body.data.id}/activate`, { cookie: admin.cookie });
-  const slot = await slotAt(mentor.mentorId, startsAt);
   const session = await request("POST", `/mentorings/${created.body.data.id}/sessions`, {
     cookie: buyer.cookie,
     body: { stage: "IDE", slotId: slot.id },
@@ -167,7 +176,8 @@ describe("lomba yang dibimbing (FR-65)", () => {
 
   test("lomba dengan sesi terkonfirmasi tidak bisa dilepas", async () => {
     const mentor = await mentorAccount();
-    const { sessionId } = await requestedSession(mentor, soon(3));
+    const lobby = await createdLobby(w.host, w.event.id);
+    const { sessionId } = await requestedSession(mentor, soon(3), { buyer: w.host, lobbyId: lobby.id });
     await request("POST", `/mentor-sessions/${sessionId}/accept`, { cookie: mentor.cookie, body: {} });
 
     const list = await request("GET", "/mentors/me/competitions", { cookie: mentor.cookie });
