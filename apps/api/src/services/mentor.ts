@@ -4,10 +4,11 @@ import { prisma } from "../lib/prisma.js";
 import { conflict, notFound } from "../lib/errors.js";
 import { MAX_PHOTO_BYTES, MIME, sniffKind } from "../lib/uploads.js";
 import {
-  type ApproveInput, type MentorApplicationInput, TIME_SLOTS,
+  type ApproveInput, type MentorApplicationInput,
 } from "../schemas/mentor.js";
 import type { z } from "zod";
 import type { applicationListQuery } from "../schemas/mentor.js";
+import { mailApplicationApproved, mailApplicationReceived, mailApplicationRejected } from "./mentor-mail.js";
 
 export type Files = { photo?: Express.Multer.File; cv?: Express.Multer.File; proof?: Express.Multer.File };
 
@@ -33,7 +34,7 @@ export async function createApplication(
   userId: string | null,
 ) {
   const waiting = await prisma.mentorApplication.findFirst({
-    where: { email: input.email, status: "PENDING" },
+    where: { email: input.email.toLowerCase(), status: "PENDING" },
     select: { id: true },
   });
   if (waiting) throw conflict("Pengajuan dengan email ini masih menunggu verifikasi admin");
@@ -43,7 +44,7 @@ export async function createApplication(
   const created = await prisma.mentorApplication.create({
     data: {
       userId,
-      email: input.email,
+      email: input.email.toLowerCase(),
       fullName: input.fullName,
       gender: input.gender || null,
       whatsapp: input.whatsapp,
@@ -53,14 +54,10 @@ export async function createApplication(
       campusName: isUpnvj ? "UPN Veteran Jakarta" : input.status === "other" ? input.campusName : null,
       semester: input.status === "other" ? Number(input.semester) : null,
       nim: isUpnvj ? input.nim : null,
-      campusEmail: isUpnvj ? input.campusEmail : null,
+      campusEmail: isUpnvj ? input.campusEmail.toLowerCase() : null,
       fields: input.fields,
       motivation: input.motivation,
       achievements: [{ title: input.achievements, evidenceUrl: input.proofLink || null }],
-      availability:
-        input.availability ||
-        `${input.days.join(", ")} · ${input.timeSlot ? TIME_SLOTS[input.timeSlot] : ""}`,
-      meetUrl: input.meetUrl,
       portfolioUrl: input.proofLink || null,
       consent: true,
     },
@@ -81,6 +78,7 @@ export async function createApplication(
       };
     });
   if (rows.length > 0) await prisma.mentorFile.createMany({ data: rows });
+  await mailApplicationReceived({ email: input.email, fullName: input.fullName, fields: input.fields, userId });
   return { id: created.id, status: "PENDING" as const };
 }
 
@@ -123,6 +121,7 @@ export async function listApplications(query: z.infer<typeof applicationListQuer
       OR: [
         { fullName: { contains: query.q, mode: "insensitive" } },
         { email: { contains: query.q, mode: "insensitive" } },
+        { campusEmail: { contains: query.q, mode: "insensitive" } },
       ],
     }),
   };
@@ -163,7 +162,7 @@ export async function getFile(id: string, kind: "photo" | "cv" | "proof") {
 
 // FR-36 + FR-70: setujui, tetapkan tier dan kuota, lalu jadikan mentor bila akunnya sudah ada.
 export async function approveApplication(id: string, input: ApproveInput) {
-  return prisma.$transaction(async (tx) => {
+  const { result, mail } = await prisma.$transaction(async (tx) => {
     // Pembaruan bersyarat: hanya satu admin yang bisa memproses pengajuan yang sama.
     const { count } = await tx.mentorApplication.updateMany({
       where: { id, status: "PENDING" },
@@ -179,8 +178,14 @@ export async function approveApplication(id: string, input: ApproveInput) {
     }
 
     const app = await tx.mentorApplication.findUniqueOrThrow({ where: { id } });
+    // Peran mentor menempel ke akun yang dipakai login: mahasiswa UPNVJ ke akun kampus (akun yang
+    // mengajukan, atau email kampus di form), mentor eksternal ke email Google di form.
+    // Email pribadi mahasiswa UPNVJ hanya tujuan kabar (FR-92, FR-85), bukan akun login.
     const account = await tx.user.findFirst({
-      where: { deletedAt: null, ...(app.userId ? { id: app.userId } : { email: app.email }) },
+      where: {
+        deletedAt: null,
+        ...(app.userId ? { id: app.userId } : { email: app.campusEmail ?? app.email.toLowerCase() }),
+      },
       select: { id: true },
     });
     if (account) {
@@ -188,8 +193,17 @@ export async function approveApplication(id: string, input: ApproveInput) {
       await tx.mentorApplication.update({ where: { id }, data: { userId: account.id } });
     }
     // Akun luar kampus dibuat saat pertama kali login; lihat resolveUser di routes/auth.ts.
-    return { id, status: "APPROVED" as const, tier: input.tier, weeklyQuota: input.weeklyQuota };
+    return {
+      result: { id, status: "APPROVED" as const, tier: input.tier, weeklyQuota: input.weeklyQuota },
+      mail: {
+        email: app.email, fullName: app.fullName, fields: app.fields, userId: account?.id ?? null,
+        tier: input.tier, reason: input.reason ?? null, viaCampus: app.userId !== null || app.campusEmail !== null,
+      },
+    };
   });
+  // FR-92: dikirim setelah transaksi selesai supaya email tidak terkirim untuk persetujuan yang batal.
+  await mailApplicationApproved(mail);
+  return result;
 }
 
 type Tx = Prisma.TransactionClient;
@@ -197,7 +211,7 @@ type Tx = Prisma.TransactionClient;
 export async function linkMentor(
   tx: Tx,
   userId: string,
-  app: { fields: string[]; motivation: string; meetUrl: string },
+  app: { fields: string[]; motivation: string; meetUrl: string | null },
   input: { tier: ApproveInput["tier"]; weeklyQuota: number; reason?: string | null },
 ) {
   await tx.userRole.upsert({
@@ -212,7 +226,7 @@ export async function linkMentor(
       userId,
       expertise: app.fields,
       bio: app.motivation,
-      meetUrl: app.meetUrl,
+      meetUrl: app.meetUrl ?? "", // link meeting diisi per sesi saat mentor menerima (FR-80)
       tier: input.tier,
       weeklyQuota: input.weeklyQuota,
       reason: input.reason ?? null,
@@ -230,6 +244,11 @@ export async function rejectApplication(id: string, reason: string) {
     if (!exists) throw notFound("Pengajuan tidak ditemukan");
     throw conflict("Pengajuan ini sudah diproses");
   }
+  const app = await prisma.mentorApplication.findUniqueOrThrow({
+    where: { id },
+    select: { email: true, fullName: true, fields: true, userId: true },
+  });
+  await mailApplicationRejected({ ...app, reason });
   return { id, status: "REJECTED" as const };
 }
 

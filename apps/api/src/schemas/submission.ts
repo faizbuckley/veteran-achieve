@@ -60,6 +60,14 @@ export const trackInput = z
         message: "Minimal anggota tidak boleh lebih besar dari maksimal",
       });
     }
+    // Samakan dengan aturan lomba tim (kegiatan.ts): cabang dengan maksimal > 1 harus minimal 2.
+    if (track.maxMembers > 1 && track.minMembers < 2) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["minMembers"],
+        message: "Lomba tim minimal 2 anggota. Untuk lomba individu, isi minimal dan maksimal 1.",
+      });
+    }
     if (track.mode !== "ONLINE" && !track.region) {
       ctx.addIssue({ code: "custom", path: ["region"], message: "Wajib diisi untuk lomba offline atau hybrid" });
     }

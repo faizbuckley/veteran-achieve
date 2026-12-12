@@ -110,7 +110,7 @@ Aturan lengkap dan transisi status ada di [lobby.md](lobby.md). Semua aksi `POST
 |---|---|---|---|---|
 | GET | `/lobbies` | U | FR-13, 48 | `q` mencari nama tim atau judul lomba, tidak peka huruf besar-kecil. Hanya `OPEN` dan `READY`. Lobby dengan 3 permintaan kedaluwarsa sejak host terakhir menjawab disembunyikan (FR-57); `slowResponder` menandai lobby itu. `kegiatanId`, `trackId` (cabang), `role` (tulisan persis seperti di `openRoles`), `facultyId` dan `studyProgramId` (milik host), `page`, `limit` |
 | POST | `/lobbies` | U | FR-12, 21, 79 | `{ kegiatanId, teamName, slots, rolesNeeded, description?, trackId? }`; `rolesNeeded` berisi `slots - 1` role; `description` maksimal 500 karakter, kosong jika tidak diisi. `trackId` wajib bila lomba punya lebih dari satu cabang (400); `slots` tidak boleh melebihi `maxMembers` cabang. Lomba tanpa cabang memakai cabang default. `201` |
-| PATCH | `/lobbies/:id` | U (host) | - | `{ description }`. Hanya host, dan hanya selama tim belum `LOCKED` atau `DISBANDED` (409) |
+| PATCH / POST | `/lobbies/:id` / `/lobbies/:id/edit` | H | FR-93 | `{ teamName?, description?, slots?, openRoles? }`, minimal satu. Nama dan deskripsi boleh diubah sampai `DISBANDED`; `slots` dan `openRoles` hanya sebelum `LOCKED` (409), `slots` tidak boleh di bawah jumlah anggota atau di atas batas cabang, `openRoles` harus sebanyak slot kosong (400). Permintaan untuk role yang dihapus atau saat jadi `FULL` otomatis ditolak. Tercatat di `history` |
 | GET | `/lobbies/:id` | U | FR-20 | Detail; dipakai polling |
 | GET | `/lobbies/by-code/:code` | - | tautan | Pratinjau: `id, teamName, status, slots, filledSlots, openRoles, kegiatan`. Rate limit |
 | POST | `/lobbies/:id/join-requests` | U | FR-14 | `{ role, note }`. `note` 20-300 karakter, tanpa kontak pribadi. `201`. Membuat tanda ikut lomba `LOOKING` |
@@ -122,7 +122,7 @@ Aturan lengkap dan transisi status ada di [lobby.md](lobby.md). Semua aksi `POST
 | POST | `/lobbies/:id/invites/reject` | U | FR-16 | Oleh yang diundang |
 | POST | `/lobbies/:id/invite-code/regenerate` | H | tautan | Kode lama tidak berlaku |
 | POST | `/lobbies/:id/leave` | U | FR-17 | Anggota keluar, atau peminta membatalkan permintaan. Host keluar = status host pindah |
-| POST | `/lobbies/:id/kick/:userId` | H | FR-17 | Keluarkan anggota, atau batalkan undangan |
+| POST | `/lobbies/:id/kick/:userId` | H | FR-17, FR-94 | `{ reason, note }` wajib untuk anggota: `reason` salah satu `TIDAK_AKTIF`, `TIDAK_COCOK`, `TIDAK_KOMITMEN`, `LAINNYA`; `note` 10-300 karakter. Hanya sebelum `LOCKED`. Yang dikeluarkan dapat notifikasi `LOBBY_KICKED` dan melihat `me.kick`; tercatat di `history` (hanya anggota). Membatalkan undangan tanpa body |
 | POST | `/lobbies/:id/ready` | U | FR-18 | `{ ready: true \| false }` (default `true`). Aktif saat `READY` atau `FULL` |
 | POST | `/lobbies/:id/lock` | H | FR-18 | Mengunci tim (`LOCKED`) saat semua anggota sudah Siap. Tidak otomatis |
 | POST | `/lobbies/:id/disband` | H | FR-19 | |
@@ -185,7 +185,7 @@ Pembelian dibuka untuk semua pengguna. Satu pengguna hanya punya satu Sesi Mento
 | POST | `/mentor-applications` | - / U | FR-23, 50 | Formulir multipart (lihat di bawah). Tanpa login, atau dengan login bagi mahasiswa UPNVJ (pengajuan terhubung ke akun). `201` `{ id, status: "PENDING" }`. Satu pengajuan menunggu per email. Berkas: `photo` (JPG/PNG, maks. 2 MB), `cv` (PDF, maks. 5 MB), `proof` (PDF, maks. 5 MB). Rate limit 60 per menit |
 | GET | `/mentors` | - | FR-24 | Hanya mentor yang sudah lengkap (topik, lomba, kuota, slot). Filter `kegiatanId`, `tier`. Kartu berisi harga, `availability` (`TERSEDIA`, `PENUH`, `JEDA`), `freeThisWeek`, `teamsGuided` |
 | GET | `/mentors/:id` | - | FR-75 | Profil lengkap: `topics`, `reason`, `competitions`, `freeSlots` |
-| GET | `/mentors/me` | M | FR-84 | Dashboard: `cards`, `requests`, `schedule`, `payouts`, `checklist` |
+| GET | `/mentors/me` | M | FR-84 | Dashboard: `cards`, `requests`, `schedule`, `payouts`, `checklist`, `hasDefaultMeetUrl` |
 | PUT | `/mentors/me/availability` | M | FR-73 | `{ weeklyQuota?, paused? }`, kuota 0 sampai 50. `paused` menutup penerimaan permintaan |
 | PUT | `/mentors/me/topics` | M | FR-81 | `{ topic1: { key, note? }, topic2: { key, note? } }`. Key: `KENALAN_BRAINSTORM`, `REVIEW_PROPOSAL`, `REVIEW_DECK`, `REVIEW_DESAIN`, `LATIHAN_PRESENTASI`, `KONSULTASI_BEBAS` |
 | PUT | `/mentors/me/competitions` | M | FR-65 | `{ kegiatanIds }` menggantikan daftar lomba yang dikuasai |
@@ -195,6 +195,10 @@ Pembelian dibuka untuk semua pengguna. Satu pengguna hanya punya satu Sesi Mento
 | POST | `/mentor-sessions/:id/propose` | M | FR-80 | `{ slotId }` usulan waktu lain dari slot kosong. Batas respons 24 jam |
 | POST | `/mentor-sessions/:id/cancel` | M | FR-80 | `204`. Jatah sesi kembali ke pembeli |
 | POST | `/mentor-sessions/:id/complete` | M | FR-32, 67 | `{ attended }` setelah jadwal lewat. `SELESAI` atau `HANGUS`. Honor tetap dihitung. Sesi yang tidak ditandai 48 jam setelah jadwal otomatis `SELESAI` (FR-32) |
+| PUT | `/mentor-sessions/:id/meet-url` | M | FR-26, 84 | `{ meetUrl }` mengisi atau mengganti link meeting sesi `TERKONFIRMASI` yang belum lewat. Pembeli dapat notifikasi. `409` untuk status lain |
+| POST | `/mentor-sessions/:id/generate-meet` | M | FR-26 | Buat event di Google Calendar mentor dengan link Meet untuk sesi `TERKONFIRMASI`. `{ meetUrl, slot, reused }`. `409 CALENDAR_NOT_CONNECTED` / `CALENDAR_RECONNECT`, `502 CALENDAR_FAILED` |
+| GET | `/auth/google/calendar` | M | FR-26 | Redirect ke izin Google (`calendar.events`, offline). `?returnTo=/mentor`. Callback `/auth/google/calendar/callback` kembali ke web dengan `?calendar=connected` |
+| DELETE | `/mentors/me/calendar` | M | FR-26 | `204`. Putus sambungan Calendar dan cabut token |
 | POST | `/mentorings` | U | FR-25, 82 | `{ mentorId, lobbyId? }`. `201` `{ id, status: "PENDING_PAYMENT", price, tier, orderId, paymentUrl, discount, amount }`. Membuat transaksi `PENDING` yang tertaut ke paket. Kupon Champion dipakai otomatis bila ada (`discount`, `amount` = harga − kupon). `409` bila masih ada Sesi Mentoring aktif. Harga mengikuti tier |
 | GET | `/mentorings` | U | FR-25 | Paket saya beserta sesinya |
 | GET | `/mentorings/:id` | U (pembeli) atau A | FR-26, 83 | Paket, sesi, `meetUrl` setelah terkonfirmasi, dan catatan |
@@ -270,7 +274,7 @@ Email dikirim lewat Brevo bila `BREVO_API_KEY` terisi, dengan pengirim dari `MAI
 
 ### Formulir pendaftaran mentor
 
-Nama field sama dengan form FE (`apply-mentor/validation.ts`). Field berulang (`fields`, `days`) dikirim sebagai kunci berulang.
+Nama field sama dengan form FE (`apply-mentor/validation.ts`). Field berulang (`fields`) dikirim sebagai kunci berulang.
 
 | Field | Aturan |
 |---|---|
@@ -286,10 +290,9 @@ Nama field sama dengan form FE (`apply-mentor/validation.ts`). Field berulang (`
 | `motivation` | Minimal 50, maks. 1000 karakter |
 | `achievements` | Minimal 10, maks. 1000 karakter |
 | `proofLink` | Tautan `http`/`https`. Boleh menggantikan berkas bukti dan CV (dipakai juga sebagai portofolio) |
-| `days` | Minimal satu: `Sen`, `Sel`, `Rab`, `Kam`, `Jum`, `Sab`, `Min` |
-| `timeSlot` | `pagi`, `siang`, `sore`, `malam` |
-| `meetUrl` | Tautan Google Meet (`https://meet.google.com/…`) atau Zoom |
 | `consent` | Harus `true` |
+
+Sejak PRD v0.12 form tidak lagi meminta jadwal (`availability`, `days`, `timeSlot`) dan link video call (`meetUrl`). Jadwal diatur mentor di Dashboard Mentor (FR-73), dan link meeting diisi per sesi saat mentor menerima permintaan (FR-80). Field lama yang masih dikirim klien diabaikan.
 
 Jenis berkas dicek dari isinya (tanda awal PDF, PNG, atau JPEG), bukan dari nama atau tipe yang dikirim klien. Berkas disimpan di Postgres (tabel `MentorFile`, kolom BYTEA), jadi tetap ada setelah deploy ulang. Berkas tidak pernah dilayani publik; hanya admin yang bisa mengunduh lewat route admin.
 

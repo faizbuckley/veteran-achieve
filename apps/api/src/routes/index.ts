@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { authRouter } from "./auth.js";
+import { calendarAuthRouter, mentorCalendarRouter } from "./calendar.js";
 import { meRouter } from "./me.js";
 import { categoryRouter, kegiatanRouter } from "./kegiatan.js";
 import { adminKegiatanRouter } from "./adminKegiatan.js";
@@ -11,6 +12,7 @@ import {
   adminMentoringRouter, adminPayoutRouter, mentorRouter as mentorDirectoryRouter,
   mentorSessionRouter, mentoringRouter, mentoringSessionRouter,
 } from "./mentoring.js";
+import { mentorPortalRouter } from "./mentorPortal.js";
 import { adminReportRouter, reportRouter } from "./reports.js";
 import { membershipRouter, paymentRouter } from "./membership.js";
 import { adminRouter } from "./admin.js";
@@ -19,6 +21,7 @@ import { adminSubmissionRouter } from "./adminSubmission.js";
 
 export const apiRouter = Router();
 
+apiRouter.use("/auth/google/calendar", calendarAuthRouter);
 apiRouter.use("/auth", authRouter);
 apiRouter.use("/me", meRouter);
 apiRouter.use("/users", userRouter);
@@ -32,6 +35,9 @@ apiRouter.use("/admin/submissions", adminSubmissionRouter);
 apiRouter.use("/mentor-applications", mentorRouter);
 apiRouter.use("/admin/mentor-applications", adminMentorApplicationRouter);
 apiRouter.use("/admin/mentors", adminMentorRouter);
+apiRouter.use("/mentors/me/calendar", mentorCalendarRouter);
+// Halaman mentor ("/mentors/me/…") didaftarkan sebelum direktori supaya tidak tertangkap "/mentors/:id".
+apiRouter.use("/mentors/me", mentorPortalRouter);
 apiRouter.use("/mentors", mentorDirectoryRouter);
 apiRouter.use("/mentorings", mentoringRouter);
 apiRouter.use("/mentoring-sessions", mentoringSessionRouter);

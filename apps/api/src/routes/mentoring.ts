@@ -5,11 +5,13 @@ import { requireAuth, requireRole } from "../middleware/auth.js";
 import { badRequest, zodFields } from "../lib/errors.js";
 import { pageQuery } from "../schemas/pagination.js";
 import {
-  TOPICS, acceptSession, activatePackage, addSlot, completeSession, getMentor, getMentoring, listMentors,
+  TOPICS, acceptSession, activatePackage, addSlot, completeSession, getMentor, getMentoring, listMentors, setSessionMeetUrl,
   listPayouts, markPayoutPaid, mentorCancel, myMentorings, ownMentor, proposeSession, purchase,
   removeSlot, requestSession, respondProposal, reviewSession, setAvailability, setCompetitions, setNote,
   setTopics, withdrawSession,
 } from "../services/mentoring.js";
+import { generateMeet } from "../services/calendar.js";
+import { rateLimit } from "../middleware/rateLimit.js";
 
 const id = z.string().min(1);
 const dateInput = z.coerce.date({ error: "Tanggal tidak valid" });
@@ -78,12 +80,21 @@ mentorSessionRouter.post("/:id/accept", async (req, res) => {
   const body = parse(z.object({ meetUrl: z.url().max(300).optional() }), req.body);
   res.json({ data: await acceptSession(String(req.params.id), req.user!.id, body.meetUrl) });
 });
+mentorSessionRouter.put("/:id/meet-url", async (req, res) => {
+  const body = parse(z.strictObject({ meetUrl: z.url().max(300) }), req.body);
+  res.json({ data: await setSessionMeetUrl(String(req.params.id), req.user!.id, body.meetUrl) });
+});
+// Link Meet otomatis dari Google Calendar mentor (FR-26).
+mentorSessionRouter.post("/:id/generate-meet", rateLimit(20), async (req, res) => {
+  res.json({ data: await generateMeet(String(req.params.id), req.user!.id) });
+});
 mentorSessionRouter.post("/:id/propose", async (req, res) => {
   const body = parse(z.strictObject({ slotId: id }), req.body);
   res.json({ data: await proposeSession(String(req.params.id), req.user!.id, body.slotId) });
 });
 mentorSessionRouter.post("/:id/cancel", async (req, res) => {
-  await mentorCancel(String(req.params.id), req.user!.id);
+  const body = parse(z.object({ reason: z.string().trim().max(300).optional() }), req.body);
+  await mentorCancel(String(req.params.id), req.user!.id, body.reason);
   res.status(204).end();
 });
 mentorSessionRouter.post("/:id/complete", async (req, res) => {

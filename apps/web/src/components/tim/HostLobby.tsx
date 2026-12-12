@@ -3,7 +3,15 @@
 // "Lobby Saya": tampilan host.
 import Link from "next/link";
 import { useCallback, useState } from "react";
-import { InviteDialog, LeaveDialog, ProfileDialog, RejectDialog } from "@/components/tim/HostDialogs";
+import {
+  EditLobbyDialog,
+  InviteDialog,
+  KickDialog,
+  LeaveDialog,
+  ProfileDialog,
+  RejectDialog,
+} from "@/components/tim/HostDialogs";
+import { LobbyHistory } from "@/components/tim/parts";
 import type { LobbyViewProps } from "@/components/tim/LobbyView";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAsyncData } from "@/hooks/useAsyncData";
@@ -13,7 +21,10 @@ import { cn } from "@/lib/utils";
 const outline = cn(buttonVariants({ variant: "pill-outline" }), "self-start px-6 font-semibold");
 const listRoles = new Intl.ListFormat("id-ID", { type: "conjunction" });
 
-type OpenDialog = { type: "invite" } | { type: "leave" } | { type: "profile" | "reject"; person: Person };
+type OpenDialog =
+  | { type: "invite" | "edit" | "leave" }
+  | { type: "profile" | "reject"; person: Person }
+  | { type: "kick"; person: Pick<Person, "userId" | "name"> };
 
 export function HostLobby({ lobby, run, busy }: LobbyViewProps) {
   const eventId = lobby.kegiatan.id;
@@ -43,9 +54,14 @@ export function HostLobby({ lobby, run, busy }: LobbyViewProps) {
         </div>
         <div className="flex flex-col items-start gap-2">
           <p className="text-sm text-muted-foreground">{lobby.slots} anggota</p>
-          <Link href={`/lomba/${eventId}`} className={outline}>
-            Detail lomba
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/lomba/${eventId}`} className={outline}>
+              Detail lomba
+            </Link>
+            <Button variant="pill-outline" className="px-6 font-semibold" disabled={busy} onClick={() => setDialog({ type: "edit" })}>
+              Edit lobby
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -77,9 +93,7 @@ export function HostLobby({ lobby, run, busy }: LobbyViewProps) {
                   type="button"
                   disabled={busy}
                   className="text-xs font-semibold text-primary hover:underline"
-                  onClick={() => {
-                    if (window.confirm(`Keluarkan ${member.name}?`)) void run(`kick/${member.userId}`);
-                  }}
+                  onClick={() => setDialog({ type: "kick", person: member })}
                 >
                   Keluarkan
                 </button>
@@ -160,12 +174,24 @@ export function HostLobby({ lobby, run, busy }: LobbyViewProps) {
         </div>
       )}
 
+      <LobbyHistory history={lobby.history} />
+
       {dialog?.type === "invite" && <InviteDialog roles={lobby.openRoles} run={run} busy={busy} onClose={close} />}
       {dialog?.type === "leave" && (
         <LeaveDialog teamName={lobby.teamName} successor={successor} run={run} busy={busy} onClose={close} />
       )}
       {dialog?.type === "profile" && <ProfileDialog userId={dialog.person.userId} onClose={close} />}
       {dialog?.type === "reject" && <RejectDialog person={dialog.person} run={run} busy={busy} onClose={close} />}
+      {dialog?.type === "kick" && <KickDialog person={dialog.person} run={run} busy={busy} onClose={close} />}
+      {dialog?.type === "edit" && (
+        <EditLobbyDialog
+          lobby={lobby}
+          maxSlots={lobby.track?.maxMembers ?? event?.teamSizeMax ?? lobby.slots}
+          run={run}
+          busy={busy}
+          onClose={close}
+        />
+      )}
     </>
   );
 }

@@ -3,13 +3,6 @@
 import { z } from "zod";
 import { pageQuery } from "./pagination.js";
 
-export const DAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"] as const;
-export const TIME_SLOTS = {
-  pagi: "08.00–11.00",
-  siang: "13.00–16.00",
-  sore: "16.00–18.00",
-  malam: "19.00–21.00",
-} as const;
 export const TIERS = ["BUDDY", "ACE", "VETERAN"] as const;
 
 // Bentuk kiriman multipart: satu nilai muncul sebagai teks, banyak nilai sebagai daftar.
@@ -24,18 +17,6 @@ const isPhone = (value: string) => {
   return /^(\+62|62|0)8\d{7,11}$/.test(digits) || /^\+(?!62)\d{8,15}$/.test(digits);
 };
 
-const isMeetLink = (value: string) => {
-  try {
-    const url = new URL(value);
-    const host = url.hostname;
-    const meet = host === "meet.google.com" && url.pathname.length > 1;
-    const zoom = (host === "zoom.us" || host.endsWith(".zoom.us")) && url.pathname.length > 1;
-    return url.protocol === "https:" && (meet || zoom);
-  } catch {
-    return false;
-  }
-};
-
 const isOptionalUrl = (value: string) => {
   if (value === "") return true;
   try {
@@ -44,11 +25,6 @@ const isOptionalUrl = (value: string) => {
     return false;
   }
 };
-
-const isObjectPayload = (payload: { value: unknown }) =>
-  typeof payload.value === "object" && payload.value !== null;
-const needsSlots = (value: { availability?: unknown }) =>
-  typeof value.availability !== "string" || value.availability.trim() === "";
 
 export const mentorApplicationInput = z
   .object({
@@ -70,17 +46,6 @@ export const mentorApplicationInput = z
     proofLink: text(300)
       .default("")
       .refine(isOptionalUrl, "Tautan belum benar. Contoh: https://linkedin.com/in/nama"),
-    // Jadwal: teks bebas dari form (mis. "Sen–Rab 19.00–21.00 WIB"), atau hari + rentang waktu.
-    availability: text(120)
-      .default("")
-      .refine((value) => value === "" || value.length >= 5, "Tulis hari dan jam yang biasanya tersedia"),
-    days: list(z.enum(DAYS, { error: "Pilih hari" })),
-    timeSlot: z
-      .enum(Object.keys(TIME_SLOTS) as [keyof typeof TIME_SLOTS, ...(keyof typeof TIME_SLOTS)[]], {
-        error: "Pilih rentang waktu",
-      })
-      .optional(),
-    meetUrl: text(300).refine(isMeetLink, "Isi tautan Google Meet atau Zoom"),
     consent: z.string().refine((value) => value === "true", "Centang persetujuan untuk mengirim pengajuan"),
   })
   .superRefine((value, ctx) => {
@@ -97,18 +62,6 @@ export const mentorApplicationInput = z
       if (value.company.length < 2) issue("company", "Isi nama perusahaan atau instansi.");
       if (value.jobRole.length < 2) issue("jobRole", "Isi peran atau jabatanmu.");
     }
-  })
-  // Hari dan rentang waktu wajib kalau jadwal tidak ditulis bebas. Dicek walau isian lain
-  // salah, supaya semua kesalahan tampil sekaligus.
-  .refine((value) => !needsSlots(value) || (Array.isArray(value.days) && value.days.length > 0), {
-    path: ["days"],
-    message: "Pilih minimal satu hari",
-    when: isObjectPayload,
-  })
-  .refine((value) => !needsSlots(value) || value.timeSlot !== undefined, {
-    path: ["timeSlot"],
-    message: "Pilih rentang waktu",
-    when: isObjectPayload,
   });
 export type MentorApplicationInput = z.infer<typeof mentorApplicationInput>;
 

@@ -5,7 +5,7 @@ import type { LobbyViewProps } from "@/components/tim/LobbyView";
 import { Dialog, fieldClass } from "@/components/tim/parts";
 import { Button } from "@/components/ui/button";
 import { useAsyncData } from "@/hooks/useAsyncData";
-import { getProfile, searchUsers, type Person, type UserResult } from "@/lib/lobbies";
+import { getProfile, KICK_REASONS, searchUsers, type LobbyDetail, type Person, type UserResult } from "@/lib/lobbies";
 
 type ActionProps = Pick<LobbyViewProps, "run" | "busy"> & { onClose: () => void };
 
@@ -189,6 +189,143 @@ export function ProfileDialog({ userId, onClose }: { userId: string; onClose: ()
           )}
         </div>
       )}
+    </Dialog>
+  );
+}
+
+// FR-94: kick wajib memilih alasan dan menulis keterangan. Alasan dikirim ke yang dikeluarkan.
+export function KickDialog({ person, run, busy, onClose }: ActionProps & { person: Pick<Person, "userId" | "name"> }) {
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState("");
+
+  return (
+    <Dialog title={`Keluarkan ${person.name}`} onClose={onClose}>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (await run(`kick/${person.userId}`, { reason, note })) onClose();
+        }}
+      >
+        <label className="flex flex-col gap-1 text-sm font-semibold">
+          Alasan
+          <select required value={reason} onChange={(e) => setReason(e.target.value)} className={fieldClass}>
+            <option value="" disabled>
+              Pilih alasan
+            </option>
+            {KICK_REASONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-semibold">
+          Keterangan
+          <textarea
+            required
+            minLength={10}
+            maxLength={300}
+            rows={3}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Ceritakan singkat kenapa anggota ini dikeluarkan"
+            className={`${fieldClass} h-auto py-3`}
+          />
+        </label>
+        <p className="text-xs text-muted-foreground">
+          Alasan dan keterangan dikirim ke anggota yang dikeluarkan dan tercatat di riwayat lobby. Status Siap semua anggota di-reset.
+        </p>
+        <Button type="submit" variant="pill" className="font-semibold" disabled={busy}>
+          Keluarkan anggota
+        </Button>
+      </form>
+    </Dialog>
+  );
+}
+
+// FR-93: nama dan deskripsi selalu bisa diubah; kapasitas dan role slot kosong hanya sebelum Terkunci.
+export function EditLobbyDialog({ lobby, maxSlots, run, busy, onClose }: ActionProps & { lobby: LobbyDetail; maxSlots: number }) {
+  const locked = lobby.status === "LOCKED";
+  const filled = lobby.filledSlots;
+  const [teamName, setTeamName] = useState(lobby.teamName);
+  const [description, setDescription] = useState(lobby.description ?? "");
+  const [slots, setSlots] = useState(lobby.slots);
+  const [roles, setRoles] = useState<string[]>(lobby.openRoles);
+  const empty = Math.max(0, slots - filled);
+  const visibleRoles = Array.from({ length: empty }, (_, i) => roles[i] ?? "");
+
+  return (
+    <Dialog title="Edit lobby" onClose={onClose}>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const body = locked
+            ? { teamName, description }
+            : { teamName, description, slots, openRoles: visibleRoles.map((r) => r.trim()) };
+          if (await run("edit", body)) onClose();
+        }}
+      >
+        <label className="flex flex-col gap-1 text-sm font-semibold">
+          Nama tim
+          <input required minLength={3} maxLength={50} value={teamName} onChange={(e) => setTeamName(e.target.value)} className={fieldClass} />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-semibold">
+          Deskripsi
+          <textarea
+            maxLength={500}
+            rows={3}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className={`${fieldClass} h-auto py-3`}
+          />
+        </label>
+        {locked ? (
+          <p className="text-xs text-muted-foreground">Tim sudah terkunci, jadi kapasitas dan role tidak bisa diubah lagi.</p>
+        ) : (
+          <>
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              Kapasitas (termasuk host)
+              <input
+                type="number"
+                required
+                min={Math.max(2, filled)}
+                max={maxSlots}
+                value={slots}
+                onChange={(e) => setSlots(Number(e.target.value))}
+                className={fieldClass}
+              />
+              <span className="text-xs font-normal text-muted-foreground">
+                Minimal {Math.max(2, filled)} (anggota sekarang), maksimal {maxSlots} sesuai cabang lomba.
+              </span>
+            </label>
+            {visibleRoles.map((role, i) => (
+              <label key={i} className="flex flex-col gap-1 text-sm font-semibold">
+                Role slot kosong {i + 1}
+                <input
+                  required
+                  minLength={2}
+                  maxLength={50}
+                  value={role}
+                  onChange={(e) => {
+                    const next = [...visibleRoles];
+                    next[i] = e.target.value;
+                    setRoles(next);
+                  }}
+                  className={fieldClass}
+                />
+              </label>
+            ))}
+            <p className="text-xs text-muted-foreground">
+              Permintaan gabung untuk role yang dihapus otomatis ditolak.
+            </p>
+          </>
+        )}
+        <Button type="submit" variant="pill" className="font-semibold" disabled={busy}>
+          Simpan perubahan
+        </Button>
+      </form>
     </Dialog>
   );
 }
