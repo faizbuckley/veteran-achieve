@@ -327,6 +327,36 @@ describe("selesai, catatan, ulasan, dan honor (FR-27, FR-32, FR-67, FR-83)", () 
     assert.equal((await prisma.mentoringSession.findUnique({ where: { id: sessionId } }))?.state, "TERKONFIRMASI");
   });
 
+  // TC-19: sesi yang baru lewat jadwalnya tetap tampil di jadwal mentor sampai ditandai atau auto-Selesai.
+  test("jadwal mentor tetap memuat sesi yang baru lewat dan belum ditandai (TC-19)", async () => {
+    const mentor = await readyMentor("ACE");
+    const { buyer, mentoringId } = await activePackage(mentor);
+    const slot = await slotAt(mentor.mentorId, soon(3));
+    const req = await requestSession(buyer.cookie, mentoringId, "IDE", slot.id);
+    await request("POST", `/mentor-sessions/${req.body.data.id}/accept`, { cookie: mentor.cookie, body: {} });
+    await prisma.mentorSlot.update({ where: { id: slot.id }, data: { startsAt: new Date(Date.now() - 2 * HOUR), endsAt: new Date(Date.now() - HOUR) } });
+
+    const dashboard = await request("GET", "/mentors/me", { cookie: mentor.cookie });
+    assert.equal(dashboard.status, 200);
+    assert.deepEqual(dashboard.body.data.schedule.map((s: { id: string }) => s.id), [req.body.data.id]);
+  });
+
+  // Regresi: permintaan yang jadwalnya sudah lewat, tetapi batas 24 jam belum lewat, tetap tampil di sisi pembeli.
+  test("permintaan yang jadwalnya sudah lewat tetap tampil di sisi pembeli sampai batas respons", async () => {
+    const mentor = await readyMentor("ACE");
+    const { buyer, mentoringId } = await activePackage(mentor);
+    const slot = await slotAt(mentor.mentorId, soon(3));
+    const req = await requestSession(buyer.cookie, mentoringId, "IDE", slot.id);
+    await prisma.mentorSlot.update({ where: { id: slot.id }, data: { startsAt: new Date(Date.now() - 2 * HOUR), endsAt: new Date(Date.now() - HOUR) } });
+
+    const detail = await request("GET", `/mentorings/${mentoringId}`, { cookie: buyer.cookie });
+    assert.equal(detail.status, 200);
+    const ide = detail.body.data.sessions.find((s: { stage: string }) => s.stage === "IDE");
+    assert.equal(ide?.id, req.body.data.id);
+    assert.equal(ide?.state, "MENUNGGU_MENTOR");
+    assert.ok(ide?.respondBy);
+  });
+
   test("catatan bisa diubah sampai kedua sesi selesai, lalu dikunci", async () => {
     const mentor = await readyMentor("ACE", 5);
     const { buyer, mentoringId } = await activePackage(mentor);
