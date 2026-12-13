@@ -178,7 +178,7 @@ function Detail({ mentor, teamId }: { mentor: MentorDetail; teamId: string | nul
         <aside
           aria-label="Ringkasan Sesi Mentoring"
           className={cn(
-            "flex flex-col gap-3.5 rounded-2xl border border-[#f5b8c6] bg-white p-6 lg:sticky lg:top-6",
+            "flex flex-col gap-3.5 rounded-2xl border border-[#f5b8c6] bg-white p-6 break-words",
             SHADOW_FLOAT,
           )}
         >
