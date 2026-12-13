@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "../lib/prisma.js";
 import { env } from "../lib/env.js";
 import { type Prisma } from "@prisma/client";
-import { AppError, badRequest, conflict, notFound, zodFields } from "../lib/errors.js";
+import { AppError, badRequest, conflict, incompleteMessage, notFound } from "../lib/errors.js";
 import { sendMail } from "../lib/mail.js";
 import { MAX_PHOTO_BYTES, MIME, sniffKind } from "../lib/uploads.js";
 import { kegiatanInput, toDbData } from "../schemas/kegiatan.js";
@@ -332,8 +332,7 @@ export async function approveSubmission(id: string, adminId: string, categoryId:
     });
     const parsed = kegiatanInput.safeParse(toKegiatanInput(row, categoryId));
     if (!parsed.success) {
-      const missing = Object.keys(zodFields(parsed.error)).join(", ");
-      throw conflict(`Lengkapi dulu sebelum disetujui: ${missing}`);
+      throw conflict(incompleteMessage("Lengkapi dulu sebelum disetujui", parsed.error));
     }
 
     const kegiatan = await tx.kegiatan.create({

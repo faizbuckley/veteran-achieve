@@ -266,7 +266,8 @@ export async function ownMentor(userId: string) {
     },
   });
   const schedule = await prisma.mentoringSession.findMany({
-    where: { mentorId: mentor.id, state: "TERKONFIRMASI", slot: { startsAt: { gte: now } } },
+    // Sesi yang sudah lewat tetap tampil sampai ditandai mentor, atau sampai auto-Selesai (FR-32, 48 jam).
+    where: { mentorId: mentor.id, state: "TERKONFIRMASI", slot: { endsAt: { gte: new Date(now.getTime() - AUTO_COMPLETE_MS) } } },
     orderBy: { slot: { startsAt: "asc" } },
     select: { id: true, stage: true, slot: { select: { startsAt: true, endsAt: true } }, mentoring: { select: { createdBy: { select: { name: true } } } } },
   });

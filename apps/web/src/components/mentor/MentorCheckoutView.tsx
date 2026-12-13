@@ -48,7 +48,7 @@ export function MentorCheckoutView({ id }: { id: string }) {
   const { state, retry } = useAsyncData(loader);
 
   return (
-    <div className="relative isolate">
+    <div className="relative isolate break-words">
       <PageBackdrop />
       <Toaster />
       <div className={SHELL}>
@@ -315,7 +315,7 @@ function CheckoutForm({
 
       <section
         aria-labelledby="ringkasan-bayar"
-        className={cn("flex flex-col gap-3 rounded-2xl border border-[#f5b8c6] bg-white p-6 lg:sticky lg:top-6", SHADOW_FLOAT)}
+        className={cn("flex min-w-0 flex-col gap-3 rounded-2xl border border-[#f5b8c6] bg-white p-6 lg:sticky lg:top-6", SHADOW_FLOAT)}
       >
         <h2 id="ringkasan-bayar" className="text-xl leading-7 font-medium text-[#1c1316]">
           Ringkasan pembayaran
