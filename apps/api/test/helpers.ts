@@ -38,6 +38,12 @@ export async function request(method: string, path: string, opts: Options = {}) 
   return { status: res.status, headers: res.headers, body: text ? JSON.parse(text) : null };
 }
 
+// Unduhan biner (foto). Isinya dibaca sebagai Buffer supaya bisa dibandingkan byte per byte.
+export async function requestBytes(path: string) {
+  const res = await fetch(`${baseUrl}/api${path}`);
+  return { status: res.status, headers: res.headers, bytes: Buffer.from(await res.arrayBuffer()) };
+}
+
 // Kiriman multipart/form-data (unggahan berkas). Nilai array dikirim sebagai kunci berulang.
 export async function requestForm(
   method: string,

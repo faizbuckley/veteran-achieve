@@ -199,7 +199,7 @@ export async function getMentor(id: string) {
     where: { id, ...listedWhere(now) },
     select: {
       ...mentorCard,
-      topic1Key: true, topic1Note: true, topic2Key: true, topic2Note: true,
+      topic1Key: true, topic1Note: true, topic2Key: true, topic2Note: true, company: true, jobRole: true,
       competitions: { select: { kegiatan: { select: { id: true, title: true, deadline: true } } } },
       slots: {
         where: { startsAt: { gt: now }, session: null },
@@ -214,6 +214,8 @@ export async function getMentor(id: string) {
   const used = (await usedInWeek([id], now)).get(id) ?? 0;
   return {
     ...toCard(mentor),
+    company: mentor.company,
+    jobRole: mentor.jobRole,
     weeklyQuota: mentor.weeklyQuota,
     freeThisWeek: Math.max(0, mentor.weeklyQuota - used),
     availability: availabilityOf(mentor.paused, mentor.weeklyQuota - used),
@@ -242,7 +244,7 @@ export async function ownMentor(userId: string) {
     where: { userId },
     select: {
       ...mentorCard,
-      topic1Key: true, topic1Note: true, topic2Key: true, topic2Note: true, meetUrl: true,
+      topic1Key: true, topic1Note: true, topic2Key: true, topic2Note: true, meetUrl: true, company: true, jobRole: true,
       competitions: { select: { kegiatan: { select: { id: true, title: true } } } },
       slots: { orderBy: { startsAt: "asc" }, select: { id: true, startsAt: true, endsAt: true, session: { select: { id: true } } } },
     },
@@ -331,6 +333,16 @@ export async function setAvailability(userId: string, patch: { weeklyQuota?: num
     select: { weeklyQuota: true, paused: true },
   });
   return updated;
+}
+
+// Perusahaan dan peran mentor; diubah mentor sendiri, nilai awalnya dari pengajuan saat ACC.
+export async function setProfile(userId: string, patch: { company?: string | null; jobRole?: string | null }) {
+  const mentor = await mentorOf(userId);
+  return prisma.mentor.update({
+    where: { id: mentor.id },
+    data: { company: patch.company, jobRole: patch.jobRole },
+    select: { company: true, jobRole: true },
+  });
 }
 
 export async function setTopics(

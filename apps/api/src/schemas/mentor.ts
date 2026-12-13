@@ -147,3 +147,15 @@ export const applicationListQuery = pageQuery.extend({
   status: z.enum(["PENDING", "APPROVED", "REJECTED"]).optional(),
   q: z.string().trim().max(100).optional(),
 });
+
+// Profil yang boleh diubah mentor sendiri. Isian kosong disimpan null (menghapus isi).
+const profileText = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+  z.string().trim().max(100, "Maksimal 100 karakter").nullable(),
+);
+export const mentorProfileInput = z
+  .strictObject({
+    company: profileText.optional(),
+    jobRole: profileText.optional(),
+  })
+  .refine((v) => v.company !== undefined || v.jobRole !== undefined, "Tidak ada yang diubah");

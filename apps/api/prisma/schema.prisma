@@ -550,6 +550,8 @@ model Mentor {
   topic2Key    String?
   topic2Note   String?
   reason       String? // alasan tier dari admin, tampil di profil (FR-70, FR-75)
+  company      String? // perusahaan, disalin dari pengajuan saat ACC; bisa diubah mentor
+  jobRole      String? // peran di perusahaan, disalin dari pengajuan saat ACC; bisa diubah mentor
 
   slots        MentorSlot[]
   sessions     MentoringSession[]

@@ -4,11 +4,13 @@ import { z } from "zod";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { badRequest, zodFields } from "../lib/errors.js";
 import { pageQuery } from "../schemas/pagination.js";
+import { getMentorPhoto } from "../services/mentor.js";
+import { mentorProfileInput } from "../schemas/mentor.js";
 import {
   TOPICS, acceptSession, activatePackage, addSlot, completeSession, getMentor, getMentoring, listMentors,
   listPayouts, markPayoutPaid, mentorCancel, myMentorings, ownMentor, proposeSession, purchase,
   removeSlot, requestSession, respondProposal, reviewSession, setAvailability, setCompetitions, setNote,
-  setTopics, withdrawSession,
+  setProfile, setTopics, withdrawSession,
 } from "../services/mentoring.js";
 
 const id = z.string().min(1);
@@ -35,6 +37,11 @@ mentorRouter.put("/me/availability", requireAuth, requireRole("MENTOR"), async (
     req.body,
   );
   res.json({ data: await setAvailability(req.user!.id, body) });
+});
+// Perusahaan dan peran mentor (FR-84). Dikirim hanya field yang diubah.
+mentorRouter.patch("/me/profile", requireAuth, requireRole("MENTOR"), async (req, res) => {
+  const body = parse(mentorProfileInput, req.body);
+  res.json({ data: await setProfile(req.user!.id, body) });
 });
 mentorRouter.put("/me/topics", requireAuth, requireRole("MENTOR"), async (req, res) => {
   const topic = z.object({
@@ -69,6 +76,14 @@ mentorRouter.get("/", async (req, res) => {
 });
 mentorRouter.get("/:id", async (req, res) => {
   res.json({ data: await getMentor(String(req.params.id)) });
+});
+
+// Foto publik mentor, dipakai sebagai avatarUrl. Hanya dari pengajuan yang sudah disetujui.
+mentorRouter.get("/:id/photo", async (req, res) => {
+  const file = await getMentorPhoto(String(req.params.id));
+  res.setHeader("content-type", file.mime);
+  res.setHeader("cache-control", "public, max-age=3600");
+  res.send(Buffer.from(file.data));
 });
 
 // Tanggapan mentor atas permintaan sesi (FR-80).

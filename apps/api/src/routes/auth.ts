@@ -7,6 +7,7 @@ import { prisma } from "../lib/prisma.js";
 import { clearSessionCookie, setSessionCookie, signToken } from "../lib/jwt.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { requireAuth } from "../middleware/auth.js";
+import { syncMentorAvatar } from "../services/mentor.js";
 
 export const authRouter = Router();
 
@@ -104,7 +105,7 @@ export async function resolveUser(payload: TokenPayload): Promise<User> {
           roles: { create: { role: Role.MENTOR } },
         },
       });
-      await tx.mentor.create({
+      const mentor = await tx.mentor.create({
         data: {
           userId: created.id,
           expertise: application.fields,
@@ -113,13 +114,18 @@ export async function resolveUser(payload: TokenPayload): Promise<User> {
           tier: application.tier ?? "BUDDY",
           weeklyQuota: application.weeklyQuota ?? 0,
           reason: application.reason,
+          company: application.company,
+          jobRole: application.jobRole,
         },
+        select: { id: true },
       });
       await tx.mentorApplication.update({
         where: { id: application.id },
         data: { userId: created.id },
       });
-      return created;
+      // ACC terjadi sebelum akun ada, jadi foto disambungkan saat akun dibuat di sini.
+      await syncMentorAvatar(tx, application.id, created.id, mentor.id);
+      return tx.user.findUniqueOrThrow({ where: { id: created.id } });
     });
   }
 
