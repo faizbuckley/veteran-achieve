@@ -377,13 +377,23 @@ export async function setCompetitions(userId: string, kegiatanIds: string[]) {
   return { kegiatanIds: unique };
 }
 
-// Slot selalu 60 menit (FR-80).
+// Slot selalu 60 menit (FR-80). Jumlah slot yang dibuka dalam satu minggu dibatasi kuota mingguan (FR-73).
 export async function addSlot(userId: string, startsAt: Date) {
   const mentor = await mentorOf(userId);
+  const { start, end } = weekRange(startsAt);
   try {
-    return await prisma.mentorSlot.create({
-      data: { mentorId: mentor.id, startsAt, endsAt: new Date(startsAt.getTime() + SESSION_MS) },
-      select: { id: true, startsAt: true, endsAt: true },
+    return await prisma.$transaction(async (tx) => {
+      // Kunci mentor supaya dua pembukaan slot bersamaan tidak sama-sama lolos dari batas kuota.
+      await tx.$queryRaw`SELECT id FROM "Mentor" WHERE id = ${mentor.id} FOR UPDATE`;
+      const { weeklyQuota } = await tx.mentor.findUniqueOrThrow({ where: { id: mentor.id }, select: { weeklyQuota: true } });
+      const opened = await tx.mentorSlot.count({ where: { mentorId: mentor.id, startsAt: { gte: start, lt: end } } });
+      if (opened >= weeklyQuota) {
+        throw conflict(`Slot minggu ini sudah penuh (${opened} dari kuota ${weeklyQuota}). Naikkan kuota untuk membuka slot lagi.`);
+      }
+      return tx.mentorSlot.create({
+        data: { mentorId: mentor.id, startsAt, endsAt: new Date(startsAt.getTime() + SESSION_MS) },
+        select: { id: true, startsAt: true, endsAt: true },
+      });
     });
   } catch (err) {
     if ((err as { code?: string }).code === "P2002") throw conflict("Slot pada jam itu sudah ada");

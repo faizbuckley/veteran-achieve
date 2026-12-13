@@ -109,6 +109,23 @@ describe("pengaturan mentor (FR-71, FR-73, FR-80)", () => {
     assert.equal(twin.status, 409);
   });
 
+  test("slot yang dibuka dalam satu minggu tidak melewati kuota mingguan", async () => {
+    const mentor = await readyMentor("ACE", 2);
+    // Pukul WIB pada hari ke-40 dari sekarang, supaya ketiga slot jatuh di minggu yang sama.
+    const wibAt = (hour: number) => new Date(Math.floor((Date.now() + 40 * DAY + 7 * HOUR) / DAY) * DAY - 7 * HOUR + hour * HOUR);
+    const open = (startsAt: Date) => request("POST", "/mentors/me/slots", { cookie: mentor.cookie, body: { startsAt } });
+
+    assert.equal((await open(wibAt(10))).status, 201);
+    assert.equal((await open(wibAt(11))).status, 201);
+    const over = await open(wibAt(12));
+    assert.equal(over.status, 409);
+    assert.match(over.body.error.message, /kuota/i);
+
+    // Kuota dinaikkan, slot berikutnya di minggu itu boleh dibuka lagi.
+    await request("PUT", "/mentors/me/availability", { cookie: mentor.cookie, body: { weeklyQuota: 4 } });
+    assert.equal((await open(wibAt(12))).status, 201);
+  });
+
   test("kapasitas mingguan diatur mentor sendiri, dengan batas 0 sampai 50", async () => {
     const mentor = await readyMentor("ACE");
     assert.equal((await request("PUT", "/mentors/me/availability", { cookie: mentor.cookie, body: { weeklyQuota: 51 } })).status, 400);
