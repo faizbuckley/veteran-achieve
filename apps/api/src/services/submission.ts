@@ -363,7 +363,7 @@ export async function approveSubmission(id: string, adminId: string, categoryId:
       select: { id: true },
     });
     if (row.files.length > 0) {
-      await tx.kegiatan.update({ where: { id: kegiatan.id }, data: { posterUrl: `/kegiatan/${kegiatan.id}/poster` } });
+      await tx.kegiatan.update({ where: { id: kegiatan.id }, data: { posterUrl: `/api/kegiatan/${kegiatan.id}/poster` } });
     }
     return { kegiatanId: kegiatan.id, title: row.title, workEmail: row.workEmail };
   });

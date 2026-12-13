@@ -6,7 +6,8 @@ import { pageQuery } from "./pagination.js";
 export const TIERS = ["BUDDY", "ACE", "VETERAN"] as const;
 
 // Bentuk kiriman multipart: satu nilai muncul sebagai teks, banyak nilai sebagai daftar.
-const list = <T extends z.ZodType>(item: T) =>
+const list = <T extends 
+z.ZodType>(item: T) =>
   z.preprocess((value) => (value === undefined || value === "" ? [] : Array.isArray(value) ? value : [value]), z.array(item));
 
 const text = (max: number) => z.string().trim().max(max);
