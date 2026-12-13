@@ -37,6 +37,15 @@ import {
 const DAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const BASE_HOURS = [8, 9, 10, 13, 14, 15, 16, 17, 19, 20, 21];
 const CAPACITY_CHOICES = [2, 4, 6];
+const FULL_MESSAGE = "Kapasitas sesi mingguan sudah penuh";
+
+/** Slot di minggu `week`. Server menghitung hal yang sama saat menolak slot baru. */
+function slotsInWeek(slots: MentorSlot[], week: number) {
+  return slots.filter((s) => {
+    const t = new Date(s.startsAt).getTime();
+    return t >= week && t < week + 7 * DAY;
+  });
+}
 
 export function MentorAvailabilityView() {
   return (
@@ -56,6 +65,8 @@ function Availability({ data }: { data: OwnMentor }) {
   // Mentor yang baru disetujui belum membuka slot satu pun.
   const newlyApproved = data.slots.length === 0;
   const week = weekStart(now) + offset * 7 * DAY;
+  const used = slotsInWeek(data.slots, week).length;
+  const remaining = Math.max(0, data.weeklyQuota - used);
 
   async function copyPreviousWeek() {
     const from = week - 7 * DAY;
@@ -69,12 +80,21 @@ function Availability({ data }: { data: OwnMentor }) {
       showToast("Tidak ada slot minggu lalu yang bisa disalin.");
       return;
     }
+    if (remaining === 0) {
+      showToast(`${FULL_MESSAGE}.`);
+      return;
+    }
+    const allowed = targets.sort((a, b) => a - b).slice(0, remaining);
     setCopying(true);
-    const results = await Promise.allSettled(targets.map((t) => addSlot(new Date(t))));
+    const results = await Promise.allSettled(allowed.map((t) => addSlot(new Date(t))));
     await reloadMentor();
     setCopying(false);
     const ok = results.filter((r) => r.status === "fulfilled").length;
-    showToast(ok === targets.length ? "Ketersediaan minggu ini tersimpan." : `${ok} dari ${targets.length} slot berhasil disalin.`);
+    showToast(
+      ok === targets.length
+        ? "Ketersediaan minggu ini tersimpan."
+        : `${ok} dari ${targets.length} slot berhasil disalin.${allowed.length < targets.length ? ` ${FULL_MESSAGE}.` : ""}`,
+    );
   }
 
   return (
@@ -114,7 +134,7 @@ function Availability({ data }: { data: OwnMentor }) {
 
       <AcceptanceToggle paused={data.paused} />
       <TopicsCard data={data} />
-      <CapacityCard data={data} />
+      <CapacityCard data={data} used={used} />
 
       <div className="flex items-center justify-between gap-2">
         <button
@@ -140,7 +160,7 @@ function Availability({ data }: { data: OwnMentor }) {
         sesinya dari Dashboard agar tim diberi tahu.
       </p>
 
-      {adding && <AddSlotDialog onClose={() => setAdding(false)} defaultWeek={week} />}
+      {adding && <AddSlotDialog data={data} onClose={() => setAdding(false)} defaultWeek={week} />}
     </>
   );
 }
@@ -239,9 +259,9 @@ function TopicsCard({ data }: { data: OwnMentor }) {
 }
 
 /** Batas jumlah sesi per minggu. */
-function CapacityCard({ data }: { data: OwnMentor }) {
+function CapacityCard({ data, used }: { data: OwnMentor; used: number }) {
   const [saving, setSaving] = useState<number | null>(null);
-  const { used, capacity } = data.cards.sessionsThisWeek;
+  const capacity = data.weeklyQuota;
   const choices = [...new Set([...CAPACITY_CHOICES, data.weeklyQuota])].filter((n) => n > 0).sort((a, b) => a - b);
 
   async function choose(value: number) {
@@ -311,10 +331,7 @@ function SlotGrid({ data, week, now }: { data: OwnMentor; week: number; now: num
   const [busy, setBusy] = useState<number | null>(null);
   const [closing, setClosing] = useState<MentorSlot | null>(null);
 
-  const inWeek = data.slots.filter((s) => {
-    const t = new Date(s.startsAt).getTime();
-    return t >= week && t < week + 7 * DAY;
-  });
+  const inWeek = slotsInWeek(data.slots, week);
   const hours = [...new Set([...BASE_HOURS, ...inWeek.map((s) => jakarta(s.startsAt).hour)])].sort((a, b) => a - b);
 
   const byStart = new Map(inWeek.map((s) => [`${jakarta(s.startsAt).weekday}-${jakarta(s.startsAt).hour}`, s]));
@@ -391,7 +408,19 @@ function SlotGrid({ data, week, now }: { data: OwnMentor; week: number; now: num
                 return (
                   <td key={day} className="p-0">
                     {c.state === "empty" ? (
-                      <button type="button" disabled={busy !== null || full} aria-label={`Buka slot ${label}`} onClick={() => void open(c.at)} className={cn(base, "disabled:opacity-60")}>
+                      <button
+                        type="button"
+                        disabled={full || busy !== null}
+                        title={full ? FULL_MESSAGE : undefined}
+                        aria-label={`Buka slot ${label}`}
+                        onClick={() => void open(c.at)}
+                        className={cn(
+                          base,
+                          full
+                            ? "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[#eadfe2] disabled:hover:text-[#7d6a70]"
+                            : "disabled:opacity-60",
+                        )}
+                      >
                         {busy === c.at ? "…" : "+"}
                       </button>
                     ) : c.state === "free" ? (
@@ -464,7 +493,7 @@ function isoDate(at: number) {
   return `${j.year}-${String(j.month + 1).padStart(2, "0")}-${String(j.date).padStart(2, "0")}`;
 }
 
-function AddSlotDialog({ onClose, defaultWeek }: { onClose: () => void; defaultWeek: number }) {
+function AddSlotDialog({ data, onClose, defaultWeek }: { data: OwnMentor; onClose: () => void; defaultWeek: number }) {
   const now = useNow();
   const today = isoDate(now);
   const initial = isoDate(Math.max(defaultWeek, now));
@@ -476,6 +505,8 @@ function AddSlotDialog({ onClose, defaultWeek }: { onClose: () => void; defaultW
   const [y, m, d] = date.split("-").map(Number);
   const at = Date.UTC(y!, m! - 1, d!, hour) - 7 * HOUR;
   const future = at > now;
+  // Kuota minggu dari tanggal yang dipilih, bukan minggu yang sedang tampil.
+  const full = Boolean(date) && slotsInWeek(data.slots, weekStart(at)).length >= data.weeklyQuota;
 
   async function save() {
     setBusy(true);
@@ -504,7 +535,7 @@ function AddSlotDialog({ onClose, defaultWeek }: { onClose: () => void; defaultW
           <button type="button" onClick={onClose} className={BUTTON.ghost}>
             Batal
           </button>
-          <button type="button" disabled={busy || !date || !future} onClick={() => void save()} className={cn(BUTTON.primary, "disabled:opacity-50")}>
+          <button type="button" disabled={busy || !date || !future || full} onClick={() => void save()} className={cn(BUTTON.primary, "disabled:opacity-50")}>
             {busy ? "Menyimpan…" : "Buka slot"}
           </button>
         </>
@@ -527,6 +558,7 @@ function AddSlotDialog({ onClose, defaultWeek }: { onClose: () => void; defaultW
         </label>
       </div>
       {!future && date && <p className="text-xs leading-4 text-[#b42318]">Pilih waktu yang belum lewat.</p>}
+      {future && full && <p className="text-xs leading-4 text-[#b42318]">{FULL_MESSAGE}.</p>}
       {error && (
         <p role="alert" className="text-sm leading-5 font-medium text-[#b42318]">
           {error}
