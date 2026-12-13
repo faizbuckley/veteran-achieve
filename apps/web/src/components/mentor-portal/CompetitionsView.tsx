@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useAuth } from "@/context/AuthContext";
+import { isExternalMentor } from "@/lib/roles";
 import { showToast } from "@/components/profile/Toast";
 import { Badge, EmptyState, MentorDialog, MentorHeading } from "@/components/mentor-dashboard/parts";
 import { reloadMentor } from "@/hooks/useMentorDashboard";
@@ -42,6 +44,7 @@ export function CompetitionsView() {
 
 function Competitions() {
   const query = useMentorQuery(getCompetitions);
+  const externalMentor = isExternalMentor(useAuth().user);
   return (
     <QueryBoundary query={query}>
       {(items) =>
@@ -51,9 +54,11 @@ function Competitions() {
               title="Belum memilih lomba"
               body="Tanpa lomba, kamu belum muncul sebagai saran mentor dan tim belum bisa memintamu."
               action={
-                <Link href="/lomba" className={BUTTON.primary}>
-                  Lihat lomba aktif
-                </Link>
+                externalMentor ? undefined : (
+                  <Link href="/lomba" className={BUTTON.primary}>
+                    Lihat lomba aktif
+                  </Link>
+                )
               }
             />
           </div>

@@ -5,7 +5,7 @@ import { notFound } from "../lib/errors.js";
 import { listQuery } from "../schemas/kegiatan.js";
 import { participantsQuery, participationInput } from "../schemas/lobby.js";
 import { clearParticipation, listParticipants, setParticipation } from "../services/participants.js";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, requireStudent } from "../middleware/auth.js";
 import { listSelect, publicWhere } from "../services/kegiatan.js";
 import { publicTrackSelect } from "../services/tracks.js";
 import { addBookmark, removeBookmark } from "../services/bookmark.js";
@@ -122,31 +122,31 @@ kegiatanRouter.get("/:id/poster", async (req, res) => {
   res.send(Buffer.from(file.data));
 });
 
-kegiatanRouter.post("/:id/bookmark", requireAuth, async (req, res) => {
+kegiatanRouter.post("/:id/bookmark", requireAuth, requireStudent, async (req, res) => {
   const kegiatanId = String(req.params.id);
   const { created, quota } = await addBookmark(req.user!.id, kegiatanId);
   res.status(created ? 201 : 200).json({ data: { kegiatanId, quota } });
 });
 
-kegiatanRouter.delete("/:id/bookmark", requireAuth, async (req, res) => {
+kegiatanRouter.delete("/:id/bookmark", requireAuth, requireStudent, async (req, res) => {
   await removeBookmark(req.user!.id, String(req.params.id));
   res.status(204).end();
 });
 
 // Tab Participants (FR-54) dan tanda ikut lomba (FR-59).
-kegiatanRouter.get("/:id/participants", requireAuth, async (req, res) => {
+kegiatanRouter.get("/:id/participants", requireAuth, requireStudent, async (req, res) => {
   const q = participantsQuery.parse(req.query);
   res.json(await listParticipants(String(req.params.id), q));
 });
 
-kegiatanRouter.put("/:id/participation", requireAuth, async (req, res) => {
+kegiatanRouter.put("/:id/participation", requireAuth, requireStudent, async (req, res) => {
   const { status } = participationInput.parse(req.body);
   const kegiatanId = String(req.params.id);
   await setParticipation(req.user!.id, kegiatanId, status);
   res.json({ data: { kegiatanId, status } });
 });
 
-kegiatanRouter.delete("/:id/participation", requireAuth, async (req, res) => {
+kegiatanRouter.delete("/:id/participation", requireAuth, requireStudent, async (req, res) => {
   await clearParticipation(req.user!.id, String(req.params.id));
   res.status(204).end();
 });

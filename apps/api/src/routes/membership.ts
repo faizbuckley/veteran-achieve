@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, requireStudent } from "../middleware/auth.js";
 import {
   checkout, checkoutInput, listPlans, myMembership, myTransactions, processWebhook,
   simulateInput, simulatePayment, transactionStatus,
@@ -7,7 +7,7 @@ import {
 
 // Paket dan pembelian membership (PRD v0.11, FR-29 sampai FR-34).
 export const membershipRouter = Router();
-membershipRouter.use(requireAuth);
+membershipRouter.use(requireAuth, requireStudent);
 
 membershipRouter.get("/plans", async (_req, res) => {
   res.json({ data: await listPlans() });
@@ -39,7 +39,7 @@ paymentRouter.post("/webhook", async (req, res) => {
 
 // Simulasi pembayaran internal untuk MVP (FR-30, FR-31). Mengirim notifikasi ke webhook di port
 // tempat request ini masuk, sehingga jalur webhook yang sama dipakai.
-paymentRouter.post("/simulate/:orderId", requireAuth, async (req, res) => {
+paymentRouter.post("/simulate/:orderId", requireAuth, requireStudent, async (req, res) => {
   const { outcome } = simulateInput.parse(req.body);
   const webhookUrl = `http://127.0.0.1:${req.socket.localPort}/api/payments/webhook`;
   res.json({ data: await simulatePayment(req.user!.id, String(req.params.orderId), outcome, webhookUrl) });

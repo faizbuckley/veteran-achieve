@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, requireStudent } from "../middleware/auth.js";
 import { profileInput } from "../schemas/profile.js";
 import { getMe, updateProfile } from "../services/profile.js";
 import { deleteAccount } from "../services/account.js";
@@ -19,12 +19,12 @@ meRouter.get("/", async (req, res) => {
   res.json({ data: await getMe(req.user!.id) });
 });
 
-meRouter.get("/bookmarks", async (req, res) => {
+meRouter.get("/bookmarks", requireStudent, async (req, res) => {
   const { page, limit } = pageQuery.parse(req.query);
   res.json(await listBookmarks(req.user!.id, page, limit));
 });
 
-meRouter.get("/lobbies", async (req, res) => {
+meRouter.get("/lobbies", requireStudent, async (req, res) => {
   const { page, limit } = pageQuery.parse(req.query);
   await expireLobbies();
   await expireRequests();
@@ -49,12 +49,12 @@ meRouter.post("/notifications/:id/read", async (req, res) => {
 });
 
 // FR-60: Lomba Saya (berjalan dan selesai).
-meRouter.get("/competitions", async (req, res) => {
+meRouter.get("/competitions", requireStudent, async (req, res) => {
   res.json({ data: await myCompetitions(req.user!.id) });
 });
 
 // FR-26: sesi mentoring tim saya, dengan link meeting.
-meRouter.get("/sessions", async (req, res) => {
+meRouter.get("/sessions", requireStudent, async (req, res) => {
   res.json({ data: await mySessions(req.user!.id) });
 });
 
