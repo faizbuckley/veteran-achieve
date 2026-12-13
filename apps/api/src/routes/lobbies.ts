@@ -1,5 +1,5 @@
 import { type Request, type Response, Router } from "express";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, requireStudent } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import {
   browseQuery, createLobbyInput, inviteInput, joinInput, joinRequestInput, kickInput, lobbyUpdateInput, readyInput, rejectInput,
@@ -28,7 +28,7 @@ lobbyRouter.get("/by-code/:code", rateLimit(30), async (req, res) => {
   res.json({ data: await previewByCode(String(req.params.code)) });
 });
 
-lobbyRouter.use(requireAuth);
+lobbyRouter.use(requireAuth, requireStudent);
 
 // Semua aksi membalas keadaan lobby terbaru supaya FE tidak perlu memanggil lagi.
 async function reply(req: Request, res: Response, lobbyId: string, status = 200) {

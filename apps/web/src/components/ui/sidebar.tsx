@@ -33,6 +33,7 @@ import { isAdmin } from "@/lib/admin";
 import { setAppMode, useAppMode } from "@/lib/app-mode";
 import { isMentor } from "@/lib/mentor-dashboard";
 import { TIER_LABEL } from "@/lib/mentors";
+import { isExternalMentor } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
 
@@ -105,10 +106,11 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
 
   const { data: mentor } = useMentorDashboard();
   const mentorAccount = isMentor(user);
+  const externalMentor = isExternalMentor(user);
   const appMode = useAppMode();
   const onMentorRoute = pathname === "/mentor" || !!pathname?.startsWith("/mentor/");
   // Tampilan mentor bertahan di halaman lain (mis. /profil) sampai mentor beralih ke mode mahasiswa.
-  const mentorMode = mentorAccount && (onMentorRoute || appMode === "mentor");
+  const mentorMode = externalMentor || (mentorAccount && (onMentorRoute || appMode === "mentor"));
 
   useEffect(() => {
     if (mentorAccount && onMentorRoute) setAppMode("mentor");
@@ -119,7 +121,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
     ...(isAdmin(user) ? [ADMIN_ENTRY] : []),
   ];
   const items = mentorMode
-    ? [...MENTOR_NAV_ITEMS, { ...STUDENT_SWITCH, onSelect: () => setAppMode("student") }]
+    ? [...MENTOR_NAV_ITEMS, ...(externalMentor ? [] : [{ ...STUDENT_SWITCH, onSelect: () => setAppMode("student") }])]
     : [...NAV_ITEMS.slice(0, -1), ...entries, NAV_ITEMS[NAV_ITEMS.length - 1]!];
 
   const isActive = (item: Pick<NavItem, "href" | "exact">) =>

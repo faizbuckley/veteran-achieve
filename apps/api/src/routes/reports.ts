@@ -1,11 +1,11 @@
 // Laporan tim: berkas (anggota tim dan admin), dan verifikasi hasil akhir oleh admin (FR-64).
 import { Router } from "express";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import { requireAuth, requireRole, requireStudent } from "../middleware/auth.js";
 import { rejectReportInput, reportListQuery } from "../schemas/reports.js";
 import { approveReport, listReports, rejectReport, reportFile } from "../services/reports.js";
 
 export const reportRouter = Router();
-reportRouter.use(requireAuth);
+reportRouter.use(requireAuth, requireStudent);
 
 reportRouter.get("/:id/file", async (req, res) => {
   const file = await reportFile(String(req.params.id), req.user!.id, req.user!.roles.includes("ADMIN"));

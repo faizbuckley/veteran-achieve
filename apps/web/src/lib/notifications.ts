@@ -43,7 +43,11 @@ const ACTIONS: Record<string, { label: string; href: string }> = {
   REPORT_REVIEWED: { label: "Buka Lomba Saya", href: "/lomba-saya" },
 };
 
-export function actionFor(type: string) {
+export function actionFor(type: string, externalMentor = false) {
+  // Mentor eksternal tidak punya panel mahasiswa; notifikasi sesi mengarah ke permintaan sesi.
+  if (externalMentor) {
+    return type.startsWith("SESSION_") ? { label: "Lihat permintaan sesi", href: "/mentor/permintaan" } : null;
+  }
   if (ACTIONS[type]) return ACTIONS[type];
   if (type === "MENTORING_ACTIVE" || type.startsWith("SESSION_")) {
     return { label: "Lihat Jadwal Sesi", href: "/mentoring" };

@@ -6,7 +6,9 @@ import { Bell, CircleAlert } from "lucide-react";
 import { PageBackdrop } from "@/components/lomba/PageBackdrop";
 import { StateCard } from "@/components/lomba/StateCard";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useAuth } from "@/context/AuthContext";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { isExternalMentor } from "@/lib/roles";
 import { actionFor, getNotifications, markRead, type Notification } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +21,7 @@ export function NotificationList() {
   const [page, setPage] = useState(1);
   const [read, setRead] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  const externalMentor = isExternalMentor(useAuth().user);
 
   const first = state.status === "success" ? state.data : null;
   const items = [...new Map([...(first?.data ?? []), ...more].map((n) => [n.id, n])).values()];
@@ -105,7 +108,7 @@ export function NotificationList() {
           <ul className="flex w-full flex-col gap-4 rounded-2xl border border-brand-100 p-6">
             {items.map((item, index) => {
               const unread = !item.readAt && !read.has(item.id);
-              const action = actionFor(item.type);
+              const action = actionFor(item.type, externalMentor);
               const featured = index === 0;
               return (
                 <li

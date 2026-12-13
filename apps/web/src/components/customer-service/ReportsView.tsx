@@ -5,10 +5,13 @@ import { useState } from "react";
 import { PageBackdrop } from "@/components/lomba/PageBackdrop";
 import { ReportDialog } from "@/components/customer-service/ReportDialog";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useAuth } from "@/context/AuthContext";
+import { isExternalMentor } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
 export function ReportsView() {
   const [open, setOpen] = useState(false);
+  const externalMentor = isExternalMentor(useAuth().user);
 
   return (
     <div className="relative isolate">
@@ -25,10 +28,10 @@ export function ReportsView() {
           <h2 className="text-xl font-medium">Belum ada laporan</h2>
           <div className="flex flex-wrap gap-2">
             <Link
-              href="/beranda"
+              href={externalMentor ? "/mentor" : "/beranda"}
               className={cn(buttonVariants({ variant: "pill-outline", size: "xl" }), "px-6 text-base font-semibold")}
             >
-              Kembali ke Beranda
+              {externalMentor ? "Kembali ke Dashboard" : "Kembali ke Beranda"}
             </Link>
             <Button variant="pill" size="xl" className="px-6 text-base font-semibold" onClick={() => setOpen(true)}>
               Buat laporan

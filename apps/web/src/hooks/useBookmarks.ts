@@ -12,6 +12,7 @@ import {
   type BookmarkItem,
   type BookmarkQuota,
 } from "@/lib/bookmarks";
+import { isExternalMentor } from "@/lib/roles";
 
 
 export interface BookmarkState {
@@ -110,7 +111,7 @@ export async function toggleBookmark(id: string) {
 
 export function useBookmarks() {
   const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = user && !isExternalMentor(user) ? user.id : null;
   const snapshot = useSyncExternalStore(
     subscribe,
     () => state,

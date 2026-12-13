@@ -1,7 +1,7 @@
 // Sesi Mentoring (PRD v0.11): direktori, dashboard mentor, pembelian, permintaan sesi, dan honor.
 import { Router } from "express";
 import { z } from "zod";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import { requireAuth, requireRole, requireStudent } from "../middleware/auth.js";
 import { badRequest, zodFields } from "../lib/errors.js";
 import { pageQuery } from "../schemas/pagination.js";
 import { getMentorPhoto } from "../services/mentor.js";
@@ -119,7 +119,7 @@ mentorSessionRouter.post("/:id/complete", async (req, res) => {
 
 // Pembeli: beli paket, catatan, permintaan sesi, dan tanggapan usulan (FR-25, FR-83).
 export const mentoringRouter = Router();
-mentoringRouter.use(requireAuth);
+mentoringRouter.use(requireAuth, requireStudent);
 mentoringRouter.post("/", async (req, res) => {
   const body = parse(z.strictObject({ mentorId: id, lobbyId: id.optional() }), req.body);
   res.status(201).json({ data: await purchase(req.user!.id, body) });
@@ -140,7 +140,7 @@ mentoringRouter.post("/:id/sessions", async (req, res) => {
 });
 
 export const mentoringSessionRouter = Router();
-mentoringSessionRouter.use(requireAuth);
+mentoringSessionRouter.use(requireAuth, requireStudent);
 mentoringSessionRouter.post("/:id/proposal", async (req, res) => {
   const body = parse(z.strictObject({ accept: z.boolean() }), req.body);
   res.json({ data: await respondProposal(String(req.params.id), req.user!.id, body.accept) });

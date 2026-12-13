@@ -69,3 +69,14 @@ export const requireRole =
     if (!req.user.roles.some((r) => allowed.includes(r))) return next(forbidden());
     next();
   };
+
+// Mentor eksternal: berperan MENTOR tanpa PARTICIPANT (bukan mahasiswa) dan bukan ADMIN.
+export const isExternalMentor = (roles: Role[]) =>
+  roles.includes("MENTOR") && !roles.includes("PARTICIPANT") && !roles.includes("ADMIN");
+
+/** Untuk API khusus mahasiswa. Dipasang setelah requireAuth. */
+export const requireStudent: RequestHandler = (req, _res, next) => {
+  if (!req.user) return next(unauthorized());
+  if (isExternalMentor(req.user.roles)) return next(forbidden("Fitur ini khusus mahasiswa"));
+  next();
+};

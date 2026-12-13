@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
+import { isExternalMentor } from "@/lib/roles";
 import { useState } from "react";
 import { showToast, Toaster } from "@/components/profile/Toast";
 import { AcceptDialog, ProposeDialog, RejectDialog } from "@/components/mentor-portal/RequestDialogs";
@@ -54,6 +56,7 @@ const waiting = (item: PortalRequest) => item.state === "MENUNGGU_MENTOR" || ite
 
 function Dashboard({ data }: { data: OwnMentor }) {
   const now = useNow();
+  const externalMentor = isExternalMentor(useAuth().user);
   const { cards } = data;
   const missing = (Object.keys(data.checklist) as (keyof MentorChecklist)[]).filter((key) => !data.checklist[key]);
   const requestsQuery = useMentorQuery(getPortalRequests);
@@ -72,9 +75,11 @@ function Dashboard({ data }: { data: OwnMentor }) {
         aside={
           <>
             <Badge>{`Mentor ${TIER_LABEL[data.tier]} · ${formatRupiah(data.price)} / paket`}</Badge>
-            <Link href="/beranda" className={BUTTON_SM.secondary}>
-              Beralih ke mode mahasiswa
-            </Link>
+            {!externalMentor && (
+              <Link href="/beranda" className={BUTTON_SM.secondary}>
+                Beralih ke mode mahasiswa
+              </Link>
+            )}
           </>
         }
       />
