@@ -158,7 +158,7 @@ export function KegiatanView() {
             <h2 className="font-display text-xl font-medium text-[#1c1316]">{fresh.title}</h2>
             <p className="text-sm text-[#5c4b50]">{fresh.organizer}</p>
             <p className="text-base font-semibold text-[#9b1b3d]">
-              {fresh.published ? "Tayang" : "Draf"} · Ditambahkan admin
+              {fresh.published ? "Tayang" : "Draf"} · Disetujui admin
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
