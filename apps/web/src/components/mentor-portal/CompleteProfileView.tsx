@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { BUTTON, CARD, PortalPage, QueryBoundary } from "./parts";
 
 const SM_SECONDARY =
-  "inline-flex min-h-10 items-center justify-center rounded-full border-[1.5px] border-[#9b1b3d] bg-white px-4 text-sm font-semibold text-[#9b1b3d] outline-none transition duration-200 hover:-translate-y-0.5 hover:bg-[#fdf0f3] focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40 motion-reduce:transform-none";
+  "inline-flex min-h-8 items-center justify-center rounded-full border-[1.5px] border-[#9b1b3d] bg-white px-4 text-sm font-semibold text-[#9b1b3d] outline-none transition duration-200 hover:-translate-y-0.5 hover:bg-[#fdf0f3] focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40 motion-reduce:transform-none";
 
 interface Item {
   key: string;
@@ -59,12 +59,7 @@ function Checklist({ mentor }: { mentor: OwnMentor }) {
         const list = items(mentor.checklist, profile.bankComplete);
         const listed = list.filter((i) => i.key !== "bank").every((i) => i.done);
         return (
-          <section aria-labelledby="judul-checklist" className={cn(CARD, "flex flex-col gap-2 p-4")}>
-            <h2 id="judul-checklist" className="text-base leading-6 font-semibold text-[#1c1316]">
-              {listed
-                ? "Semua item wajib sudah lengkap. Profilmu tampil di Cari Mentor."
-                : "Lengkapi semua item wajib untuk tampil di Cari Mentor."}
-            </h2>
+          <section aria-labelledby="judul-checklist" className={cn(CARD, "flex flex-col px-4 py-2")}>
             <ul className="flex flex-col">
               {list.map((item) => (
                 <li key={item.key} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
@@ -80,7 +75,7 @@ function Checklist({ mentor }: { mentor: OwnMentor }) {
               ))}
             </ul>
             <div>
-              <Link href="/mentor" className={cn(BUTTON.primary, "min-h-10 px-4 text-sm")}>
+              <Link href="/mentor" className={cn(BUTTON.primary, "min-h-10 px-4 mt-2 text-sm")}>
                 Simpan dan buka dashboard
               </Link>
             </div>
