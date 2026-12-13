@@ -334,26 +334,13 @@ function ProfileForm({ profile, onSaved }: { profile: MentorProfile; onSaved: ()
 
       <section aria-labelledby="judul-rekening" className={cn(CARD, "flex flex-col gap-3 p-4")}>
         <h2 id="judul-rekening" className={H4}>
-          Profil dan rekening honor
+          Rekening
         </h2>
         <p className="text-sm leading-5 text-[#5c4b50]">Tier dan harga mengikuti verifikasi admin.</p>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+
           <div className={cn(CARD, "flex min-w-0 flex-1 flex-col gap-2 p-4")}>
-            <Field id="meet" label="Link video call" required helper="Dipakai bila kamu tidak mengisi link saat menerima sesi." error={errors.meetUrl}>
-              <input
-                id="meet"
-                type="url"
-                value={draft.meetUrl}
-                onChange={(e) => set("meetUrl", e.target.value)}
-                placeholder="https://meet.google.com/…"
-                aria-invalid={Boolean(errors.meetUrl)}
-                aria-describedby="meet-info"
-                className={cn(INPUT, "h-12")}
-              />
-            </Field>
-          </div>
-          <div className={cn(CARD, "flex min-w-0 flex-1 flex-col gap-2 p-4")}>
-            <p className="text-base leading-6 font-semibold text-[#1c1316]">Bank atau e-wallet · nomor · nama pemilik</p>
+            
             <Field id="bank" label="Bank atau e-wallet" error={errors.bankName}>
               <input
                 id="bank"
@@ -365,7 +352,7 @@ function ProfileForm({ profile, onSaved }: { profile: MentorProfile; onSaved: ()
                 className={cn(INPUT, "h-11")}
               />
             </Field>
-            <Field id="rekening" label="Nomor rekening" error={errors.bankAccountNo}>
+            <Field id="rekening" label="Nomor rekening / No Telephone" error={errors.bankAccountNo}>
               <input
                 id="rekening"
                 inputMode="numeric"
