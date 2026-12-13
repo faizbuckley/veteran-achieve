@@ -119,48 +119,64 @@ function CursorLayer() {
       }
     };
 
+    // Layer kursor dipasang sebagai popover (top layer) agar selalu di atas
+    // dialog native. Top layer urut sesuai waktu tampil, jadi setiap dialog
+    // yang dibuka dibuat setelahnya dan dinaikkan lagi ke atas.
+    const raise = () => {
+      if (wrap.matches(":popover-open")) wrap.hidePopover();
+      wrap.showPopover();
+    };
+    raise();
+    const observer = new MutationObserver((records) => {
+      if (records.some((r) => r.target instanceof HTMLDialogElement && r.target.open)) raise();
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["open"],
+      subtree: true,
+    });
+
     document.addEventListener("mousemove", onMove);
     document.addEventListener("mouseout", onOut);
     frame = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(frame);
+      observer.disconnect();
       document.removeEventListener("mousemove", onMove);
       document.removeEventListener("mouseout", onOut);
     };
   }, []);
 
   return (
-    <>
-      <div
-        ref={wrapRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[9999]"
-        style={{ opacity: 0 }}
-      >
-        {Array.from({ length: TRAIL_LENGTH }, (_, i) => {
-          const size = Math.round(24 - i * 1.2);
-          return (
-            <div
-              key={i}
-              ref={(node) => {
-                dotRefs.current[i] = node;
-              }}
-              className="absolute left-0 top-0 rounded-full"
-              style={{
-                width: size,
-                height: size,
-                background:
-                  "linear-gradient(180deg, #efa17a 0%, #c65864 100%)",
-                opacity: 1 - (i / TRAIL_LENGTH) * 0.85,
-                zIndex: TRAIL_LENGTH - i,
-                transform: "translate3d(-100px, -100px, 0) translate(-50%, -50%)",
-              }}
-            />
-          );
-        })}
-      </div>
-
+    <div
+      ref={wrapRef}
+      popover="manual"
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 m-0 h-full w-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 z-[9999]"
+      style={{ opacity: 0 }}
+    >
+      {Array.from({ length: TRAIL_LENGTH }, (_, i) => {
+        const size = Math.round(24 - i * 1.2);
+        return (
+          <div
+            key={i}
+            ref={(node) => {
+              dotRefs.current[i] = node;
+            }}
+            className="absolute left-0 top-0 rounded-full"
+            style={{
+              width: size,
+              height: size,
+              background:
+                "linear-gradient(180deg, #efa17a 0%, #c65864 100%)",
+              opacity: 1 - (i / TRAIL_LENGTH) * 0.85,
+              zIndex: TRAIL_LENGTH - i,
+              transform: "translate3d(-100px, -100px, 0) translate(-50%, -50%)",
+            }}
+          />
+        );
+      })}
       <div
         ref={cornersRef}
         aria-hidden="true"
@@ -172,6 +188,6 @@ function CursorLayer() {
         <span className="absolute bottom-0 left-0 h-2.5 w-2.5 border-b-2 border-l-2 border-brand-500" />
         <span className="absolute bottom-0 right-0 h-2.5 w-2.5 border-b-2 border-r-2 border-brand-500" />
       </div>
-    </>
+    </div>
   );
 }
