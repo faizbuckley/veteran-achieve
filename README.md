@@ -24,6 +24,11 @@ Pengguna: peserta, ketua tim (host lobby), mentor, penyelenggara, admin.
 | UI/UX | Muammar Faiz Al Fattah & Zahran Nur Ramadhan |
 | PM & QA | Muhammad Faiz Rahman |
 
+## Desain (Figma)
+
+- File desain: https://www.figma.com/design/404328J0fhFkOIY8rbSz8o
+- Cakupan: Mahasiswa, Mentor, Admin (desktop) — lihat tab "Desktop".
+
 ## Struktur
 
 ```
