@@ -160,7 +160,11 @@ export function StepIdentity({ form }: { form: FormApi }) {
             type="email"
             autoComplete="email"
             placeholder="nama@gmail.com"
-            helper="Untuk kabar hasil peninjauan."
+            helper={
+              status === "upnvj"
+                ? "Untuk kabar hasil peninjauan. Login tetap pakai akun kampus."
+                : "Untuk kabar hasil peninjauan, dan dipakai login Google setelah disetujui."
+            }
           />
           <TextField
             form={form}
@@ -266,32 +270,6 @@ export function StepDocuments({ form }: { form: FormApi }) {
   const consentError = form.errorFor("consent");
   return (
     <>
-      <Group
-        id="schedule-group"
-        title="Jadwal tersedia dan link video call"
-        description="Cantumkan ketersediaan dan link awal. Kamu bisa memperbarui slot dan link dari Dashboard Mentor setelah disetujui."
-        className="gap-6 md:gap-8"
-      >
-        <TextField
-          form={form}
-          name="availability"
-          label="Waktu yang biasanya tersedia"
-          maxLength={MAX_LENGTH.availability}
-          placeholder="Contoh: Sen–Rab 19.00–21.00 WIB"
-          helper="Slot detail diatur di Ketersediaan setelah disetujui."
-        />
-        <TextField
-          form={form}
-          name="meetUrl"
-          label="Link video call default"
-          inputMode="url"
-          autoComplete="url"
-          maxLength={MAX_LENGTH.url}
-          placeholder="https://meet.google.com/…"
-          helper="Dipakai untuk sesi bila kamu tidak memasang link lain."
-        />
-      </Group>
-
       <Group id="cv-group" title="Dokumen">
         <FileUpload
           form={form}

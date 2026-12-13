@@ -58,6 +58,14 @@ export interface MyCompetition {
   reports: TeamReport[];
 }
 
+// Pilihan alasan kick (FR-94), sama dengan API.
+export const KICK_REASONS = [
+  { value: "TIDAK_AKTIF", label: "Tidak aktif atau tidak merespons" },
+  { value: "TIDAK_COCOK", label: "Bidang atau skill tidak cocok" },
+  { value: "TIDAK_KOMITMEN", label: "Tidak memenuhi kesepakatan tim" },
+  { value: "LAINNYA", label: "Lainnya" },
+] as const;
+
 export interface Person {
   userId: string;
   name: string;
@@ -76,7 +84,12 @@ export interface LobbyDetail extends LobbyCardData {
     origin: string;
     role: string | null;
     reason: string | null;
+    /** FR-94: alasan saat host mengeluarkan pengguna ini. */
+    kick?: { reason: string; note: string | null };
   } | null;
+  track?: { id: string; name: string; minMembers: number; maxMembers: number };
+  /** FR-93, FR-94: riwayat lobby, hanya untuk anggota tim. */
+  history?: { id: string; type: "EDIT" | "KICK"; message: string; createdAt: string }[];
   /** Hanya dikirim untuk host. */
   pending?: (Person & { origin: "REQUEST" | "INVITE"; note: string | null })[];
 }

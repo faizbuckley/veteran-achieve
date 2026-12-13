@@ -16,6 +16,7 @@ const SM = "inline-flex min-h-10 items-center justify-center rounded-full px-4 t
 export const BUTTON_SM = {
   primary: `${SM} bg-[#9b1b3d] text-white hover:bg-[#7a1530]`,
   secondary: `${SM} border-[1.5px] border-[#9b1b3d] bg-white text-[#9b1b3d] hover:bg-[#fdf0f3]`,
+  ghost: `${SM} text-[#9b1b3d] hover:bg-[#fdf0f3]`,
 };
 
 export const H4 = "font-display text-xl leading-7 font-medium text-[#1c1316]";
@@ -190,31 +191,38 @@ export function MentorDialog({
       ref={ref}
       onClose={onClose}
       aria-label={title}
-      className="m-auto w-[min(520px,calc(100vw-2rem))] rounded-2xl border border-[#eadfe2] bg-white p-6 text-[#1c1316] backdrop:bg-slate-900/45"
+      className="m-auto w-[min(520px,calc(100vw-2rem))] rounded-[20px] border border-[#eadfe2] bg-white p-6 text-[#1c1316] backdrop:bg-[#1c1217]/38"
     >
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <h2 className="font-display text-2xl leading-8 font-medium">{title}</h2>
-          {description && <p className="text-sm leading-5 text-[#5c4b50]">{description}</p>}
+        <div className="flex flex-col gap-1">
+          <h2 className={H4}>{title}</h2>
+          {description && <p className="text-sm leading-5 text-[#7d6a70]">{description}</p>}
         </div>
         {children}
-        <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>
+        <div className="flex flex-wrap items-center justify-end gap-3">{actions}</div>
       </div>
     </dialog>
   );
 }
 
-export function BuyerNote({ note, updatedAt }: { note: string | null; updatedAt: string | null }) {
+/** "Diubah 10 Des 2026, 21.14". */
+const formatEdited = (at: string) =>
+  `Diubah ${new Date(at)
+    .toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jakarta" })
+    .replace(":", ".")}`;
+
+/** Catatan pembeli (Figma: Catatan pembeli · Rina). Judul memakai nama depan pembeli. */
+export function BuyerNote({ author, note, updatedAt }: { author?: string; note: string | null; updatedAt: string | null }) {
+  const title = author ? `Catatan dari ${author}` : "Catatan pembeli";
   return (
-    <div className="flex flex-col gap-2 rounded-2xl bg-[#fdf4ec] p-4">
-      <p className={H4}>Catatan pembeli</p>
-      <p className="text-sm leading-5 whitespace-pre-line text-[#5c4b50]">{note?.trim() || "Belum ada catatan."}</p>
-      <p className="text-xs leading-4 font-medium text-[#5c4b50]">
-        {updatedAt
-          ? `Diperbarui ${new Date(updatedAt).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB`
-          : "Belum ada pembaruan"}
-      </p>
-    </div>
+    <section aria-label={title} className="flex flex-col gap-2.5 rounded-lg border border-[#eadfe2] bg-[#fbf7f7] px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <p className="text-base leading-6 font-semibold text-[#1c1316]">{title}</p>
+        <p className="text-xs leading-4 font-medium text-[#7d6a70]">{updatedAt ? formatEdited(updatedAt) : "Belum ada pembaruan"}</p>
+      </div>
+      <div aria-hidden="true" className="h-px w-full bg-[#eadfe2]" />
+      <p className="text-base leading-6 whitespace-pre-line text-[#1c1316]">{note?.trim() || "Belum ada catatan."}</p>
+    </section>
   );
 }
 

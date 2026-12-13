@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { LobbyViewProps } from "@/components/tim/LobbyView";
-import { fieldClass, SlotMeter, TeamIcon } from "@/components/tim/parts";
+import { fieldClass, LobbyHistory, SlotMeter, TeamIcon } from "@/components/tim/parts";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
@@ -52,6 +52,12 @@ export function MemberLobby({ lobby, run, busy }: LobbyViewProps) {
           Lihat detail lomba
         </Link>
       </section>
+
+      {me?.status === "KICKED" && me.kick && (
+        <p role="status" className="rounded-lg border border-brand-100 bg-card px-4 py-3 text-sm text-muted-foreground">
+          Kamu dikeluarkan dari tim ini oleh host. Alasan: {me.kick.reason}.{me.kick.note && ` ${me.kick.note}`}
+        </p>
+      )}
 
       {canJoin && (
         <>
@@ -120,6 +126,8 @@ export function MemberLobby({ lobby, run, busy }: LobbyViewProps) {
           )}
         </Card>
       )}
+
+      {isMember && <LobbyHistory history={lobby.history} />}
     </>
   );
 }

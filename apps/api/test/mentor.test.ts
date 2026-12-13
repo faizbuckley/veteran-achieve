@@ -37,9 +37,6 @@ const fields = (overrides: Record<string, string | string[]> = {}) => ({
   motivation: MOTIVASI,
   achievements: "Juara 2 Hackathon Nasional 2025",
   proofLink: "https://linkedin.com/in/budi",
-  days: ["Sab", "Min"],
-  timeSlot: "sore",
-  meetUrl: "https://meet.google.com/abc-defg-hij",
   consent: "true",
   ...overrides,
 });
@@ -109,43 +106,22 @@ describe("pengajuan dari luar (FR-23)", () => {
     assert.ok(res.body.error.fields.jobRole);
   });
 
-  test("bidang, motivasi, dan jadwal diisi dengan batas yang sama dengan form", async () => {
-    const res = await apply({
-      fields: [], motivation: "terlalu pendek", achievements: "x", days: [], timeSlot: "tengah malam",
-    });
+  test("bidang dan motivasi diisi dengan batas yang sama dengan form", async () => {
+    const res = await apply({ fields: [], motivation: "terlalu pendek", achievements: "x" });
 
     assert.equal(res.status, 400);
-    for (const key of ["fields", "motivation", "achievements", "days", "timeSlot"]) {
+    for (const key of ["fields", "motivation", "achievements"]) {
       assert.ok(res.body.error.fields[key], key);
     }
   });
 
-  test("jadwal boleh ditulis bebas sebagai pengganti hari dan rentang waktu", async () => {
-    const { days: _days, timeSlot: _slot, ...rest } = fields({ availability: "Sen–Rab 19.00–21.00 WIB" });
-    const res = await requestForm("POST", "/mentor-applications", {
-      fields: rest, files: { cv: named(PDF(), "cv.pdf") },
-    });
+  test("form tidak lagi meminta jadwal dan link video call (PRD v0.12)", async () => {
+    const res = await apply();
 
     assert.equal(res.status, 201, JSON.stringify(res.body));
     const row = await prisma.mentorApplication.findUniqueOrThrow({ where: { id: res.body.data.id } });
-    assert.equal(row.availability, "Sen–Rab 19.00–21.00 WIB");
-  });
-
-  test("jadwal bebas yang terlalu pendek ditolak", async () => {
-    const { days: _days, timeSlot: _slot, ...rest } = fields({ availability: "Sen" });
-    const res = await requestForm("POST", "/mentor-applications", {
-      fields: rest, files: { cv: named(PDF(), "cv.pdf") },
-    });
-
-    assert.equal(res.status, 400);
-    assert.ok(res.body.error.fields.availability);
-  });
-
-  test("tautan meeting harus Google Meet atau Zoom", async () => {
-    const res = await apply({ meetUrl: "https://example.com/rapat" });
-
-    assert.equal(res.status, 400);
-    assert.ok(res.body.error.fields.meetUrl);
+    assert.equal(row.availability, null);
+    assert.equal(row.meetUrl, null);
   });
 
   test("persetujuan harus dicentang", async () => {
@@ -231,7 +207,7 @@ describe("persetujuan dan penolakan (FR-36, FR-70)", () => {
   test("menyetujui menetapkan tier dan kuota, lalu akun yang sudah ada jadi mentor", async () => {
     const created = await applyOk();
     const account = await createUser({ campusId: base.campus.id });
-    await prisma.user.update({ where: { id: account.user.id }, data: { email: "budi.mentor@gmail.com" } });
+    await prisma.user.update({ where: { id: account.user.id }, data: { email: "budi@mahasiswa.upnvj.ac.id" } });
 
     const res = await request("POST", `/admin/mentor-applications/${created.id}/approve`, {
       cookie: admin.cookie, body: { tier: "ACE", weeklyQuota: 3 },
@@ -248,7 +224,8 @@ describe("persetujuan dan penolakan (FR-36, FR-70)", () => {
   });
 
   test("pengajuan dari luar kampus menjadi mentor saat pertama kali login", async () => {
-    const created = await applyOk();
+    const res = await apply({ status: "working", company: "Gojek", jobRole: "Product Manager" });
+    const created = res.body.data as { id: string };
     await request("POST", `/admin/mentor-applications/${created.id}/approve`, {
       cookie: admin.cookie, body: { tier: "VETERAN", weeklyQuota: 2 },
     });
@@ -322,7 +299,7 @@ describe("tier dan kuota mentor (FR-70)", () => {
   test("admin mengubah tier dan kuota mentor yang sudah ada", async () => {
     const created = await applyOk();
     const account = await createUser({ campusId: base.campus.id });
-    await prisma.user.update({ where: { id: account.user.id }, data: { email: "budi.mentor@gmail.com" } });
+    await prisma.user.update({ where: { id: account.user.id }, data: { email: "budi@mahasiswa.upnvj.ac.id" } });
     await request("POST", `/admin/mentor-applications/${created.id}/approve`, {
       cookie: admin.cookie, body: { tier: "BUDDY", weeklyQuota: 1 },
     });

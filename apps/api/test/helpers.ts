@@ -26,6 +26,7 @@ type Options = {
   body?: unknown;
   rawBody?: string;
   headers?: Record<string, string>;
+  redirect?: RequestRedirect;
 };
 
 export async function request(method: string, path: string, opts: Options = {}) {
@@ -33,8 +34,9 @@ export async function request(method: string, path: string, opts: Options = {}) 
   if (opts.cookie) headers.cookie = opts.cookie;
   const body = opts.rawBody ?? (opts.body === undefined ? undefined : JSON.stringify(opts.body));
   if (body !== undefined) headers["content-type"] = "application/json";
-  const res = await fetch(`${baseUrl}/api${path}`, { method, headers, body });
+  const res = await fetch(`${baseUrl}/api${path}`, { method, headers, body, redirect: opts.redirect });
   const text = await res.text();
+  if (opts.redirect === "manual") return { status: res.status, headers: res.headers, body: null };
   return { status: res.status, headers: res.headers, body: text ? JSON.parse(text) : null };
 }
 

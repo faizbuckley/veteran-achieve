@@ -15,10 +15,32 @@ export const createLobbyInput = z.strictObject({
 });
 export type CreateLobbyInput = z.infer<typeof createLobbyInput>;
 
-// Deskripsi tim hanya bisa diubah host, dan hanya selama tim belum terkunci (service).
-export const lobbyUpdateInput = z.strictObject({
-  description: z.string().trim().max(500, "Maksimal 500 karakter"),
+// Edit lobby oleh host (FR-93). Nama dan deskripsi bisa diubah selama lobby belum bubar;
+// kapasitas dan role slot kosong hanya selama belum Terkunci (dicek di service).
+// openRoles = role untuk slot yang masih kosong, jumlahnya harus slots dikurangi anggota.
+export const lobbyUpdateInput = z
+  .strictObject({
+    teamName: z.string().trim().min(3, "Minimal 3 karakter").max(50).optional(),
+    description: z.string().trim().max(500, "Maksimal 500 karakter").optional(),
+    slots: z.number().int().min(2, "Minimal 2 slot").max(20).optional(),
+    openRoles: z.array(role).max(19).optional(),
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), "Tidak ada yang diubah");
+export type LobbyUpdateInput = z.infer<typeof lobbyUpdateInput>;
+
+// Alasan kick (FR-94): kategori + keterangan wajib. Membatalkan undangan tidak butuh alasan.
+export const KICK_REASONS = ["TIDAK_AKTIF", "TIDAK_COCOK", "TIDAK_KOMITMEN", "LAINNYA"] as const;
+export const KICK_LABEL: Record<(typeof KICK_REASONS)[number], string> = {
+  TIDAK_AKTIF: "Tidak aktif atau tidak merespons",
+  TIDAK_COCOK: "Bidang atau skill tidak cocok",
+  TIDAK_KOMITMEN: "Tidak memenuhi kesepakatan tim",
+  LAINNYA: "Lainnya",
+};
+export const kickInput = z.strictObject({
+  reason: z.enum(KICK_REASONS, { message: "Pilih alasan" }).optional(),
+  note: z.string().trim().min(10, "Tulis keterangan minimal 10 karakter").max(300, "Maksimal 300 karakter").optional(),
 });
+export type KickInput = z.infer<typeof kickInput>;
 
 export const joinInput = z.strictObject({ role });
 

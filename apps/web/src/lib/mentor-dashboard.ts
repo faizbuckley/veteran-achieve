@@ -39,7 +39,6 @@ export interface MentorChecklist {
   availability: boolean;
   topics: boolean;
   competitions: boolean;
-  meetUrl: boolean;
 }
 
 /** GET /mentors/me. */
@@ -63,11 +62,13 @@ export interface OwnMentor {
   competitions: { id: string; title: string }[];
   slots: MentorSlot[];
   checklist: MentorChecklist;
+  /** Mentor lama yang masih punya link meeting dari form pendaftaran. */
+  hasDefaultMeetUrl: boolean;
 }
 
 export const STAGE_LABEL: Record<SessionStage, string> = {
-  IDE: "Sesi 1 · Tahap Ide",
-  REVIEW: "Sesi 2 · Review",
+  IDE: "Sesi Ideate",
+  REVIEW: "Sesi Review",
 };
 
 export const CHECKLIST_LABEL: Record<keyof MentorChecklist, string> = {
@@ -75,7 +76,6 @@ export const CHECKLIST_LABEL: Record<keyof MentorChecklist, string> = {
   availability: "Minimal satu slot kosong di masa depan",
   topics: "Topik untuk kedua sesi",
   competitions: "Lomba yang kamu bimbing",
-  meetUrl: "Link meeting default",
 };
 
 export function isMentor(user: AuthUser | null) {
@@ -128,8 +128,9 @@ export const acceptRequest = (sessionId: string, meetUrl?: string) =>
 export const proposeTime = (sessionId: string, slotId: string) =>
   request(`/mentor-sessions/${encodeURIComponent(sessionId)}/propose`, { method: "POST", body: { slotId } });
 
-export const cancelSession = (sessionId: string) =>
-  request(`/mentor-sessions/${encodeURIComponent(sessionId)}/cancel`, { method: "POST" });
+/** Batalkan sesi atau tolak permintaan. Alasan dikirim ke pembeli. */
+export const cancelSession = (sessionId: string, reason?: string) =>
+  request(`/mentor-sessions/${encodeURIComponent(sessionId)}/cancel`, { method: "POST", body: reason ? { reason } : {} });
 
 export const completeSession = (sessionId: string, attended: boolean) =>
   request(`/mentor-sessions/${encodeURIComponent(sessionId)}/complete`, { method: "POST", body: { attended } });
@@ -165,6 +166,12 @@ const fmt = (at: number | string, options: Intl.DateTimeFormatOptions) =>
 
 export const formatHour = (at: number | string) =>
   fmt(at, { hour: "2-digit", minute: "2-digit", hour12: false }).replace(":", ".");
+
+/** "Kam, 12 Des 2026 · 19.00–20.00 WIB". */
+export function formatSlotRangeShort(slot: SlotTime) {
+  const day = fmt(slot.startsAt, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  return `${day} · ${formatHour(slot.startsAt)}–${formatHour(slot.endsAt)} WIB`;
+}
 
 /** "Kamis, 12 Des 2026 · 19.00–20.00 WIB". */
 export function formatSlotRange(slot: SlotTime) {

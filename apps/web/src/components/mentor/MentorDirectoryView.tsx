@@ -93,7 +93,7 @@ function Directory({ teamId }: { teamId: string | null }) {
   const profileHref = (id: string) => `/cari-mentor/${encodeURIComponent(id)}${teamId ? `?tim=${encodeURIComponent(teamId)}` : ""}`;
 
   return (
-    <div className="relative isolate">
+    <div className="relative isolate break-words">
       <PageBackdrop />
       <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
         <header className="flex flex-col gap-1">
@@ -198,7 +198,7 @@ function Directory({ teamId }: { teamId: string | null }) {
             ) : (
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {shown.map((mentor) => (
-                  <li key={mentor.id} className="flex">
+                  <li key={mentor.id} className="flex min-w-0">
                     <MentorCard mentor={mentor} href={profileHref(mentor.id)} />
                   </li>
                 ))}
@@ -326,7 +326,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "min-h-10 rounded-full border px-3 text-sm leading-5 font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40",
+        "min-h-10 rounded-full border px-3 wrap-anywhere text-sm leading-5 font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/40",
         active
           ? "border-[#9b1b3d] bg-[#fdf0f3] text-[#7a1530]"
           : "border-[#eadfe2] bg-white text-[#5c4b50] hover:border-[#f5b8c6]",

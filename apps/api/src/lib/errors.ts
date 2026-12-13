@@ -36,6 +36,38 @@ export function zodFields(err: ZodError): Record<string, string> {
   return fields;
 }
 
+// Nama field schema untuk ditampilkan ke admin. Field yang tidak ada di sini tetap memakai namanya.
+const FIELD_LABELS: Record<string, string> = {
+  _: "data lomba",
+  jenis: "jenis",
+  title: "nama lomba",
+  organizer: "penyelenggara",
+  description: "deskripsi",
+  categoryId: "kategori",
+  tingkat: "tingkat lomba",
+  mode: "format (online, offline, atau hybrid)",
+  region: "wilayah",
+  tipePeserta: "tipe peserta",
+  fee: "biaya pendaftaran",
+  registerUrl: "link pendaftaran",
+  posterUrl: "poster",
+  registrationOpenAt: "tanggal buka pendaftaran",
+  deadline: "tanggal tutup pendaftaran",
+  announcementAt: "tanggal pengumuman",
+  teamSizeMin: "jumlah minimal anggota tim",
+  teamSizeMax: "jumlah maksimal anggota tim",
+  requirements: "persyaratan",
+  timeline: "timeline",
+  guidebookUrl: "link guidebook",
+  prizePool: "total hadiah",
+};
+
+// Pesan untuk admin: "Lengkapi dulu sebelum disetujui: jumlah minimal anggota tim, ..."
+export function incompleteMessage(prefix: string, err: ZodError): string {
+  const labels = [...new Set(Object.keys(zodFields(err)).map((key) => FIELD_LABELS[key.split(".")[0]] ?? key))];
+  return `${prefix}: ${labels.join(", ")}`;
+}
+
 export const notFoundHandler: RequestHandler = (_req, _res, next) => {
   next(notFound("Endpoint tidak ditemukan"));
 };

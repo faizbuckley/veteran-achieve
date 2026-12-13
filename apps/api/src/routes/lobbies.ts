@@ -2,7 +2,7 @@ import { type Request, type Response, Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import {
-  browseQuery, createLobbyInput, inviteInput, joinInput, joinRequestInput, lobbyUpdateInput, readyInput, rejectInput,
+  browseQuery, createLobbyInput, inviteInput, joinInput, joinRequestInput, kickInput, lobbyUpdateInput, readyInput, rejectInput,
 } from "../schemas/lobby.js";
 import { expireLobbies, expireRequests } from "../services/lobby-core.js";
 import * as lobby from "../services/lobby.js";
@@ -96,16 +96,17 @@ lobbyRouter.post("/:id/leave", async (req, res) => {
 });
 
 lobbyRouter.post("/:id/kick/:userId", async (req, res) => {
-  await lobby.kick(param(req, "id"), req.user!.id, param(req, "userId"));
+  await lobby.kick(param(req, "id"), req.user!.id, param(req, "userId"), kickInput.parse(req.body ?? {}));
   await reply(req, res, param(req, "id"));
 });
 
-// Deskripsi tim (host saja, selama belum terkunci).
-lobbyRouter.patch("/:id", async (req, res) => {
-  const { description } = lobbyUpdateInput.parse(req.body ?? {});
-  await lobby.updateDescription(param(req, "id"), req.user!.id, description);
+// FR-93: edit lobby oleh host. PATCH untuk API, POST /edit untuk FE (lobbyAction memakai POST).
+async function edit(req: Request, res: Response) {
+  await lobby.updateLobby(param(req, "id"), req.user!.id, lobbyUpdateInput.parse(req.body ?? {}));
   await reply(req, res, param(req, "id"));
-});
+}
+lobbyRouter.patch("/:id", edit);
+lobbyRouter.post("/:id/edit", edit);
 
 lobbyRouter.post("/:id/ready", async (req, res) => {
   const { ready } = readyInput.parse(req.body ?? {});

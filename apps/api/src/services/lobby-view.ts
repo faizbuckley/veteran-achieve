@@ -2,7 +2,7 @@
 import { type Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { notFound } from "../lib/errors.js";
-import type { BrowseQuery } from "../schemas/lobby.js";
+import { KICK_LABEL, type BrowseQuery } from "../schemas/lobby.js";
 
 const person = {
   id: true,
@@ -126,14 +126,21 @@ export async function lobbyDetail(lobbyId: string, viewerId: string) {
         orderBy: [{ joinedAt: "asc" }, { createdAt: "asc" }],
         select: {
           status: true, origin: true, role: true, ready: true, note: true, rejectReason: true,
+          kickReason: true, kickNote: true,
           user: { select: { ...person, email: true } },
         },
+      },
+      // Riwayat lobby (FR-93, FR-94), terbaru dulu.
+      logs: {
+        orderBy: { createdAt: "desc" },
+        take: 20,
+        select: { id: true, type: true, message: true, createdAt: true },
       },
     },
   });
   if (!lobby) throw notFound("Lobby tidak ditemukan");
 
-  const { members, inviteCode, expiredSinceResponse, ...rest } = lobby;
+  const { members, inviteCode, expiredSinceResponse, logs, ...rest } = lobby;
   const isHost = lobby.hostId === viewerId;
   const mine = members.find((m) => m.user.id === viewerId);
   const accepted = members.filter((m) => m.status === "ACCEPTED");
@@ -159,8 +166,16 @@ export async function lobbyDetail(lobbyId: string, viewerId: string) {
       isHost: m.user.id === lobby.hostId,
     })),
     me: mine
-      ? { isHost, status: mine.status, origin: mine.origin, role: mine.role, reason: mine.rejectReason }
+      ? {
+          isHost, status: mine.status, origin: mine.origin, role: mine.role, reason: mine.rejectReason,
+          // FR-94: yang dikeluarkan melihat alasannya.
+          ...(mine.status === "KICKED" && mine.kickReason && {
+            kick: { reason: KICK_LABEL[mine.kickReason], note: mine.kickNote },
+          }),
+        }
       : null,
+    // Riwayat hanya untuk anggota tim (termasuk host).
+    ...(viewerIsMember && { history: logs }),
     ...(isHost && {
       inviteCode,
       pending: members

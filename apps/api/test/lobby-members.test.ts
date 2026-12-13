@@ -7,6 +7,7 @@ import { NOTE,
 
 let w: Awaited<ReturnType<typeof lobbyWorld>>;
 let lobby: { id: string };
+const KICK = { reason: "TIDAK_AKTIF", note: "Tidak pernah muncul di rapat tim" };
 
 before(startApi);
 after(stopApi);
@@ -276,7 +277,7 @@ describe("keluar, kick, dan pindah host (FR-17)", () => {
     const a = await w.person();
     await join(w.host, a, lobby.id, "Frontend");
 
-    const res = await act(w.host, `/${lobby.id}/kick/${a.user.id}`);
+    const res = await act(w.host, `/${lobby.id}/kick/${a.user.id}`, KICK);
 
     assert.equal(res.status, 200);
     assert.equal(await memberStatus(lobby.id, a.user.id), "KICKED");
@@ -384,14 +385,14 @@ describe("ready check (FR-18) dan bubar (FR-19)", () => {
     const [a] = await fill();
     await prisma.lobby.update({ where: { id: lobby.id }, data: { status: "LOCKED" } });
 
-    for (const [who, path] of [
-      [a, "/leave"],
-      [w.host, `/kick/${a.user.id}`],
-      [w.host, "/disband"],
-      [w.host, "/invite-code/regenerate"],
-      [a, "/ready"],
+    for (const [who, path, body] of [
+      [a, "/leave", undefined],
+      [w.host, `/kick/${a.user.id}`, KICK],
+      [w.host, "/disband", undefined],
+      [w.host, "/invite-code/regenerate", undefined],
+      [a, "/ready", undefined],
     ] as const) {
-      assert.equal((await act(who, `/${lobby.id}${path}`)).status, 409, path);
+      assert.equal((await act(who, `/${lobby.id}${path}`, body)).status, 409, path);
     }
   });
 

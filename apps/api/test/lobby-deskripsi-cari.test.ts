@@ -53,7 +53,7 @@ describe("deskripsi tim", () => {
     assert.equal(ok.body.data.description, "Deskripsi baru");
   });
 
-  test("tim yang sudah terkunci tidak bisa diubah deskripsinya", async () => {
+  test("tim yang sudah terkunci tetap bisa diubah deskripsinya (FR-93)", async () => {
     const lobby = await createdLobby(w.host, w.event.id, { slots: 2, rolesNeeded: ["Frontend"] });
     const member = await w.person();
     await join(w.host, member, lobby.id, "Frontend");
@@ -61,8 +61,9 @@ describe("deskripsi tim", () => {
     await act(member, `/${lobby.id}/ready`, { ready: true });
     assert.equal((await act(w.host, `/${lobby.id}/lock`)).status, 200);
 
-    const res = await patch(w.host.cookie, lobby.id, { description: "Terlambat" });
-    assert.equal(res.status, 409);
+    const res = await patch(w.host.cookie, lobby.id, { description: "Sudah terkunci" });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.description, "Sudah terkunci");
   });
 });
 

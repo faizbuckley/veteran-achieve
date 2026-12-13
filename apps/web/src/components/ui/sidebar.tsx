@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogoutModal } from "@/components/ui/logout-alert";
@@ -30,6 +30,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useMentorDashboard } from "@/hooks/useMentorDashboard";
 import { isAdmin } from "@/lib/admin";
+import { setAppMode, useAppMode } from "@/lib/app-mode";
 import { isMentor } from "@/lib/mentor-dashboard";
 import { TIER_LABEL } from "@/lib/mentors";
 import { cn } from "@/lib/utils";
@@ -49,6 +50,8 @@ export interface NavItem {
   highlight?: boolean;
   exact?: boolean;
   soon?: boolean;
+  /** Dipanggil saat menu diklik, mis. untuk mengganti mode tampilan. */
+  onSelect?: () => void;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -71,12 +74,14 @@ const MENTOR_ENTRY: NavItem = { label: "Mode Mentor", href: "/mentor", icon: Lay
 // Menu khusus mentor.
 const MENTOR_NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", href: "/mentor", icon: Flag, exact: true },
-  { label: "Lomba Dibimbing", href: "/mentor/lomba", icon: Trophy, soon: true },
-  { label: "Permintaan Sesi", href: "/mentor#permintaan", icon: FileText },
+  { label: "Lomba Dibimbing", href: "/mentor/lomba", icon: Trophy },
+  { label: "Permintaan Sesi", href: "/mentor/permintaan", icon: FileText },
   { label: "Ketersediaan", href: "/mentor/ketersediaan", icon: Calendar },
-  { label: "Riwayat Sesi", href: "/mentor/riwayat", icon: Clock, soon: true },
-  { label: "Honor", href: "/mentor/honor", icon: Wallet, soon: true },
+  { label: "Riwayat Sesi", href: "/mentor/riwayat", icon: Clock },
+  { label: "Honor", href: "/mentor/honor", icon: Wallet },
 ];
+
+const STUDENT_SWITCH: NavItem = { label: "Beralih ke mode mahasiswa", href: "/beranda", icon: GraduationCap };
 
 export const PANEL =
   "flex h-screen flex-col justify-between gap-6 rounded-r-[20px] border-y border-r border-[#eadfe2] bg-[#fcf6f2] py-6 shadow-[16px_24px_24px_rgba(74,13,31,0.05),6px_8px_12px_rgba(74,13,31,0.08),1px_1px_1px_rgba(74,13,31,0.06)]";
@@ -100,10 +105,21 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
 
   const { data: mentor } = useMentorDashboard();
   const mentorAccount = isMentor(user);
-  const mentorMode = mentorAccount && (pathname === "/mentor" || !!pathname?.startsWith("/mentor/"));
-  const entries = [...(mentorAccount ? [MENTOR_ENTRY] : []), ...(isAdmin(user) ? [ADMIN_ENTRY] : [])];
+  const appMode = useAppMode();
+  const onMentorRoute = pathname === "/mentor" || !!pathname?.startsWith("/mentor/");
+  // Tampilan mentor bertahan di halaman lain (mis. /profil) sampai mentor beralih ke mode mahasiswa.
+  const mentorMode = mentorAccount && (onMentorRoute || appMode === "mentor");
+
+  useEffect(() => {
+    if (mentorAccount && onMentorRoute) setAppMode("mentor");
+  }, [mentorAccount, onMentorRoute]);
+
+  const entries = [
+    ...(mentorAccount ? [{ ...MENTOR_ENTRY, onSelect: () => setAppMode("mentor") }] : []),
+    ...(isAdmin(user) ? [ADMIN_ENTRY] : []),
+  ];
   const items = mentorMode
-    ? MENTOR_NAV_ITEMS
+    ? [...MENTOR_NAV_ITEMS, { ...STUDENT_SWITCH, onSelect: () => setAppMode("student") }]
     : [...NAV_ITEMS.slice(0, -1), ...entries, NAV_ITEMS[NAV_ITEMS.length - 1]!];
 
   const isActive = (item: Pick<NavItem, "href" | "exact">) =>
@@ -136,11 +152,17 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
         )}
       >
         <div className={cn("flex min-h-0 w-full flex-1 flex-col gap-8", !open && "items-center")}>
-          <Logo collapsed={!open} />
+          <Logo collapsed={!open} href={mentorMode ? "/mentor" : undefined} />
           <NavList items={items} isActive={isActive} collapsed={!open} />
         </div>
 
-        <AccountCard account={account} active={onProfile} collapsed={!open} onLogout={askLogout} />
+        <AccountCard
+          account={account}
+          active={onProfile}
+          collapsed={!open}
+          onLogout={askLogout}
+          onHoverOpen={onToggle}
+        />
 
         <button
           type="button"
@@ -171,7 +193,7 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
       >
         <div className="flex min-h-0 w-full flex-1 flex-col gap-8">
           <div className="flex items-center justify-between gap-2">
-            <Logo />
+            <Logo href={mentorMode ? "/mentor" : undefined} />
             <button
               type="button"
               onClick={onClose}
@@ -200,11 +222,11 @@ export function Sidebar({ open, onToggle, onClose }: SidebarProps) {
   );
 }
 
-export function Logo({ collapsed = false }: { collapsed?: boolean }) {
+export function Logo({ collapsed = false, href }: { collapsed?: boolean; href?: string }) {
   const { user } = useAuth();
   return (
     <Link
-      href={user ? "/beranda" : "/"}
+      href={href ?? (user ? "/beranda" : "/")}
       aria-label={user ? "Veteran Achieve, ke Beranda" : "Veteran Achieve, ke halaman utama"}
       className={cn("flex h-[58px] shrink-0 items-center justify-center rounded-lg", FOCUS, !collapsed && "px-[1.3px]")}
     >
@@ -280,7 +302,10 @@ function MenuLink({ item, active, collapsed, onNavigate }: LinkProps) {
   return (
     <Link
       href={item.href}
-      onClick={onNavigate}
+      onClick={() => {
+        item.onSelect?.();
+        onNavigate?.();
+      }}
       title={collapsed ? item.label : undefined}
       aria-label={collapsed ? item.label : undefined}
       aria-current={active ? "page" : undefined}
@@ -342,12 +367,15 @@ export function AccountCard({
   collapsed = false,
   onLogout,
   onNavigate,
+  onHoverOpen,
 }: {
   account: AccountInfo;
   active: boolean;
   collapsed?: boolean;
   onLogout: () => void;
   onNavigate?: () => void;
+  /** Saat sidebar ciut: dipanggil ketika kursor menyentuh avatar, untuk membuka sidebar. */
+  onHoverOpen?: () => void;
 }) {
   const initial = account.name.trim()[0]?.toUpperCase() || "U";
   const avatar = account.avatarUrl ? (
@@ -385,7 +413,7 @@ export function AccountCard({
 
   if (collapsed) {
     return (
-      <div className="flex shrink-0 flex-col items-center gap-2">
+      <div className="flex shrink-0 flex-col items-center" onMouseEnter={onHoverOpen}>
         <AccountLink
           onClick={onNavigate}
           className={cn(
@@ -395,7 +423,6 @@ export function AccountCard({
         >
           {avatar}
         </AccountLink>
-        {logoutButton}
       </div>
     );
   }

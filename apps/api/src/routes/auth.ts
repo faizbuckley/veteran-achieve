@@ -7,7 +7,7 @@ import { prisma } from "../lib/prisma.js";
 import { clearSessionCookie, setSessionCookie, signToken } from "../lib/jwt.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { requireAuth } from "../middleware/auth.js";
-import { syncMentorAvatar } from "../services/mentor.js";
+import { linkMentor, syncMentorAvatar } from "../services/mentor.js";
 
 export const authRouter = Router();
 
@@ -40,13 +40,12 @@ class LoginError extends Error {
   }
 }
 
-// Tujuan setelah login bila tidak ada halaman asal: admin ke Panel Admin, selain itu Beranda.
+// Tujuan setelah login bila tidak ada halaman asal: admin ke Panel Admin, mentor ke Dashboard Mentor, selain itu Beranda.
 export async function homeFor(userId: string) {
-  const admin = await prisma.userRole.findUnique({
-    where: { userId_role: { userId, role: Role.ADMIN } },
-    select: { userId: true },
-  });
-  return admin ? "/admin" : "/beranda";
+  const roles = await prisma.userRole.findMany({ where: { userId }, select: { role: true } });
+  if (roles.some((r) => r.role === Role.ADMIN)) return "/admin";
+  if (roles.some((r) => r.role === Role.MENTOR)) return "/mentor";
+  return "/beranda";
 }
 
 function loginFailed(code: string) {
@@ -77,21 +76,37 @@ export async function resolveUser(payload: TokenPayload): Promise<User> {
   const domain = email.split("@")[1] ?? "";
   const campus = await prisma.campus.findUnique({ where: { emailDomain: domain } });
   if (campus) {
-    return prisma.user.create({
-      data: {
-        googleSub: sub,
-        email,
-        name: payload.name ?? email,
-        avatarUrl: payload.picture ?? null,
-        campusId: campus.id,
-        roles: { create: { role: Role.PARTICIPANT } },
-      },
+    return prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          googleSub: sub,
+          email,
+          name: payload.name ?? email,
+          avatarUrl: payload.picture ?? null,
+          campusId: campus.id,
+          roles: { create: { role: Role.PARTICIPANT } },
+        },
+      });
+      // Mahasiswa UPNVJ yang disetujui jadi mentor sebelum pernah login: peran mentor
+      // menempel ke akun kampus ini, bukan ke email pribadi di form.
+      const approved = await tx.mentorApplication.findFirst({
+        where: { status: "APPROVED", userId: null, campusEmail: email },
+        orderBy: { createdAt: "desc" },
+      });
+      if (approved) {
+        await linkMentor(tx, created.id, approved, {
+          tier: approved.tier ?? "BUDDY", weeklyQuota: approved.weeklyQuota ?? 0, reason: approved.reason,
+        });
+        await tx.mentorApplication.update({ where: { id: approved.id }, data: { userId: created.id } });
+      }
+      return created;
     });
   }
 
   // Akun baru: mentor eksternal yang pengajuannya sudah disetujui admin.
+  // Hanya pengajuan mentor eksternal (tanpa email kampus); email pribadi mahasiswa UPNVJ bukan akun login.
   const application = await prisma.mentorApplication.findFirst({
-    where: { email, status: "APPROVED" },
+    where: { email, status: "APPROVED", campusEmail: null },
     orderBy: { createdAt: "desc" },
   });
   if (application) {
@@ -110,7 +125,7 @@ export async function resolveUser(payload: TokenPayload): Promise<User> {
           userId: created.id,
           expertise: application.fields,
           bio: application.motivation,
-          meetUrl: application.meetUrl,
+          meetUrl: application.meetUrl ?? "",
           tier: application.tier ?? "BUDDY",
           weeklyQuota: application.weeklyQuota ?? 0,
           reason: application.reason,
@@ -131,7 +146,7 @@ export async function resolveUser(payload: TokenPayload): Promise<User> {
 
   // Beda pesan agar pengguna tahu langkah berikutnya.
   const pending = await prisma.mentorApplication.findFirst({
-    where: { email, status: "PENDING" },
+    where: { email, status: "PENDING", campusEmail: null },
   });
   throw new LoginError(pending ? "mentor_pending" : "domain_not_allowed");
 }

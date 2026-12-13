@@ -1,7 +1,7 @@
 import { Router } from "express";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
-import { badRequest, conflict, notFound, zodFields } from "../lib/errors.js";
+import { badRequest, conflict, incompleteMessage, notFound, zodFields } from "../lib/errors.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import {
   adminListQuery,
@@ -157,8 +157,7 @@ adminKegiatanRouter.post("/:id/publish", async (req, res) => {
   if (parsed.data.published) {
     const complete = kegiatanInput.safeParse(pickEditable(existing));
     if (!complete.success) {
-      const missing = Object.keys(zodFields(complete.error)).join(", ");
-      throw conflict(`Lengkapi dulu sebelum dipublikasikan: ${missing}`);
+      throw conflict(incompleteMessage("Lengkapi dulu sebelum dipublikasikan", complete.error));
     }
   }
 

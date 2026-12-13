@@ -41,7 +41,7 @@ export function MentorDetailView({ id }: { id: string }) {
   const { state, retry } = useAsyncData(loader);
 
   return (
-    <div className="relative isolate">
+    <div className="relative isolate break-words">
       <PageBackdrop />
       {state.status === "loading" ? (
         <DetailSkeleton />
@@ -101,7 +101,7 @@ function Detail({ mentor, teamId }: { mentor: MentorDetail; teamId: string | nul
             <MentorAvatar name={mentor.name} avatarUrl={mentor.avatarUrl} size="lg" />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl leading-8 font-bold tracking-[-0.12px] text-[#1c1316]">{mentor.name}</h1>
+                <h1 className="min-w-0 text-2xl leading-8 font-bold tracking-[-0.12px] text-[#1c1316]">{mentor.name}</h1>
                 <Pill className="bg-[#fdf0f3] text-[#7a1530]">Terverifikasi admin</Pill>
               </div>
               {mentor.reason && <p className="text-sm leading-5 font-normal text-[#5c4b50]">{mentor.reason}</p>}
@@ -145,7 +145,7 @@ function Detail({ mentor, teamId }: { mentor: MentorDetail; teamId: string | nul
             {mentor.expertise.length > 0 ? (
               <ul aria-label="Keahlian" className="flex flex-wrap gap-2">
                 {mentor.expertise.map((skill) => (
-                  <li key={skill}>
+                  <li key={skill} className="min-w-0">
                     <Pill>{skill}</Pill>
                   </li>
                 ))}
@@ -178,7 +178,7 @@ function Detail({ mentor, teamId }: { mentor: MentorDetail; teamId: string | nul
         <aside
           aria-label="Ringkasan Sesi Mentoring"
           className={cn(
-            "flex flex-col gap-3.5 rounded-2xl border border-[#f5b8c6] bg-white p-6 lg:sticky lg:top-6",
+            "flex min-w-0 flex-col gap-3.5 rounded-2xl border border-[#f5b8c6] bg-white p-6 lg:sticky lg:top-6",
             SHADOW_FLOAT,
           )}
         >
