@@ -28,7 +28,7 @@ function items(checklist: MentorChecklist, bankComplete: boolean): Item[] {
     {
       key: "bank",
       label: "Rekening untuk honor",
-      href: "/mentor/profil#judul-rekening",
+      href: "/profil/edit#judul-rekening",
       done: bankComplete,
       note: "Dibutuhkan untuk transfer honor. Tidak memengaruhi tampil di Cari Mentor.",
     },

@@ -9,10 +9,13 @@ import {
   Chip,
   ErrorText,
   FormSection,
+  GroupLabel,
   SelectField,
   TextField,
 } from "@/components/profile/form/fields";
+import { MentorBankSection, MentorSections } from "@/components/profile/form/MentorSections";
 import { TagPicker } from "@/components/profile/form/TagPicker";
+import { useMentorForm } from "@/components/profile/form/useMentorForm";
 import {
   changedFields,
   serverErrors,
@@ -67,6 +70,7 @@ export function ProfileForm({ me, faculties }: { me: Me; faculties: Faculty[] })
   const [deleting, setDeleting] = useState(false);
   const [openEditors, setOpenEditors] = useState({ projects: false, certificates: false });
   const summaryRef = useRef<HTMLDivElement>(null);
+  const mentor = useMentorForm();
 
   function set<K extends keyof FormValues>(key: K, value: FormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -79,7 +83,7 @@ export function ProfileForm({ me, faculties }: { me: Me; faculties: Faculty[] })
     router.replace("/profil");
   }
 
-  const errorCount = Object.values(errors).filter(Boolean).length;
+  const errorCount = [...Object.values(errors), ...Object.values(mentor.errors)].filter(Boolean).length;
   const summary =
     failure ?? (errorCount > 0 ? `Periksa ${errorCount} kolom yang ditandai di bawah.` : null);
 
@@ -102,23 +106,34 @@ export function ProfileForm({ me, faculties }: { me: Me; faculties: Faculty[] })
       return;
     }
 
-    const found = validate(values, faculties.length > 0);
+    // Data mahasiswa dan mentor disimpan ke endpoint masing-masing; hanya bagian yang diubah
+    // yang diperiksa dan dikirim. Mentor praktisi tidak dipaksa mengisi data akademik.
+    const input = changedFields(saved, values);
+    const studentDirty = Object.keys(input).length > 0;
+    const found = studentDirty || !mentor.dirty ? validate(values, faculties.length > 0) : {};
     setErrors(found);
     setFailure(null);
-    if (Object.keys(found).length > 0) return;
+    const mentorValid = mentor.check();
+    if (Object.keys(found).length > 0 || !mentorValid) return;
 
-    const input = changedFields(saved, values);
-    if (Object.keys(input).length === 0) {
+    if (!studentDirty && !mentor.dirty) {
       backToProfile("Tidak ada perubahan untuk disimpan.");
       return;
     }
 
     setSaving(true);
     try {
-      const next = toFormValues(await updateProfile(input));
-      setSaved(next);
-      setValues(next);
+      if (studentDirty) {
+        const next = toFormValues(await updateProfile(input));
+        setSaved(next);
+        setValues(next);
+      }
+      const mentorError = await mentor.save();
       void refreshUser();
+      if (mentorError) {
+        setFailure(studentDirty ? `Data mahasiswa sudah tersimpan, profil mentor belum. ${mentorError}` : mentorError);
+        return;
+      }
       backToProfile("Profil tersimpan.");
     } catch (error) {
       const fields = error instanceof ApiError ? serverErrors(error.fields, values) : {};
@@ -145,6 +160,10 @@ export function ProfileForm({ me, faculties }: { me: Me; faculties: Faculty[] })
           </div>
         )}
 
+        {mentor.enabled && <GroupLabel>Pengaturan Mentor</GroupLabel>}
+        <MentorSections form={mentor} />
+
+        {mentor.enabled && <GroupLabel>Profil Mahasiswa</GroupLabel>}
         <FormSection title="Data akademik">
           <div className="grid gap-4 md:grid-cols-3">
             <SelectField
@@ -273,7 +292,10 @@ export function ProfileForm({ me, faculties }: { me: Me; faculties: Faculty[] })
           />
         </FormSection>
 
-        <section className="flex flex-col items-start gap-3 rounded-2xl border border-destructive/30 p-6">
+        {mentor.enabled && <GroupLabel>Pengaturan Akun & Pembayaran</GroupLabel>}
+        <MentorBankSection form={mentor} />
+
+        <section className="flex flex-col items-start gap-3 rounded-2xl border border-red-200/80 bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
           <h2 className="text-xl font-medium text-primary">Hapus akun</h2>
           <p className="text-sm font-normal text-muted-foreground">
             Profil dan bookmark akan dihapus permanen. Kamu otomatis keluar dari semua lobby aktif, dan

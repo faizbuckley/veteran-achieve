@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Edit profil mentor sudah menyatu dengan Edit profil; tautan lama tetap jalan.
+  async redirects() {
+    return [{ source: "/mentor/profil", destination: "/profil/edit", permanent: false }];
+  },
   async rewrites() {
     return [
       {

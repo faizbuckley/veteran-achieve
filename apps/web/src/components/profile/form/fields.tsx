@@ -5,7 +5,7 @@ import { ChevronDown, CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const CONTROL =
-  "h-12 w-full rounded-xl border border-brand-100 bg-card px-4 text-base font-normal outline-none focus-visible:border-brand-500 focus-visible:ring-3 focus-visible:ring-ring/20 disabled:opacity-60 aria-invalid:border-destructive";
+  "h-12 w-full rounded-xl border border-neutral-200 bg-neutral-50/80 px-4 text-base font-normal outline-none transition-colors focus:border-[#9B2226] focus:bg-white focus:ring-2 focus:ring-[#9B2226]/10 disabled:opacity-60 aria-invalid:border-destructive aria-invalid:focus:border-destructive";
 
 export function ErrorText({ id, children }: { id?: string; children: ReactNode }) {
   return (
@@ -21,20 +21,23 @@ export function FormSection({
   required,
   description,
   invalid,
+  className,
   children,
 }: {
   title: string;
   required?: boolean;
   description?: string;
   invalid?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   return (
     <section
       data-invalid={invalid || undefined}
       className={cn(
-        "flex flex-col gap-4 rounded-2xl border p-6",
-        invalid ? "border-destructive/50 bg-red-50/50" : "border-brand-100",
+        "flex flex-col gap-4 rounded-2xl border p-6 shadow-[0_1px_3px_rgba(0,0,0,0.04)]",
+        invalid ? "border-destructive/50 bg-red-50" : "border-neutral-200/90 bg-white",
+        className,
       )}
     >
       <div className="flex flex-col gap-1">
@@ -47,6 +50,11 @@ export function FormSection({
       {children}
     </section>
   );
+}
+
+/** Label pemisah kelompok section; menempel ke card di bawahnya. */
+export function GroupLabel({ children }: { children: ReactNode }) {
+  return <p className="-mb-3 px-1 text-xs font-semibold tracking-wider text-neutral-400 uppercase">{children}</p>;
 }
 
 interface FieldProps {
