@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { isAdmin } from "@/lib/admin";
+import { setAppMode } from "@/lib/app-mode";
+import { isMentor } from "@/lib/mentor-dashboard";
 import { cn } from "@/lib/utils";
 import { NOTICES, type LoginState, type Notice } from "./state";
 
@@ -59,7 +61,9 @@ export default function LoginPanel({ loading, notice }: LoginState) {
 
   useEffect(() => {
     if (!authLoading && user && !loading && !redirecting) {
-      router.replace(getExplicitReturnTo() ?? (isAdmin(user) ? "/admin" : "/beranda"));
+      const mentor = isMentor(user);
+      if (mentor) setAppMode("mentor");
+      router.replace(getExplicitReturnTo() ?? (isAdmin(user) ? "/admin" : mentor ? "/mentor" : "/beranda"));
     }
   }, [authLoading, user, loading, redirecting, router]);
 

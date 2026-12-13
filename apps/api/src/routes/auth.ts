@@ -40,13 +40,12 @@ class LoginError extends Error {
   }
 }
 
-// Tujuan setelah login bila tidak ada halaman asal: admin ke Panel Admin, selain itu Beranda.
+// Tujuan setelah login bila tidak ada halaman asal: admin ke Panel Admin, mentor ke Dashboard Mentor, selain itu Beranda.
 export async function homeFor(userId: string) {
-  const admin = await prisma.userRole.findUnique({
-    where: { userId_role: { userId, role: Role.ADMIN } },
-    select: { userId: true },
-  });
-  return admin ? "/admin" : "/beranda";
+  const roles = await prisma.userRole.findMany({ where: { userId }, select: { role: true } });
+  if (roles.some((r) => r.role === Role.ADMIN)) return "/admin";
+  if (roles.some((r) => r.role === Role.MENTOR)) return "/mentor";
+  return "/beranda";
 }
 
 function loginFailed(code: string) {
