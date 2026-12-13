@@ -189,8 +189,9 @@ export async function approveApplication(id: string, input: ApproveInput) {
       select: { id: true },
     });
     if (account) {
-      await linkMentor(tx, account.id, app, input);
+      const mentor = await linkMentor(tx, account.id, app, input);
       await tx.mentorApplication.update({ where: { id }, data: { userId: account.id } });
+      await syncMentorAvatar(tx, id, account.id, mentor.id);
     }
     // Akun luar kampus dibuat saat pertama kali login; lihat resolveUser di routes/auth.ts.
     return {
@@ -211,7 +212,7 @@ type Tx = Prisma.TransactionClient;
 export async function linkMentor(
   tx: Tx,
   userId: string,
-  app: { fields: string[]; motivation: string; meetUrl: string | null },
+  app: { fields: string[]; motivation: string; meetUrl: string | null; company: string | null; jobRole: string | null },
   input: { tier: ApproveInput["tier"]; weeklyQuota: number; reason?: string | null },
 ) {
   await tx.userRole.upsert({
@@ -219,9 +220,12 @@ export async function linkMentor(
     update: {},
     create: { userId, role: "MENTOR" as Role },
   });
-  await tx.mentor.upsert({
+  return tx.mentor.upsert({
     where: { userId },
-    update: { tier: input.tier, weeklyQuota: input.weeklyQuota, reason: input.reason ?? null },
+    update: {
+      tier: input.tier, weeklyQuota: input.weeklyQuota, reason: input.reason ?? null,
+      company: app.company, jobRole: app.jobRole,
+    },
     create: {
       userId,
       expertise: app.fields,
@@ -230,8 +234,47 @@ export async function linkMentor(
       tier: input.tier,
       weeklyQuota: input.weeklyQuota,
       reason: input.reason ?? null,
+      company: app.company,
+      jobRole: app.jobRole,
+    },
+    select: { id: true },
+  });
+}
+
+// URL foto publik mentor. Disimpan di avatarUrl saat pengajuan disetujui.
+export const mentorPhotoUrl = (mentorId: string) => `/api/mentors/${mentorId}/photo`;
+
+// Pengajuan yang punya berkas foto mengisi avatarUrl akun mentor. Tanpa foto, avatarUrl tidak diubah.
+export async function syncMentorAvatar(tx: Tx, applicationId: string, userId: string, mentorId: string) {
+  const photo = await tx.mentorFile.findUnique({
+    where: { applicationId_kind: { applicationId, kind: "PHOTO" } },
+    select: { id: true },
+  });
+  if (!photo) return;
+  await tx.user.update({ where: { id: userId }, data: { avatarUrl: mentorPhotoUrl(mentorId) } });
+}
+
+// Foto publik mentor: hanya dari pengajuan yang sudah disetujui, dan hanya berkas PHOTO.
+// CV dan bukti tetap hanya lewat route admin.
+export async function getMentorPhoto(mentorId: string) {
+  const mentor = await prisma.mentor.findUnique({
+    where: { id: mentorId },
+    select: {
+      user: {
+        select: {
+          mentorApplications: {
+            where: { status: "APPROVED", files: { some: { kind: "PHOTO" } } },
+            orderBy: { reviewedAt: "desc" },
+            take: 1,
+            select: { files: { where: { kind: "PHOTO" }, select: { mime: true, data: true }, take: 1 } },
+          },
+        },
+      },
     },
   });
+  const file = mentor?.user.mentorApplications[0]?.files[0];
+  if (!file) throw notFound("Foto tidak ditemukan");
+  return file;
 }
 
 export async function rejectApplication(id: string, reason: string) {

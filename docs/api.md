@@ -185,8 +185,10 @@ Pembelian dibuka untuk semua pengguna. Satu pengguna hanya punya satu Sesi Mento
 | POST | `/mentor-applications` | - / U | FR-23, 50 | Formulir multipart (lihat di bawah). Tanpa login, atau dengan login bagi mahasiswa UPNVJ (pengajuan terhubung ke akun). `201` `{ id, status: "PENDING" }`. Satu pengajuan menunggu per email. Berkas: `photo` (JPG/PNG, maks. 2 MB), `cv` (PDF, maks. 5 MB), `proof` (PDF, maks. 5 MB). Rate limit 60 per menit |
 | GET | `/mentors` | - | FR-24 | Hanya mentor yang sudah lengkap (topik, lomba, kuota, slot). Filter `kegiatanId`, `tier`. Kartu berisi harga, `availability` (`TERSEDIA`, `PENUH`, `JEDA`), `freeThisWeek`, `teamsGuided` |
 | GET | `/mentors/:id` | - | FR-75 | Profil lengkap: `topics`, `reason`, `competitions`, `freeSlots` |
+| GET | `/mentors/:id/photo` | - | FR-24 | Foto mentor (JPG/PNG) dari berkas `PHOTO` pengajuan yang sudah disetujui. `404` bila belum ada. Ini URL yang dipakai sebagai `avatarUrl` saat ACC |
 | GET | `/mentors/me` | M | FR-84 | Dashboard: `cards`, `requests`, `schedule`, `payouts`, `checklist`, `hasDefaultMeetUrl` |
 | PUT | `/mentors/me/availability` | M | FR-73 | `{ weeklyQuota?, paused? }`, kuota 0 sampai 50. `paused` menutup penerimaan permintaan |
+| PATCH | `/mentors/me/profile` | M | FR-84 | `{ company?, jobRole? }`, maks. 100 karakter. Isian kosong dikosongkan (null). Nilai awal diambil dari pengajuan saat ACC |
 | PUT | `/mentors/me/topics` | M | FR-81 | `{ topic1: { key, note? }, topic2: { key, note? } }`. Key: `KENALAN_BRAINSTORM`, `REVIEW_PROPOSAL`, `REVIEW_DECK`, `REVIEW_DESAIN`, `LATIHAN_PRESENTASI`, `KONSULTASI_BEBAS` |
 | PUT | `/mentors/me/competitions` | M | FR-65 | `{ kegiatanIds }` menggantikan daftar lomba yang dikuasai |
 | POST | `/mentors/me/slots` | M | FR-80 | `{ startsAt }`. Slot otomatis 60 menit; harus di masa depan |
@@ -294,7 +296,7 @@ Nama field sama dengan form FE (`apply-mentor/validation.ts`). Field berulang (`
 
 Sejak PRD v0.12 form tidak lagi meminta jadwal (`availability`, `days`, `timeSlot`) dan link video call (`meetUrl`). Jadwal diatur mentor di Dashboard Mentor (FR-73), dan link meeting diisi per sesi saat mentor menerima permintaan (FR-80). Field lama yang masih dikirim klien diabaikan.
 
-Jenis berkas dicek dari isinya (tanda awal PDF, PNG, atau JPEG), bukan dari nama atau tipe yang dikirim klien. Berkas disimpan di Postgres (tabel `MentorFile`, kolom BYTEA), jadi tetap ada setelah deploy ulang. Berkas tidak pernah dilayani publik; hanya admin yang bisa mengunduh lewat route admin.
+Jenis berkas dicek dari isinya (tanda awal PDF, PNG, atau JPEG), bukan dari nama atau tipe yang dikirim klien. Berkas disimpan di Postgres (tabel `MentorFile`, kolom BYTEA), jadi tetap ada setelah deploy ulang. CV dan bukti tidak pernah dilayani publik; hanya admin yang bisa mengunduh lewat route admin. Foto (`photo`) dilayani publik lewat `GET /mentors/:id/photo`, dan hanya setelah pengajuannya disetujui.
 
 ## Catatan implementasi
 

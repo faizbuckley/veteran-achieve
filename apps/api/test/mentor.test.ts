@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { TokenPayload } from "google-auth-library";
 import { resolveUser } from "../src/routes/auth.js";
 import {
-  createUser, prisma, request, requestForm, resetDb, seedBase, startApi, stopApi,
+  createUser, prisma, request, requestBytes, requestForm, resetDb, seedBase, startApi, stopApi,
 } from "./helpers.js";
 
 let base: Awaited<ReturnType<typeof seedBase>>;
@@ -323,5 +323,132 @@ describe("tier dan kuota mentor (FR-70)", () => {
     const { cookie } = await createUser({ campusId: base.campus.id });
     const denied = await request("PATCH", "/admin/mentors/tidak-ada", { cookie, body: { weeklyQuota: 2 } });
     assert.equal(denied.status, 403);
+  });
+});
+
+describe("foto publik mentor (avatarUrl)", () => {
+  const approve = (id: string) =>
+    request("POST", `/admin/mentor-applications/${id}/approve`, {
+      cookie: admin.cookie, body: { tier: "ACE", weeklyQuota: 2 },
+    });
+
+  test("ACC mengisi avatarUrl ke foto publik mentor, dan fotonya bisa diunduh tanpa login", async () => {
+    const created = await applyOk();
+    const account = await createUser({ campusId: base.campus.id });
+    await prisma.user.update({ where: { id: account.user.id }, data: { email: "budi.mentor@gmail.com" } });
+    await approve(created.id);
+
+    const mentor = await prisma.mentor.findUniqueOrThrow({ where: { userId: account.user.id } });
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: account.user.id } });
+    assert.equal(user.avatarUrl, `/api/mentors/${mentor.id}/photo`);
+
+    const photo = await requestBytes(`/mentors/${mentor.id}/photo`);
+    assert.equal(photo.status, 200);
+    assert.equal(photo.headers.get("content-type"), "image/png");
+    const original = await prisma.mentorFile.findFirstOrThrow({ where: { applicationId: created.id, kind: "PHOTO" } });
+    assert.deepEqual(photo.bytes, Buffer.from(original.data));
+  });
+
+  test("mentor dari luar kampus mendapat avatarUrl saat pertama kali login", async () => {
+    const created = await applyOk();
+    await approve(created.id);
+
+    const user = await resolveUser({
+      email: "budi.mentor@gmail.com", sub: "sub-foto-luar", name: "Budi", picture: "https://example.com/g.png",
+    } as TokenPayload);
+
+    const mentor = await prisma.mentor.findUniqueOrThrow({ where: { userId: user.id } });
+    assert.equal(user.avatarUrl, `/api/mentors/${mentor.id}/photo`);
+  });
+
+  test("tanpa foto, avatarUrl tidak diubah dan foto dijawab 404", async () => {
+    const res = await apply({}, { cv: named(PDF(), "cv.pdf") });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const account = await createUser({ campusId: base.campus.id });
+    await prisma.user.update({ where: { id: account.user.id }, data: { email: "budi.mentor@gmail.com" } });
+    const before = (await prisma.user.findUniqueOrThrow({ where: { id: account.user.id } })).avatarUrl;
+    await approve(res.body.data.id);
+
+    const mentor = await prisma.mentor.findUniqueOrThrow({ where: { userId: account.user.id } });
+    const after = (await prisma.user.findUniqueOrThrow({ where: { id: account.user.id } })).avatarUrl;
+    assert.equal(after, before);
+    const photo = await requestBytes(`/mentors/${mentor.id}/photo`);
+    assert.equal(photo.status, 404);
+  });
+
+  test("foto dari pengajuan yang belum disetujui tidak bisa diunduh publik", async () => {
+    const created = await applyOk();
+    const account = await createUser({ campusId: base.campus.id });
+    await prisma.mentorApplication.update({ where: { id: created.id }, data: { userId: account.user.id } });
+    const mentor = await prisma.mentor.create({
+      data: { userId: account.user.id, expertise: [], bio: MOTIVASI, meetUrl: "https://meet.google.com/abc-defg-hij" },
+    });
+
+    const photo = await requestBytes(`/mentors/${mentor.id}/photo`);
+    assert.equal(photo.status, 404);
+    const unknown = await requestBytes("/mentors/tidak-ada/photo");
+    assert.equal(unknown.status, 404);
+  });
+});
+
+describe("perusahaan dan peran mentor", () => {
+  test("ACC menyalin perusahaan dan peran dari pengajuan ke profil mentor", async () => {
+    const res = await apply(
+      { status: "working", company: "PT Contoh Digital", jobRole: "Product Manager" },
+      { cv: named(PDF(), "cv.pdf") },
+    );
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const account = await createUser({ campusId: base.campus.id });
+    await prisma.user.update({ where: { id: account.user.id }, data: { email: "budi.mentor@gmail.com" } });
+    await request("POST", `/admin/mentor-applications/${res.body.data.id}/approve`, {
+      cookie: admin.cookie, body: { tier: "BUDDY", weeklyQuota: 1 },
+    });
+
+    const mentor = await prisma.mentor.findUniqueOrThrow({ where: { userId: account.user.id } });
+    assert.equal(mentor.company, "PT Contoh Digital");
+    assert.equal(mentor.jobRole, "Product Manager");
+  });
+
+  test("mentor dari luar kampus juga mendapat perusahaan dan peran saat pertama kali login", async () => {
+    const res = await apply(
+      { status: "working", company: "PT Contoh Digital", jobRole: "Product Manager" },
+      { cv: named(PDF(), "cv.pdf") },
+    );
+    await request("POST", `/admin/mentor-applications/${res.body.data.id}/approve`, {
+      cookie: admin.cookie, body: { tier: "BUDDY", weeklyQuota: 1 },
+    });
+    const user = await resolveUser({ email: "budi.mentor@gmail.com", sub: "sub-perusahaan", name: "Budi" } as TokenPayload);
+
+    const mentor = await prisma.mentor.findUniqueOrThrow({ where: { userId: user.id } });
+    assert.equal(mentor.company, "PT Contoh Digital");
+    assert.equal(mentor.jobRole, "Product Manager");
+  });
+
+  test("mentor mengubah perusahaan dan peran sendiri; isian kosong jadi kosong, dan body kosong ditolak", async () => {
+    const account = await createUser({ role: "MENTOR", campusId: base.campus.id });
+    await prisma.mentor.create({
+      data: { userId: account.user.id, expertise: [], bio: MOTIVASI, meetUrl: "https://meet.google.com/abc-defg-hij", company: "PT Lama" },
+    });
+
+    const res = await request("PATCH", "/mentors/me/profile", {
+      cookie: account.cookie, body: { company: "PT Baru", jobRole: "Konsultan" },
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.deepEqual(res.body.data, { company: "PT Baru", jobRole: "Konsultan" });
+
+    const cleared = await request("PATCH", "/mentors/me/profile", { cookie: account.cookie, body: { jobRole: "  " } });
+    assert.equal(cleared.status, 200);
+    const mentor = await prisma.mentor.findUniqueOrThrow({ where: { userId: account.user.id } });
+    assert.equal(mentor.company, "PT Baru");
+    assert.equal(mentor.jobRole, null);
+
+    const empty = await request("PATCH", "/mentors/me/profile", { cookie: account.cookie, body: {} });
+    assert.equal(empty.status, 400);
+  });
+
+  test("peserta biasa tidak bisa mengubah profil mentor", async () => {
+    const { cookie } = await createUser({ campusId: base.campus.id });
+    const res = await request("PATCH", "/mentors/me/profile", { cookie, body: { company: "PT X" } });
+    assert.equal(res.status, 403);
   });
 });

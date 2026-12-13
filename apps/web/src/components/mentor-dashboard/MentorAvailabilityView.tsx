@@ -321,6 +321,8 @@ function SlotGrid({ data, week, now }: { data: OwnMentor; week: number; now: num
   const requestBySlot = new Map(data.requests.map((r) => [r.slot.startsAt, r]));
   const proposedBySlot = new Map(data.requests.filter((r) => r.proposedSlotId).map((r) => [r.proposedSlotId!, r]));
   const scheduleBySlot = new Map(data.schedule.map((s) => [s.slot.startsAt, s]));
+  // Slot yang dibuka minggu ini dibatasi kuota mingguan (sama dengan pengecekan di server).
+  const full = inWeek.length >= data.weeklyQuota;
 
   function cell(weekday: number, hour: number): Cell {
     const at = slotTime(week, weekday, hour);
@@ -354,6 +356,11 @@ function SlotGrid({ data, week, now }: { data: OwnMentor; week: number; now: num
 
   return (
     <div className={cn(CARD, "overflow-x-auto p-4")}>
+      {full && (
+        <p className="mb-2 text-sm leading-5 font-semibold text-[#7a1530]">
+          Slot minggu ini sudah penuh ({inWeek.length} dari kuota {data.weeklyQuota}). Naikkan kuota untuk membuka slot lagi.
+        </p>
+      )}
       <table className="w-full min-w-[720px] border-separate border-spacing-2">
         <caption className="sr-only">Slot 60 menit minggu {formatWeek(week)}, waktu WIB</caption>
         <thead>
@@ -384,7 +391,7 @@ function SlotGrid({ data, week, now }: { data: OwnMentor; week: number; now: num
                 return (
                   <td key={day} className="p-0">
                     {c.state === "empty" ? (
-                      <button type="button" disabled={busy !== null} aria-label={`Buka slot ${label}`} onClick={() => void open(c.at)} className={cn(base, "disabled:opacity-60")}>
+                      <button type="button" disabled={busy !== null || full} aria-label={`Buka slot ${label}`} onClick={() => void open(c.at)} className={cn(base, "disabled:opacity-60")}>
                         {busy === c.at ? "…" : "+"}
                       </button>
                     ) : c.state === "free" ? (

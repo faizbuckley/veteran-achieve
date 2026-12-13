@@ -200,7 +200,7 @@ export async function getMentor(id: string) {
     where: { id, ...listedWhere(now) },
     select: {
       ...mentorCard,
-      topic1Key: true, topic1Note: true, topic2Key: true, topic2Note: true,
+      topic1Key: true, topic1Note: true, topic2Key: true, topic2Note: true, company: true, jobRole: true,
       competitions: { select: { kegiatan: { select: { id: true, title: true, deadline: true } } } },
       slots: {
         where: { startsAt: { gt: now }, session: null },
@@ -215,6 +215,8 @@ export async function getMentor(id: string) {
   const used = (await usedInWeek([id], now)).get(id) ?? 0;
   return {
     ...toCard(mentor),
+    company: mentor.company,
+    jobRole: mentor.jobRole,
     weeklyQuota: mentor.weeklyQuota,
     freeThisWeek: Math.max(0, mentor.weeklyQuota - used),
     availability: availabilityOf(mentor.paused, mentor.weeklyQuota - used),
@@ -243,7 +245,7 @@ export async function ownMentor(userId: string) {
     where: { userId },
     select: {
       ...mentorCard,
-      topic1Key: true, topic1Note: true, topic2Key: true, topic2Note: true, meetUrl: true,
+      topic1Key: true, topic1Note: true, topic2Key: true, topic2Note: true, meetUrl: true, company: true, jobRole: true,
       competitions: { select: { kegiatan: { select: { id: true, title: true } } } },
       slots: { orderBy: { startsAt: "asc" }, select: { id: true, startsAt: true, endsAt: true, session: { select: { id: true } } } },
     },
@@ -368,6 +370,16 @@ export async function setAvailability(userId: string, patch: { weeklyQuota?: num
   return updated;
 }
 
+// Perusahaan dan peran mentor; diubah mentor sendiri, nilai awalnya dari pengajuan saat ACC.
+export async function setProfile(userId: string, patch: { company?: string | null; jobRole?: string | null }) {
+  const mentor = await mentorOf(userId);
+  return prisma.mentor.update({
+    where: { id: mentor.id },
+    data: { company: patch.company, jobRole: patch.jobRole },
+    select: { company: true, jobRole: true },
+  });
+}
+
 export async function setTopics(
   userId: string,
   topics: { topic1: { key: string; note?: string }; topic2: { key: string; note?: string } },
@@ -399,13 +411,23 @@ export async function setCompetitions(userId: string, kegiatanIds: string[]) {
   return { kegiatanIds: unique };
 }
 
-// Slot selalu 60 menit (FR-80).
+// Slot selalu 60 menit (FR-80). Jumlah slot yang dibuka dalam satu minggu dibatasi kuota mingguan (FR-73).
 export async function addSlot(userId: string, startsAt: Date) {
   const mentor = await mentorOf(userId);
+  const { start, end } = weekRange(startsAt);
   try {
-    return await prisma.mentorSlot.create({
-      data: { mentorId: mentor.id, startsAt, endsAt: new Date(startsAt.getTime() + SESSION_MS) },
-      select: { id: true, startsAt: true, endsAt: true },
+    return await prisma.$transaction(async (tx) => {
+      // Kunci mentor supaya dua pembukaan slot bersamaan tidak sama-sama lolos dari batas kuota.
+      await tx.$queryRaw`SELECT id FROM "Mentor" WHERE id = ${mentor.id} FOR UPDATE`;
+      const { weeklyQuota } = await tx.mentor.findUniqueOrThrow({ where: { id: mentor.id }, select: { weeklyQuota: true } });
+      const opened = await tx.mentorSlot.count({ where: { mentorId: mentor.id, startsAt: { gte: start, lt: end } } });
+      if (opened >= weeklyQuota) {
+        throw conflict(`Slot minggu ini sudah penuh (${opened} dari kuota ${weeklyQuota}). Naikkan kuota untuk membuka slot lagi.`);
+      }
+      return tx.mentorSlot.create({
+        data: { mentorId: mentor.id, startsAt, endsAt: new Date(startsAt.getTime() + SESSION_MS) },
+        select: { id: true, startsAt: true, endsAt: true },
+      });
     });
   } catch (err) {
     if ((err as { code?: string }).code === "P2002") throw conflict("Slot pada jam itu sudah ada");

@@ -109,6 +109,23 @@ describe("pengaturan mentor (FR-71, FR-73, FR-80)", () => {
     assert.equal(twin.status, 409);
   });
 
+  test("slot yang dibuka dalam satu minggu tidak melewati kuota mingguan", async () => {
+    const mentor = await readyMentor("ACE", 2);
+    // Pukul WIB pada hari ke-40 dari sekarang, supaya ketiga slot jatuh di minggu yang sama.
+    const wibAt = (hour: number) => new Date(Math.floor((Date.now() + 40 * DAY + 7 * HOUR) / DAY) * DAY - 7 * HOUR + hour * HOUR);
+    const open = (startsAt: Date) => request("POST", "/mentors/me/slots", { cookie: mentor.cookie, body: { startsAt } });
+
+    assert.equal((await open(wibAt(10))).status, 201);
+    assert.equal((await open(wibAt(11))).status, 201);
+    const over = await open(wibAt(12));
+    assert.equal(over.status, 409);
+    assert.match(over.body.error.message, /kuota/i);
+
+    // Kuota dinaikkan, slot berikutnya di minggu itu boleh dibuka lagi.
+    await request("PUT", "/mentors/me/availability", { cookie: mentor.cookie, body: { weeklyQuota: 4 } });
+    assert.equal((await open(wibAt(12))).status, 201);
+  });
+
   test("kapasitas mingguan diatur mentor sendiri, dengan batas 0 sampai 50", async () => {
     const mentor = await readyMentor("ACE");
     assert.equal((await request("PUT", "/mentors/me/availability", { cookie: mentor.cookie, body: { weeklyQuota: 51 } })).status, 400);
@@ -325,6 +342,36 @@ describe("selesai, catatan, ulasan, dan honor (FR-27, FR-32, FR-67, FR-83)", () 
     await request("GET", `/mentorings/${mentoringId}`, { cookie: buyer.cookie });
 
     assert.equal((await prisma.mentoringSession.findUnique({ where: { id: sessionId } }))?.state, "TERKONFIRMASI");
+  });
+
+  // TC-19: sesi yang baru lewat jadwalnya tetap tampil di jadwal mentor sampai ditandai atau auto-Selesai.
+  test("jadwal mentor tetap memuat sesi yang baru lewat dan belum ditandai (TC-19)", async () => {
+    const mentor = await readyMentor("ACE");
+    const { buyer, mentoringId } = await activePackage(mentor);
+    const slot = await slotAt(mentor.mentorId, soon(3));
+    const req = await requestSession(buyer.cookie, mentoringId, "IDE", slot.id);
+    await request("POST", `/mentor-sessions/${req.body.data.id}/accept`, { cookie: mentor.cookie, body: {} });
+    await prisma.mentorSlot.update({ where: { id: slot.id }, data: { startsAt: new Date(Date.now() - 2 * HOUR), endsAt: new Date(Date.now() - HOUR) } });
+
+    const dashboard = await request("GET", "/mentors/me", { cookie: mentor.cookie });
+    assert.equal(dashboard.status, 200);
+    assert.deepEqual(dashboard.body.data.schedule.map((s: { id: string }) => s.id), [req.body.data.id]);
+  });
+
+  // Regresi: permintaan yang jadwalnya sudah lewat, tetapi batas 24 jam belum lewat, tetap tampil di sisi pembeli.
+  test("permintaan yang jadwalnya sudah lewat tetap tampil di sisi pembeli sampai batas respons", async () => {
+    const mentor = await readyMentor("ACE");
+    const { buyer, mentoringId } = await activePackage(mentor);
+    const slot = await slotAt(mentor.mentorId, soon(3));
+    const req = await requestSession(buyer.cookie, mentoringId, "IDE", slot.id);
+    await prisma.mentorSlot.update({ where: { id: slot.id }, data: { startsAt: new Date(Date.now() - 2 * HOUR), endsAt: new Date(Date.now() - HOUR) } });
+
+    const detail = await request("GET", `/mentorings/${mentoringId}`, { cookie: buyer.cookie });
+    assert.equal(detail.status, 200);
+    const ide = detail.body.data.sessions.find((s: { stage: string }) => s.stage === "IDE");
+    assert.equal(ide?.id, req.body.data.id);
+    assert.equal(ide?.state, "MENUNGGU_MENTOR");
+    assert.ok(ide?.respondBy);
   });
 
   test("catatan bisa diubah sampai kedua sesi selesai, lalu dikunci", async () => {
