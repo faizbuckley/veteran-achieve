@@ -2,7 +2,7 @@
 
 import { CircleHelp, Clock } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { showToast } from "@/components/profile/Toast";
 import { reloadMentor, useNow } from "@/hooks/useMentorDashboard";
 import {
@@ -23,6 +23,7 @@ import {
   type CalendarConnection,
 } from "@/lib/mentor-calendar";
 import { formatSlot } from "@/lib/mentors";
+import { generateDummyMeetLink, isValidMeetLink, normalizeMeetLink } from "@/lib/meet-link";
 import type { HistoryItem, PortalRequest } from "@/lib/mentor-portal";
 import { cn } from "@/lib/utils";
 import { BUTTON, BUTTON_SM, Badge, CARD, H4, MentorDialog } from "./parts";
@@ -35,6 +36,9 @@ const STAGE_HINT: Record<SessionStage, string> = {
 };
 const INPUT =
   "rounded-xl border border-[#eadfe2] bg-white p-3 text-base leading-6 text-[#1c1316] outline-none placeholder:text-[#7d6a70] focus-visible:border-[#9b1b3d] focus-visible:ring-3 focus-visible:ring-[#9b1b3d]/20 aria-invalid:border-[#b42318]";
+
+const LINK_ACTION =
+  "rounded text-xs leading-4 font-semibold text-[#9b1b3d] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#9b1b3d]/30";
 
 const hostOf = (url: string) => url.replace(/^https?:\/\//, "");
 
@@ -159,7 +163,6 @@ export function BuyerSessions({
             buyer={buyer}
             calendar={calendar}
             reload={reload}
-            onConnect={connect}
             onMeetReady={(item, link) => {
               setMeetReady({ item, link });
               void reloadMentor();
@@ -208,8 +211,8 @@ function CalendarCard({
         </p>
         <p className="text-sm leading-5 text-[#7d6a70]">
           {calendar.connected
-            ? `${calendar.email ?? "Akun Google"} · link Meet dibuat otomatis lewat tombol Generate di kartu sesi.`
-            : "Sambungkan sekali supaya tombol Generate link Meet bisa membuat link di kalendermu."}
+            ? `${calendar.email ?? "Akun Google"} · link Meet bisa dibuat otomatis lewat tombol Generate di kartu sesi.`
+            : "Sambungkan sekali kalau kamu ingin membuat link Meet otomatis dari kalendermu."}
         </p>
       </div>
       <button type="button" disabled={busy} onClick={() => void toggle()} className={cn(BUTTON_SM.secondary, DISABLED)}>
@@ -223,13 +226,11 @@ function BuyerCard({
   buyer,
   calendar,
   reload,
-  onConnect,
   onMeetReady,
 }: {
   buyer: Buyer;
   calendar: CalendarConnection | null;
   reload: () => void;
-  onConnect: () => Promise<void>;
   onMeetReady: (item: PortalRequest, link: string) => void;
 }) {
   return (
@@ -256,7 +257,6 @@ function BuyerCard({
             entry={buyer.sessions[stage]}
             calendar={calendar}
             reload={reload}
-            onConnect={onConnect}
             onMeetReady={onMeetReady}
           />
         ))}
@@ -291,14 +291,12 @@ function SessionCard({
   entry,
   calendar,
   reload,
-  onConnect,
   onMeetReady,
 }: {
   stage: SessionStage;
   entry: Entry | undefined;
   calendar: CalendarConnection | null;
   reload: () => void;
-  onConnect: () => Promise<void>;
   onMeetReady: (item: PortalRequest, link: string) => void;
 }) {
   const now = useNow();
@@ -393,30 +391,32 @@ function SessionCard({
       badge = <Badge tone="brand">Terkonfirmasi</Badge>;
       body = (
         <Note icon="help" title={range}>
-          {item.meetUrl
-            ? `Link meeting: ${hostOf(item.meetUrl)}`
-            : "Link meeting belum dibuat. Generate link Google Meet dari kalendermu supaya pembeli bisa bergabung."}
+          {item.meetUrl ? `Link meeting: ${hostOf(item.meetUrl)}` : <span className="text-[#7d6a70]">Link meeting belum diatur</span>}
         </Note>
       );
       actions = (
         <>
           {item.meetUrl ? (
-            <a href={item.meetUrl} target="_blank" rel="noreferrer" className={BUTTON.primary}>
-              Gabung meeting
-            </a>
+            <>
+              <a href={item.meetUrl} target="_blank" rel="noopener noreferrer" className={BUTTON.primary}>
+                Gabung meeting
+              </a>
+              <button type="button" onClick={() => setDialog("link")} className={BUTTON.ghost}>
+                Reset link
+              </button>
+            </>
           ) : (
-            <button
-              type="button"
-              disabled={busy || !calendar}
-              onClick={() => void (calendar?.connected ? generate(item) : onConnect())}
-              className={cn(BUTTON.primary, DISABLED)}
-            >
-              {calendar?.connected ? "Generate link Meet" : "Sambungkan Google Calendar"}
-            </button>
+            <>
+              <button type="button" onClick={() => setDialog("link")} className={BUTTON.primary}>
+                Atur link meeting
+              </button>
+              {calendar?.connected && (
+                <button type="button" disabled={busy} onClick={() => void generate(item)} className={cn(BUTTON.ghost, DISABLED)}>
+                  Generate link Meet
+                </button>
+              )}
+            </>
           )}
-          <button type="button" onClick={() => setDialog("link")} className={BUTTON.ghost}>
-            {item.meetUrl ? "Ganti link" : "Isi manual"}
-          </button>
           <button type="button" onClick={() => setDialog("batal")} className={BUTTON.ghost}>
             Batalkan sesi
           </button>
@@ -449,28 +449,24 @@ function SessionCard({
   );
 }
 
-const isMeetLink = (value: string) => {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && url.pathname.length > 1;
-  } catch {
-    return false;
-  }
-};
-
-/** Isi atau ganti link meeting untuk sesi terkonfirmasi (PUT /mentor-sessions/:id/meet-url). */
+/** Isi atau reset link meeting untuk sesi terkonfirmasi (PUT /mentor-sessions/:id/meet-url). */
 function ManualLinkDialog({ item, onClose, onDone }: { item: PortalRequest; onClose: () => void; onDone: () => void }) {
-  const [link, setLink] = useState(item.meetUrl ?? "");
+  const inputId = useId();
+  const hintId = `${inputId}-hint`;
+  const editing = Boolean(item.meetUrl);
+  const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const trimmed = link.trim();
-  const invalid = trimmed !== "" && !isMeetLink(trimmed);
+  const normalized = normalizeMeetLink(link);
+  const invalid = normalized !== "" && !isValidMeetLink(normalized);
+  const unchanged = editing && normalized === normalizeMeetLink(item.meetUrl ?? "");
 
   async function save() {
     setBusy(true);
     setError(null);
     try {
-      await saveMeetLink(item.id, trimmed);
+      await saveMeetLink(item.id, normalized);
+      await reloadMentor();
       onDone();
       showToast("Link meeting tersimpan dan dikabarkan ke pembeli.");
       onClose();
@@ -482,7 +478,7 @@ function ManualLinkDialog({ item, onClose, onDone }: { item: PortalRequest; onCl
 
   return (
     <MentorDialog
-      title="Isi link meeting"
+      title={editing ? "Reset link meeting" : "Isi link meeting"}
       description={`${STAGE_LABEL[item.stage]} · ${item.buyerName} · ${formatSlot(item.slot.startsAt)} WIB`}
       onClose={onClose}
       actions={
@@ -490,28 +486,45 @@ function ManualLinkDialog({ item, onClose, onDone }: { item: PortalRequest; onCl
           <button type="button" onClick={onClose} className={BUTTON.ghost}>
             Batal
           </button>
-          <button type="button" disabled={busy || trimmed === "" || invalid} onClick={() => void save()} className={cn(BUTTON.primary, DISABLED)}>
+          <button
+            type="button"
+            disabled={busy || normalized === "" || invalid || unchanged}
+            onClick={() => void save()}
+            className={cn(BUTTON.primary, DISABLED)}
+          >
             {busy ? "Menyimpan…" : "Simpan link"}
           </button>
         </>
       }
     >
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm leading-5 font-semibold text-[#1c1316]">Link Google Meet *</span>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <label htmlFor={inputId} className="text-sm leading-5 font-semibold text-[#1c1316]">
+            Link Google Meet *
+          </label>
+          <button type="button" onClick={() => setLink(generateDummyMeetLink())} className={LINK_ACTION}>
+            Generate link
+          </button>
+        </div>
         <input
-          type="url"
+          id={inputId}
+          type="text"
+          inputMode="url"
+          autoComplete="off"
           value={link}
           onChange={(e) => setLink(e.target.value)}
+          onBlur={() => setLink(normalized)}
           placeholder="https://meet.google.com/…"
           aria-invalid={invalid}
+          aria-describedby={hintId}
           className={INPUT}
         />
-        <span className={cn("text-xs leading-4 font-medium", invalid ? "text-[#b42318]" : "text-[#7d6a70]")}>
+        <span id={hintId} className={cn("text-xs leading-4 font-medium", invalid ? "text-[#b42318]" : "text-[#7d6a70]")}>
           {invalid
-            ? "Tautan belum benar. Contoh: https://meet.google.com/abc-defg-hij"
+            ? "Format harus berupa link Google Meet yang valid, contoh: https://meet.google.com/abc-defg-hij"
             : "Contoh: https://meet.google.com/abc-defg-hij. Link dikabarkan ke pembeli setelah disimpan."}
         </span>
-      </label>
+      </div>
       {error && (
         <p role="alert" className="text-sm leading-5 font-medium text-[#b42318]">
           {error}
